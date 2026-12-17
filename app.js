@@ -157,18 +157,17 @@ async function detail(){
 
 async function farSa1(){
   const z=map.getZoom();if(z<SF-0.5||z>=SZ+0.5)return;
-  const b=map.getBounds(),F=FAR1;
-  const want=D.s.ste.features.filter(f=>{let q=f.properties.b;if(typeof q==='string')q=JSON.parse(q);return q&&q[0]<=b.getEast()&&q[2]>=b.getWest()&&q[1]<=b.getNorth()&&q[3]>=b.getSouth()}).map(f=>String(f.properties.c)).filter(s=>/^\d$/.test(s)&&!F.st.has(s));
-  if(!want.length||want.length>4)return;want.forEach(s=>F.st.add(s));
-  const ctr=map.getCenter(),inC=s=>{const f=D.s.ste.features.find(x=>String(x.properties.c)===s);let q=f.properties.b;if(typeof q==='string')q=JSON.parse(q);return ctr.lng>=q[0]&&ctr.lng<=q[2]&&ctr.lat>=q[1]&&ctr.lat<=q[3]};
-  const first=want.filter(inC),rest=want.filter(s=>!first.includes(s));
-  for(const grp of [first,rest]){if(!grp.length)continue;
-  await Promise.all(grp.map(async s=>{try{const j=await getJSON(`data/far/sa1/${s}.json`);
+  const b=map.getBounds(),F=FAR1,ctr=map.getCenter(),bb=f=>{let q=f.properties.b;if(typeof q==='string')q=JSON.parse(q);return q};
+  // At state zoom, the state under the middle of the view; closer in, every state in view.
+  let want=D.s.ste.features.filter(f=>{const q=bb(f),c=String(f.properties.c);return q&&/^[1-8]$/.test(c)&&q[0]<=b.getEast()&&q[2]>=b.getWest()&&q[1]<=b.getNorth()&&q[3]>=b.getSouth()});
+  if(z<6.5)want=want.filter(f=>{const q=bb(f);return ctr.lng>=q[0]&&ctr.lng<=q[2]&&ctr.lat>=q[1]&&ctr.lat<=q[3]});
+  want=want.map(f=>String(f.properties.c)).filter(s=>!F.st.has(s));
+  if(!want.length)return;want.forEach(s=>F.st.add(s));
+  await Promise.all(want.map(async s=>{try{const j=await getJSON(`data/far/sa1/${s}.json`);
     for(const f of (j.features||[])){const c=f.properties&&f.properties.c;if(!c||F.have.has(c)||!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
       const p=unit1(c)||{c,n:'Small area '+c,s:''};F.have.add(c);F.fc.features.push({type:'Feature',geometry:f.geometry,properties:p})}
+    map.getSource('f1-sa1').setData(F.fc);if(lay==='sa1')paint();
   }catch(e){F.st.delete(s)}}));
-  map.getSource('f1-sa1').setData(F.fc);
-  if(lay==='sa1')paint();}
 }
 async function midSa1(){
   farSa1();const M=MID.sa1;if(map.getZoom()<SZ-0.5)return;
