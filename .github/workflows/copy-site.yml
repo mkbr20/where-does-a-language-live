@@ -1,0 +1,56 @@
+name: Copy the map from the live site
+on:
+  push:
+    paths: ['.github/workflows/copy-site.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch each file
+        run: |
+          set -euo pipefail
+          B=https://where-does-a-language-live.netlify.app
+          while read -r f; do
+            [ -z "$f" ] && continue
+            mkdir -p "$(dirname "$f")"
+            curl -fsSL --retry 3 "$B/$f" -o "$f"
+          done <<'LIST'
+          app.js
+          common/langs.js
+          common/map.js
+          data/ced.geojson
+          data/g13_ced.json
+          data/g13_lga.json
+          data/g13_sa2.json
+          data/lga.geojson
+          data/sa2.geojson
+          data/ste.geojson
+          data/supply.json
+          index.html
+          lib/maplibre-LICENSE.txt
+          lib/maplibre-gl.css
+          lib/maplibre-gl.js
+          robots.txt
+          style.css
+          data/g13_sa1.json
+          LIST
+          touch .nojekyll
+          CSP="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://tiles.openfreemap.org https://geo.abs.gov.au; img-src 'self' data: blob: https://tiles.openfreemap.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'"
+          python3 - "$CSP" <<'PY'
+          import sys
+          p='index.html'; s=open(p,encoding='utf-8').read()
+          tag='<meta http-equiv="Content-Security-Policy" content="%s"><meta name="referrer" content="strict-origin-when-cross-origin">' % sys.argv[1]
+          if 'Content-Security-Policy' not in s:
+              s=s.replace('<meta charset="utf-8">','<meta charset="utf-8">'+tag,1)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+          test -s data/g13_sa1.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Copy the language map from the live site" || echo "nothing new"
+          git push
