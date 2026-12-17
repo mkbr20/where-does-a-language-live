@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i);
 const LAYS=['sa1','sa2','lga','ced','sed'],GEN=['sa2','lga','ced','sed'];
 // From zoom DZ up, boundaries come at full detail from the ABS boundary service.
-const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:10},ABS='https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/';
+const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:24},ABS='https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/';
 const SVC={sa1:['SA1','sa1_code_2021'],sa2:['SA2','sa2_code_2021'],lga:['LGA','lga_code_2021'],ced:['CED','ced_code_2021'],sed:['SED','sed_code_2021']};
 // Between zoom MZ and DZ, finer outlines load state by state, so borders keep their curves when zoomed out.
 const MZ=6,MID={};GEN.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[]},st:new Set(),on:false});
@@ -61,13 +61,13 @@ function overview(){
   // Small-area counts are lightly randomised by the ABS, so the national total comes from the suburb table.
   const tot=lay==='sa1'?Object.values(D.g.sa2.rows).reduce((a,r)=>a+(r[6+2*D.g.sa2.langs.indexOf(L.g)]||0),0):rows.reduce((a,r)=>a+r.n,0);
   const byN=rows.slice().sort((a,b)=>b.n-a.n).slice(0,8),byS=rows.filter(r=>r.p>=300).sort((a,b)=>b.n/b.p-a.n/a.p).slice(0,8);
-  const unit={sa1:'small areas of about 400 people',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates, as drawn at the 2021 Census'}[lay],top=byN[0];
+  const unit={sa1:'small areas of about 400 people',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates (Victoria\'s on the 2022 boundaries, estimated from small areas)'}[lay],top=byN[0];
   $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(tot)} people speak it at home. ${top?`The largest group lives in ${esc(top.s.n)}, ${STATES[top.s.s]||''}.`:''}</p>
   ${L.s?`<p><a href="${esc(L.s)}" target="_blank" rel="noopener">SBS in ${esc(L.n)}</a></p>`:''}
   <h3>Most speakers</h3><ul class="list">${byN.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${fmt(r.n)}</b><i class="bar" style="width:${100*r.n/byN[0].n}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
   <h3>Highest share of residents</h3><ul class="list">${byS.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${pct(r.n,r.p)}</b><i class="bar" style="width:${100*(r.n/r.p)/(byS[0].n/byS[0].p)}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
   <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`;
-  $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,DZ[lay]);show(sel)}})}
+  $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,Math.min(DZ[lay],12));show(sel)}})}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
   const langsHere=D.g[lay].langs.filter((g,i)=>!/Oth$|^Oth$/.test(g)&&(r[6+2*i]||0)>=10).length;
@@ -75,7 +75,7 @@ function show(s){
   let sup='';const sk={Mandarin:'Mandarin',Arabic:'Arabic',Vietnamese:'Vietnamese'}[L.n];
   if(sk&&D.sup.langs[sk]){const c=D.sup.langs[sk].st[st];const need=stTot[st]?.[L.g+'nw']||0;sup=`<div class="row"><span>Listed ${esc(L.n)} interpreters in ${st}</span><b>${c??'–'}</b></div><div class="row"><span>${esc(L.n)} speakers in ${st} with little English, per listed interpreter</span><b>${c?fmt(need/c):'–'}</b></div>`}
   $('read').innerHTML=`<button class="ghost" id="back" type="button">‹ All of Australia</button>
-  <h2 style="margin-top:14px">${esc(s.n)}</h2><p class="sub">${esc(s.s)}</p>
+  <h2 style="margin-top:14px">${esc(s.n)}</h2><p class="sub">${esc(s.s)}${s.e?' · '+esc(s.e):''}</p>
   <div class="big"><div><b>${fmt(n)}</b><span>speak ${esc(L.n)} at home</span></div><div><b>${pct(n,p)}</b><span>of residents</span></div></div>
   <div class="row"><span>Of them, speak English not well or not at all</span><b>${pct(nw,n)}</b></div>
   <div class="row"><span>Residents who speak another language at home</span><b>${pct(lote,p)}</b></div>
@@ -179,7 +179,7 @@ function addData(){
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
-    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+': '+fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents'});
+    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents'});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
