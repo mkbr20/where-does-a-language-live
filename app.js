@@ -10,7 +10,7 @@ const MZ=6,MID={};GEN.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[
 const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
-const SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff';
+const SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff',NONE=mix(LAND,'#3d4f4a',0.1);
 let D=null,lay='sa2',L=LANGS.find(l=>l.n==='Punjabi'),sel=null,stTot={},br=[],cols=[],ready=false,below;
 const wide=()=>innerWidth>760;
 
@@ -31,18 +31,19 @@ function stats(){
   const sh=[];for(const u of units()){const [n,p]=val(u.c,L.g);if(n>0&&p>=100)sh.push(n/p)}sh.sort((a,b)=>a-b);
   const q=f=>sh.length?sh[Math.min(sh.length-1,Math.floor(f*sh.length))]:0;
   br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
-  const fam=FAM[L.f].c,lo=mix(LAND,fam,.16),hi=mix(fam,'#000000',.45);
+  const fam=FAM[L.f].c,lo=mix(LAND,fam,.26),hi=mix(fam,'#000000',.45);
   const r=ramp([lo,fam,hi]),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
 function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
 function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
-function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${LAND}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent='Share of residents who speak '+L.n+' at home'}
+function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent='Share of residents who speak '+L.n+' at home'}
 
 function paint(){
   if(!ready)return;
   const groups=cols.map(()=>[]);
   const codes=new Set(DET[lay].have);if(lay!=='sa1')for(const f of D.s[lay].features)codes.add(f.properties.c);
-  for(const c of codes){const [n,p]=val(c,L.g);if(n>0&&p>=100)groups[cls(n/p)].push(c)}
-  const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});
+  const none=[];for(const c of codes){const [n,p]=val(c,L.g);if(n>0&&p>=100)groups[cls(n/p)].push(c);else if(p>0)none.push(c)}
+  // Areas with no speakers get a light fill of their own, so they read as counted rather than missing.
+  const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});if(none.length)expr.push(none,NONE);
   const color=expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
   for(const l of LAYS){const vis=l===lay?'visible':'none';for(const k of ['f-','e-','s-','mf-','me-','ms-','df-','de-','ds-'])if(map.getLayer(k+l))map.setLayoutProperty(k+l,'visibility',vis)}
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
