@@ -121,7 +121,7 @@ jobs:
           JS
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase
           git add -A data
           git commit -m "Victoria's 2022 state electorates, estimated from small areas" || echo "nothing new"
+          git pull --rebase
           git push
