@@ -8,7 +8,7 @@ const SVC={sa1:['SA1','sa1_code_2021'],sa2:['SA2','sa2_code_2021'],lga:['LGA','l
 // Between zoom MZ and DZ, finer outlines load state by state, so borders keep their curves when zoomed out.
 const MZ=6,MID={};LAYS.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[]},st:new Set(),on:false});
 // Small areas: lighter shapes from zoom SZ, one file per region, loaded only for the regions in view.
-const SZ=9;MID.sa1.have=new Set();MID.sa1.idx=null;
+const SZ=8;MID.sa1.have=new Set();MID.sa1.idx=null;
 const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
@@ -189,7 +189,7 @@ function addData(){
   }
   map.addSource('m-sa1',{type:'geojson',data:MID.sa1.fc,tolerance:0.3});
   map.addLayer({id:'mf-sa1',type:'fill',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':['interpolate',['linear'],['zoom'],8,0.82,13,0.62]}},below);
-  map.addLayer({id:'me-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.8,'line-width':['interpolate',['linear'],['zoom'],9,0.15,11,0.45,12,0.6]}},below);
+  map.addLayer({id:'me-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.8,'line-width':['interpolate',['linear'],['zoom'],8,0.1,10,0.3,12,0.6]}},below);
   map.addLayer({id:'ms-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
   map.addLayer({id:'ste-line',type:'line',source:'ste',paint:{'line-color':'#566563','line-width':['interpolate',['linear'],['zoom'],4,0.9,10,1.8]}},below);
   for(const l of LAYS)map.addLayer({id:'ds-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
