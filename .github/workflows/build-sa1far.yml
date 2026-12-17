@@ -1,0 +1,43 @@
+name: Small areas at state zoom
+on:
+  push:
+    paths: ['.github/workflows/build-sa1far.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download the ABS small area boundaries
+        run: |
+          set -euo pipefail
+          B="https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files"
+          mkdir -p /tmp/b
+          curl -fsSL --retry 3 -A "Mozilla/5.0 (X11; Linux x86_64)" "$B/SA1_2021_AUST_SHP_GDA2020.zip" -o /tmp/b/sa1.zip
+          unzip -o -q /tmp/b/sa1.zip -d /tmp/b/sa1
+      - name: Very light shapes, one file per state
+        run: |
+          set -euo pipefail
+          npm install -g mapshaper@0.6
+          shp=$(ls /tmp/b/sa1/*.shp | head -1)
+          NODE_OPTIONS=--max-old-space-size=6000 mapshaper -i "$shp" -filter '!this.isNull' -each "c=String(SA1_CODE21), st=String(STE_CODE21)" -filter-fields c,st -simplify interval=400 keep-shapes -o /tmp/sa1far.json format=geojson precision=0.001
+          node --max-old-space-size=6000 - <<'JS'
+          const fs=require('fs');
+          const fc=JSON.parse(fs.readFileSync('/tmp/sa1far.json','utf8'));
+          const by={};
+          for(const f of fc.features){if(!f.geometry||!/^\d{11}$/.test(f.properties.c))continue;(by[f.properties.st]||(by[f.properties.st]=[])).push({type:'Feature',properties:{c:f.properties.c},geometry:f.geometry})}
+          fs.rmSync('data/far/sa1',{recursive:true,force:true});fs.mkdirSync('data/far/sa1',{recursive:true});
+          for(const s of Object.keys(by).sort()){const p=`data/far/sa1/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:by[s]}));console.log('state',s,'small areas',by[s].length,'bytes',fs.statSync(p).size)}
+          JS
+          for s in 1 2; do echo "gzip $s $(gzip -c data/far/sa1/$s.json | wc -c)"; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          git commit -m "Small areas at state zoom, one file per state" || echo "nothing new"
+          git pull --rebase
+          git push
