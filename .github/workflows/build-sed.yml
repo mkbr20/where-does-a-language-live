@@ -1,0 +1,81 @@
+name: Build state electorates
+on:
+  push:
+    paths: ['.github/workflows/build-sed.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download the ABS 2021 state electorate files
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64)"
+          mkdir -p /tmp/b /tmp/dp
+          curl -fsSL --retry 3 -A "$UA" "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files/SED_2021_AUST_GDA2020_SHP.zip" -o /tmp/b/sed.zip
+          unzip -o -q /tmp/b/sed.zip -d /tmp/b/sed
+          curl -fsSL --retry 3 -A "$UA" "https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_SED_for_AUS_short-header.zip" -o /tmp/dp/sed.zip
+          unzip -o -q /tmp/dp/sed.zip -d /tmp/dp/sed
+          ls -l /tmp/b/sed
+          find /tmp/dp/sed -name '*G01*' -o -name '*G02*' -o -name '*G13*' | sort
+      - name: Census language counts
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import csv, glob, json, re
+          LANGS=['Afrikaans','Arabic','AIndLng','CL_Canton','CL_Mandarin','CL_Oth','Croatian','French','German','Greek','IAL_Bengali','IAL_Guj','IAL_Hindi','IAL_Nepali','IAL_Punjabi','IAL_Sinhal','IAL_Urdu','IAL_Oth','Italian','Japan','Khmer','Korean','Macedon','Malayalam','Persian_ED','Polish','Portuguese','Russian','Samoan','Serbian','SAL_Filipin','SAL_Indon','SAL_Tagalog','SAL_Oth','Spanish','Tamil','Thai','Turkish','Vietnamese','Oth']
+          want=['Tot_P_P','Indigenous_P_Tot_P','Median_age_persons','PSEO_Tot','P_Tot_UOLSE_Tot','P_Tot_UOLSE_NWorNAA']
+          for g in LANGS: want += ['POL_'+g+'_Tot','POL_'+g+'_UOLSE_NWorNAA']
+          vals={}; found=set()
+          files=[f for f in glob.glob('/tmp/dp/sed/**/*.csv',recursive=True) if re.search(r'_(G01|G02|G13[A-E])_AUST_SED\.csv$',f)]
+          print(files)
+          for f in files:
+            with open(f,newline='',encoding='utf-8-sig') as h:
+              r=csv.reader(h); head=next(r); ix=[head.index(w) if w in head else -1 for w in want]
+              for i,x in enumerate(ix):
+                if x>=0: found.add(want[i])
+              for row in r:
+                code=row[0].strip()
+                if not re.fullmatch(r'SED\d{5}',code): continue
+                v=vals.setdefault(code,[0]*len(want))
+                for k,x in enumerate(ix):
+                  if x>=0:
+                    try: v[k]=float(row[x]) if '.' in row[x] else int(row[x])
+                    except ValueError: v[k]=0
+          rows={k:v for k,v in vals.items() if v[0]>0}
+          print('found',len(found),'of',len(want),'rows',len(rows),'people',sum(v[0] for v in rows.values()))
+          assert len(found)==len(want) and len(rows)>300
+          json.dump({'cols':['pop','indig','medage','engonly','lote','lote_notwell'],'langs':LANGS,'rows':rows},open('data/g13_sed.json','w'),separators=(',',':'))
+          PY
+      - name: Boundaries, keeping shared borders
+        run: |
+          set -euo pipefail
+          npm install -g mapshaper@0.6
+          shp=$(ls /tmp/b/sed/*.shp | head -1)
+          mapshaper -i "$shp" -filter '!this.isNull' -each "c='SED'+SED_CODE21, n=SED_NAME21, s=STE_NAME21, st=String(STE_CODE21)" -filter-fields c,n,s,st -simplify interval=150 keep-shapes -o /tmp/far_sed.json format=geojson precision=0.0001
+          mapshaper -i "$shp" -filter '!this.isNull' -each "c='SED'+SED_CODE21, st=String(STE_CODE21)" -filter-fields c,st -simplify interval=50 keep-shapes -o /tmp/mid_sed.json format=geojson precision=0.0001
+          node - <<'JS'
+          const fs=require('fs');
+          const G=JSON.parse(fs.readFileSync('data/g13_sed.json','utf8')).rows;
+          const bbox=g=>{let b=[180,90,-180,-90];const walk=a=>{if(typeof a[0]==='number'){b=[Math.min(b[0],a[0]),Math.min(b[1],a[1]),Math.max(b[2],a[0]),Math.max(b[3],a[1])]}else a.forEach(walk)};walk(g.coordinates);return b.map(v=>+v.toFixed(3))};
+          const far=JSON.parse(fs.readFileSync('/tmp/far_sed.json','utf8'));
+          const feats=far.features.filter(f=>f.geometry&&G[f.properties.c]).map(f=>({type:'Feature',properties:{c:f.properties.c,n:f.properties.n,s:f.properties.s,b:bbox(f.geometry)},geometry:f.geometry}));
+          fs.writeFileSync('data/sed.geojson',JSON.stringify({type:'FeatureCollection',features:feats}));
+          console.log('sed far',feats.length,'of',far.features.length,fs.statSync('data/sed.geojson').size);
+          const mid=JSON.parse(fs.readFileSync('/tmp/mid_sed.json','utf8')),by={};
+          for(const f of mid.features){if(!f.geometry||!G[f.properties.c])continue;(by[f.properties.st]||(by[f.properties.st]=[])).push({type:'Feature',properties:{c:f.properties.c},geometry:f.geometry})}
+          fs.mkdirSync('data/mid/sed',{recursive:true});
+          for(const s in by){const p=`data/mid/sed/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:by[s]}));console.log(' ',p,by[s].length,fs.statSync(p).size)}
+          JS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase
+          git add -A data
+          git commit -m "State electorates from the ABS 2021 files" || echo "nothing new"
+          git push
