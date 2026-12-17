@@ -1,0 +1,68 @@
+name: Build smoother boundaries
+on:
+  push:
+    paths: ['.github/workflows/build-boundaries.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download the ABS 2021 boundary files
+        run: |
+          set -euo pipefail
+          B=https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files
+          mkdir -p /tmp/b
+          for z in SA2_2021_AUST_SHP_GDA2020 LGA_2021_AUST_GDA2020_SHP CED_2021_AUST_GDA2020_SHP STE_2021_AUST_SHP_GDA2020; do
+            curl -fsSL --retry 3 -A "Mozilla/5.0 (X11; Linux x86_64)" "$B/$z.zip" -o /tmp/b/$z.zip
+            unzip -o -q /tmp/b/$z.zip -d /tmp/b/$z
+          done
+          ls -l /tmp/b/*/*.shp
+      - name: Simplify, keeping shared borders
+        run: |
+          set -euo pipefail
+          npm install -g mapshaper@0.6
+          mkdir -p /tmp/out
+          ms(){ # layer folder code-expression far-interval mid-interval
+            shp=$(ls /tmp/b/$2/*.shp | head -1)
+            mapshaper -i "$shp" -filter '!this.isNull' -each "c=$3, st=String(STE_CODE21)" -filter-fields c,st -simplify interval=$4 keep-shapes -o /tmp/out/far_$1.json format=geojson precision=0.0001
+            if [ -n "$5" ]; then
+              mapshaper -i "$shp" -filter '!this.isNull' -each "c=$3, st=String(STE_CODE21)" -filter-fields c,st -simplify interval=$5 keep-shapes -o /tmp/out/mid_$1.json format=geojson precision=0.0001
+            fi
+          }
+          ms sa2 SA2_2021_AUST_SHP_GDA2020 'String(SA2_CODE21)' 400 90
+          ms lga LGA_2021_AUST_GDA2020_SHP "'LGA'+LGA_CODE21" 250 70
+          ms ced CED_2021_AUST_GDA2020_SHP "'CED'+CED_CODE21" 150 50
+          ms ste STE_2021_AUST_SHP_GDA2020 'String(STE_CODE21)' 300 ''
+          ls -l /tmp/out
+      - name: Write the map files
+        run: |
+          set -euo pipefail
+          node - <<'JS'
+          const fs=require('fs');
+          for(const l of ['sa2','lga','ced','ste']){
+            const old=JSON.parse(fs.readFileSync(`data/${l}.geojson`,'utf8'));
+            const P={};for(const f of old.features)P[f.properties.c]=f.properties;
+            const far=JSON.parse(fs.readFileSync(`/tmp/out/far_${l}.json`,'utf8'));
+            const seen=new Set(),feats=[];
+            for(const f of far.features){const c=f.properties.c;if(!P[c]||!f.geometry||seen.has(c))continue;seen.add(c);feats.push({type:'Feature',properties:P[c],geometry:f.geometry})}
+            for(const f of old.features)if(!seen.has(f.properties.c))feats.push(f);
+            fs.writeFileSync(`data/${l}.geojson`,JSON.stringify({type:'FeatureCollection',features:feats}));
+            console.log(l,'far',feats.length,'of',old.features.length,'matched',seen.size,fs.statSync(`data/${l}.geojson`).size);
+            if(l==='ste')continue;
+            const mid=JSON.parse(fs.readFileSync(`/tmp/out/mid_${l}.json`,'utf8')),by={};
+            for(const f of mid.features){const c=f.properties.c;if(!P[c]||!f.geometry)continue;(by[f.properties.st]||(by[f.properties.st]=[])).push({type:'Feature',properties:{c},geometry:f.geometry})}
+            fs.mkdirSync(`data/mid/${l}`,{recursive:true});
+            for(const s in by){const p=`data/mid/${l}/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:by[s]}));console.log(' ',p,by[s].length,fs.statSync(p).size)}
+          }
+          JS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          git commit -m "Smoother boundaries from the ABS 2021 boundary files" || echo "nothing new"
+          git push
