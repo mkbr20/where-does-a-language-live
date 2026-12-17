@@ -1,0 +1,51 @@
+name: Small areas at middle zoom
+on:
+  push:
+    paths: ['.github/workflows/build-sa1mid.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download the ABS small area boundaries
+        run: |
+          set -euo pipefail
+          B="https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files"
+          mkdir -p /tmp/b
+          curl -fsSL --retry 3 -A "Mozilla/5.0 (X11; Linux x86_64)" "$B/SA1_2021_AUST_SHP_GDA2020.zip" -o /tmp/b/sa1.zip
+          unzip -o -q /tmp/b/sa1.zip -d /tmp/b/sa1
+          ls -l /tmp/b/sa1
+      - name: Lighter shapes, one file per region
+        run: |
+          set -euo pipefail
+          npm install -g mapshaper@0.6
+          shp=$(ls /tmp/b/sa1/*.shp | head -1)
+          NODE_OPTIONS=--max-old-space-size=6000 mapshaper -i "$shp" -filter '!this.isNull' -each "c=String(SA1_CODE21), k=String(SA4_CODE21)" -filter-fields c,k -simplify interval=30 keep-shapes -o /tmp/sa1mid.json format=geojson precision=0.0001
+          node --max-old-space-size=6000 - <<'JS'
+          const fs=require('fs');
+          const fc=JSON.parse(fs.readFileSync('/tmp/sa1mid.json','utf8'));
+          const by={};
+          for(const f of fc.features){if(!f.geometry||!/^\d{11}$/.test(f.properties.c))continue;(by[f.properties.k]||(by[f.properties.k]=[])).push({type:'Feature',properties:{c:f.properties.c},geometry:f.geometry})}
+          const bbox=fs_=>{let b=[180,90,-180,-90];const walk=a=>{if(typeof a[0]==='number'){if(a[0]<b[0])b[0]=a[0];if(a[1]<b[1])b[1]=a[1];if(a[0]>b[2])b[2]=a[0];if(a[1]>b[3])b[3]=a[1]}else a.forEach(walk)};fs_.forEach(f=>walk(f.geometry.coordinates));return b.map(v=>+v.toFixed(3))};
+          fs.rmSync('data/mid/sa1',{recursive:true,force:true});fs.mkdirSync('data/mid/sa1',{recursive:true});
+          const idx=[];let tot=0,n=0;
+          for(const k of Object.keys(by).sort()){const p=`data/mid/sa1/${k}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:by[k]}));const sz=fs.statSync(p).size;tot+=sz;n+=by[k].length;idx.push({k,b:bbox(by[k]),n:by[k].length})}
+          fs.writeFileSync('data/mid/sa1/index.json',JSON.stringify(idx));
+          const sum=ks=>ks.reduce((a,k)=>a+(fs.existsSync(`data/mid/sa1/${k}.json`)?fs.statSync(`data/mid/sa1/${k}.json`).size:0),0);
+          console.log('regions',idx.length,'small areas',n,'total bytes',tot);
+          console.log('Ballarat 201 bytes',sum(['201']),'Greater Melbourne 206-213 bytes',sum(['206','207','208','209','210','211','212','213']));
+          console.log('largest',idx.map(i=>[i.k,fs.statSync(`data/mid/sa1/${i.k}.json`).size]).sort((a,b)=>b[1]-a[1]).slice(0,5));
+          JS
+          for k in 201 206; do gzip -c data/mid/sa1/$k.json | wc -c; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          git commit -m "Small areas at middle zoom, one file per region" || echo "nothing new"
+          git pull --rebase
+          git push
