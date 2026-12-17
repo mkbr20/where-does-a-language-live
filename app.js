@@ -6,7 +6,9 @@ const LAYS=['sa1','sa2','lga','ced','sed'],GEN=['sa2','lga','ced','sed'];
 const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:24},ABS='https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/';
 const SVC={sa1:['SA1','sa1_code_2021'],sa2:['SA2','sa2_code_2021'],lga:['LGA','lga_code_2021'],ced:['CED','ced_code_2021'],sed:['SED','sed_code_2021']};
 // Between zoom MZ and DZ, finer outlines load state by state, so borders keep their curves when zoomed out.
-const MZ=6,MID={};GEN.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[]},st:new Set(),on:false});
+const MZ=6,MID={};LAYS.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[]},st:new Set(),on:false});
+// Small areas: lighter shapes from zoom SZ, one file per region, loaded only for the regions in view.
+const SZ=9;MID.sa1.have=new Set();MID.sa1.idx=null;
 const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
@@ -40,7 +42,7 @@ function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="backgrou
 function paint(){
   if(!ready)return;
   const groups=cols.map(()=>[]);
-  const codes=new Set(DET[lay].have);if(lay!=='sa1')for(const f of D.s[lay].features)codes.add(f.properties.c);
+  const codes=new Set(DET[lay].have);if(lay==='sa1')for(const c of MID.sa1.have)codes.add(c);else for(const f of D.s[lay].features)codes.add(f.properties.c);
   const none=[];for(const c of codes){const [n,p]=val(c,L.g);if(n>0&&p>=100)groups[cls(n/p)].push(c);else if(p>0)none.push(c)}
   // Areas with no speakers get a light fill of their own, so they read as counted rather than missing.
   const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});if(none.length)expr.push(none,NONE);
@@ -97,8 +99,8 @@ document.querySelectorAll('#layers button').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
     try{sa1P=sa1P||getJSON('data/g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;$('read').innerHTML='<p class="sub">The small areas could not load. Please try again.</p>';return}}
   lay=b.dataset.l;document.querySelectorAll('#layers button').forEach(x=>x.classList.toggle('on',x===b));sel=null;setLang(L);detail();mid()});
-function hint(){$('zin').hidden=!(ready&&lay==='sa1'&&map.getZoom()<DZ.sa1)}
-$('zin').onclick=()=>{const c=map.getCenter();map.flyTo({center:c,zoom:DZ.sa1+0.5,duration:900})};
+function hint(){$('zin').hidden=!(ready&&lay==='sa1'&&map.getZoom()<SZ)}
+$('zin').onclick=()=>{const c=map.getCenter();map.flyTo({center:c,zoom:SZ+0.6,duration:900})};
 
 // Full-detail outlines for the part of the map in view, fetched in tiles and kept once loaded.
 function tileKeys(z){const b=map.getBounds(),n=2**z,lx=x=>Math.floor((x+180)/360*n),ly=y=>{const r=y*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
@@ -125,8 +127,21 @@ async function detail(){
   busy--;map.getSource('d-'+l).setData(DET[l].fc);if(l===lay)paint();
 }
 
+async function midSa1(){
+  const M=MID.sa1;if(map.getZoom()<SZ-0.5)return;
+  if(!M.idx){try{M.idx=await getJSON('data/mid/sa1/index.json')}catch(e){return}}
+  const b=map.getBounds();
+  const want=M.idx.filter(i=>!M.st.has(i.k)&&i.b[0]<=b.getEast()&&i.b[2]>=b.getWest()&&i.b[1]<=b.getNorth()&&i.b[3]>=b.getSouth());
+  if(!want.length||want.length>30)return;want.forEach(i=>M.st.add(i.k));
+  await Promise.all(want.map(async i=>{try{const j=await getJSON(`data/mid/sa1/${i.k}.json`);
+    for(const f of (j.features||[])){const c=f.properties&&f.properties.c;if(!c||M.have.has(c)||!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
+      const p=unit1(c)||{c,n:'Small area '+c,s:''};M.have.add(c);M.fc.features.push({type:'Feature',geometry:f.geometry,properties:p})}
+  }catch(e){M.st.delete(i.k)}}));
+  map.getSource('m-sa1').setData(M.fc);
+  if(lay==='sa1')paint();
+}
 async function mid(){
-  if(!ready)return;const l=lay;if(l==='sa1'||map.getZoom()<MZ-0.5)return;
+  if(!ready)return;const l=lay;if(l==='sa1')return midSa1();if(map.getZoom()<MZ-0.5)return;
   const b=map.getBounds(),M=MID[l];
   const want=D.s.ste.features.filter(f=>{let q=f.properties.b;if(typeof q==='string')q=JSON.parse(q);return q&&q[0]<=b.getEast()&&q[2]>=b.getWest()&&q[1]<=b.getNorth()&&q[3]>=b.getSouth()}).map(f=>String(f.properties.c)).filter(s=>/^\d$/.test(s)&&!M.st.has(s));
   if(!want.length)return;want.forEach(s=>M.st.add(s));
@@ -172,12 +187,16 @@ function addData(){
     map.addLayer({id:'mf-'+l,type:'fill',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':['interpolate',['linear'],['zoom'],8,0.82,13,0.62]}},below);
     map.addLayer({id:'me-'+l,type:'line',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],4,l==='sa2'?0.15:0.4,9,l==='sa2'?0.6:1,13,1.4]}},below);
   }
+  map.addSource('m-sa1',{type:'geojson',data:MID.sa1.fc,tolerance:0.3});
+  map.addLayer({id:'mf-sa1',type:'fill',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':['interpolate',['linear'],['zoom'],8,0.82,13,0.62]}},below);
+  map.addLayer({id:'me-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.8,'line-width':['interpolate',['linear'],['zoom'],9,0.15,11,0.45,12,0.6]}},below);
+  map.addLayer({id:'ms-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
   map.addLayer({id:'ste-line',type:'line',source:'ste',paint:{'line-color':'#566563','line-width':['interpolate',['linear'],['zoom'],4,0.9,10,1.8]}},below);
   for(const l of LAYS)map.addLayer({id:'ds-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
   for(const l of GEN)map.addLayer({id:'ms-'+l,type:'line',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
   for(const l of GEN)map.addLayer({id:'s-'+l,type:'line',source:l,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
   const tip=$('tip');
-  for(const l of LAYS)for(const k of l==='sa1'?['df-']:['f-','mf-','df-']){
+  for(const l of LAYS)for(const k of l==='sa1'?['mf-','df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
     map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents'});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
