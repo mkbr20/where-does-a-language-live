@@ -1,10 +1,12 @@
 'use strict';
 (function(){
 const $=i=>document.getElementById(i);
-const LAYS=['sa1','sa2','lga','ced'],GEN=['sa2','lga','ced'];
+const LAYS=['sa1','sa2','lga','ced','sed'],GEN=['sa2','lga','ced','sed'];
 // From zoom DZ up, boundaries come at full detail from the ABS boundary service.
-const DZ={sa1:12,sa2:10,lga:10,ced:10},ABS='https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/';
-const SVC={sa1:['SA1','sa1_code_2021'],sa2:['SA2','sa2_code_2021'],lga:['LGA','lga_code_2021'],ced:['CED','ced_code_2021']};
+const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:10},ABS='https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/';
+const SVC={sa1:['SA1','sa1_code_2021'],sa2:['SA2','sa2_code_2021'],lga:['LGA','lga_code_2021'],ced:['CED','ced_code_2021'],sed:['SED','sed_code_2021']};
+// Between zoom MZ and DZ, finer outlines load state by state, so borders keep their curves when zoomed out.
+const MZ=6,MID={};GEN.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[]},st:new Set(),on:false});
 const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
@@ -42,9 +44,9 @@ function paint(){
   for(const c of codes){const [n,p]=val(c,L.g);if(n>0&&p>=100)groups[cls(n/p)].push(c)}
   const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});
   const color=expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
-  for(const l of LAYS){const vis=l===lay?'visible':'none';for(const k of ['f-','e-','s-','df-','de-','ds-'])if(map.getLayer(k+l))map.setLayoutProperty(k+l,'visibility',vis)}
-  for(const k of ['f-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
-  for(const k of ['s-','ds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,['==',['get','c'],sel?sel.c:'']);
+  for(const l of LAYS){const vis=l===lay?'visible':'none';for(const k of ['f-','e-','s-','mf-','me-','ms-','df-','de-','ds-'])if(map.getLayer(k+l))map.setLayoutProperty(k+l,'visibility',vis)}
+  for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
+  for(const k of ['s-','ms-','ds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,['==',['get','c'],sel?sel.c:'']);
   hint();
 }
 function setLang(l){L=l;stats();$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
@@ -58,7 +60,7 @@ function overview(){
   // Small-area counts are lightly randomised by the ABS, so the national total comes from the suburb table.
   const tot=lay==='sa1'?Object.values(D.g.sa2.rows).reduce((a,r)=>a+(r[6+2*D.g.sa2.langs.indexOf(L.g)]||0),0):rows.reduce((a,r)=>a+r.n,0);
   const byN=rows.slice().sort((a,b)=>b.n-a.n).slice(0,8),byS=rows.filter(r=>r.p>=300).sort((a,b)=>b.n/b.p-a.n/a.p).slice(0,8);
-  const unit={sa1:'small areas of about 400 people',sa2:'suburbs',lga:'councils',ced:'electorates'}[lay],top=byN[0];
+  const unit={sa1:'small areas of about 400 people',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates, as drawn at the 2021 Census'}[lay],top=byN[0];
   $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(tot)} people speak it at home. ${top?`The largest group lives in ${esc(top.s.n)}, ${STATES[top.s.s]||''}.`:''}</p>
   ${L.s?`<p><a href="${esc(L.s)}" target="_blank" rel="noopener">SBS in ${esc(L.n)}</a></p>`:''}
   <h3>Most speakers</h3><ul class="list">${byN.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${fmt(r.n)}</b><i class="bar" style="width:${100*r.n/byN[0].n}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
@@ -93,7 +95,7 @@ $('q').onchange=()=>{const l=LANGS.find(l=>l.n.toLowerCase()===$('q').value.trim
 document.querySelectorAll('#layers button').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
     try{sa1P=sa1P||getJSON('data/g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;$('read').innerHTML='<p class="sub">The small areas could not load. Please try again.</p>';return}}
-  lay=b.dataset.l;document.querySelectorAll('#layers button').forEach(x=>x.classList.toggle('on',x===b));sel=null;setLang(L);detail()});
+  lay=b.dataset.l;document.querySelectorAll('#layers button').forEach(x=>x.classList.toggle('on',x===b));sel=null;setLang(L);detail();mid()});
 function hint(){$('zin').hidden=!(ready&&lay==='sa1'&&map.getZoom()<DZ.sa1)}
 $('zin').onclick=()=>{const c=map.getCenter();map.flyTo({center:c,zoom:DZ.sa1+0.5,duration:900})};
 
@@ -112,7 +114,7 @@ async function detail(){
     const u=`${ABS}${svc}/MapServer/0/query?geometry=${bb}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${fields}&returnGeometry=true&outSR=4326&geometryPrecision=5&f=geojson`;
     try{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error(r.status);const j=await r.json();
       for(const f of (j.features||[])){const p=f.properties||{},raw=String(p[cf]||'');if(!/^\d{1,11}$/.test(raw))continue;
-        const c=l==='lga'?'LGA'+raw:l==='ced'?'CED'+raw:raw;if(DET[l].have.has(c))continue;
+        const c=l==='lga'||l==='ced'||l==='sed'?l.toUpperCase()+raw:raw;if(DET[l].have.has(c))continue;
         if(!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
         const g=l==='sa1'?NAME.sa2[String(p.sa2_code_2021)]:NAME[l][c];
         const n=l==='sa1'?(g?g.n:'Area')+' (small area '+raw.slice(9)+')':(g?g.n:String(p[l+'_name_2021']||''));
@@ -120,6 +122,19 @@ async function detail(){
     }catch(e){DET[l].tiles.delete(t.join('/'))}
   }));
   busy--;map.getSource('d-'+l).setData(DET[l].fc);if(l===lay)paint();
+}
+
+async function mid(){
+  if(!ready)return;const l=lay;if(l==='sa1'||map.getZoom()<MZ-0.5)return;
+  const b=map.getBounds(),M=MID[l];
+  const want=D.s.ste.features.filter(f=>{let q=f.properties.b;if(typeof q==='string')q=JSON.parse(q);return q&&q[0]<=b.getEast()&&q[2]>=b.getWest()&&q[1]<=b.getNorth()&&q[3]>=b.getSouth()}).map(f=>String(f.properties.c)).filter(s=>/^\d$/.test(s)&&!M.st.has(s));
+  if(!want.length)return;want.forEach(s=>M.st.add(s));
+  await Promise.all(want.map(async s=>{try{const j=await getJSON(`data/mid/${l}/${s}.json`);
+    for(const f of (j.features||[])){const p=NAME[l][f.properties&&f.properties.c];if(p&&f.geometry&&/Polygon$/.test(f.geometry.type))M.fc.features.push({type:'Feature',geometry:f.geometry,properties:p})}
+  }catch(e){M.st.delete(s)}}));
+  map.getSource('m-'+l).setData(M.fc);
+  if(!M.on&&M.fc.features.length){M.on=true;for(const k of ['f-','e-','s-'])map.setLayerZoomRange(k+l,0,MZ)}
+  if(l===lay)paint();
 }
 
 // Base map: recolour the light street map to the green sea and cream land,
@@ -152,27 +167,31 @@ function addData(){
     map.addSource(l,{type:'geojson',data:D.s[l],tolerance:0.3});
     map.addLayer({id:'f-'+l,type:'fill',source:l,maxzoom:DZ[l],layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':['interpolate',['linear'],['zoom'],8,0.82,13,0.62]}},below);
     map.addLayer({id:'e-'+l,type:'line',source:l,maxzoom:DZ[l],layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],4,l==='sa2'?0.15:0.4,9,l==='sa2'?0.6:1,13,1.4]}},below);
+    map.addSource('m-'+l,{type:'geojson',data:MID[l].fc,tolerance:0.25});
+    map.addLayer({id:'mf-'+l,type:'fill',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':['interpolate',['linear'],['zoom'],8,0.82,13,0.62]}},below);
+    map.addLayer({id:'me-'+l,type:'line',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],4,l==='sa2'?0.15:0.4,9,l==='sa2'?0.6:1,13,1.4]}},below);
   }
   map.addLayer({id:'ste-line',type:'line',source:'ste',paint:{'line-color':'#566563','line-width':['interpolate',['linear'],['zoom'],4,0.9,10,1.8]}},below);
   for(const l of LAYS)map.addLayer({id:'ds-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
+  for(const l of GEN)map.addLayer({id:'ms-'+l,type:'line',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
   for(const l of GEN)map.addLayer({id:'s-'+l,type:'line',source:l,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
   const tip=$('tip');
-  for(const l of LAYS)for(const k of l==='sa1'?['df-']:['f-','df-']){
+  for(const l of LAYS)for(const k of l==='sa1'?['df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
     map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+': '+fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents'});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
-const dataP=loadAll({sa2:'data/sa2.geojson',lga:'data/lga.geojson',ced:'data/ced.geojson',ste:'data/ste.geojson',gsa2:'data/g13_sa2.json',glga:'data/g13_lga.json',gced:'data/g13_ced.json',sup:'data/supply.json'},$('load'));
+const dataP=loadAll({sa2:'data/sa2.geojson',lga:'data/lga.geojson',ced:'data/ced.geojson',sed:'data/sed.geojson',gsed:'data/g13_sed.json',ste:'data/ste.geojson',gsa2:'data/g13_sa2.json',glga:'data/g13_lga.json',gced:'data/g13_ced.json',sup:'data/supply.json'},$('load'));
 const mapP=new Promise(res=>map.on('load',res));
 open(true);
 Promise.all([dataP,mapP]).then(([d])=>{
-  D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced},sup:d.sup};
+  D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed},sup:d.sup};
   restyle();addData();ready=true;
   $('load').remove();$('ll').innerHTML=LANGS.map(l=>`<option value="${esc(l.n)}">`).join('');
   $('chips').innerHTML=['Punjabi','Greek','Mandarin','Arabic','Vietnamese','Italian','Nepali','First Nations languages'].map(n=>`<button type="button">${esc(n)}</button>`).join('');
   $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>setLang(LANGS.find(l=>l.n===b.textContent)));
   stateTotals();setLang(L);
-  map.on('moveend',()=>detail());map.on('zoom',hint);detail();
+  map.on('moveend',()=>{detail();mid()});map.on('zoom',hint);detail();mid();
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
 })();
