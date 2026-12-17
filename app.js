@@ -10,7 +10,7 @@ const MZ=6,MID={};LAYS.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:
 // Small areas: lighter shapes from zoom SZ, one file per region, loaded only for the regions in view.
 const SZ=8;MID.sa1.have=new Set();MID.sa1.idx=null;
 // Small areas at state zoom: very light shapes, one file per state, from zoom SF.
-const SF=5;const FAR1={fc:{type:'FeatureCollection',features:[]},st:new Set(),have:new Set()};
+const SF=4.5;const FAR1={fc:{type:'FeatureCollection',features:[]},st:new Set(),have:new Set()};
 const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
