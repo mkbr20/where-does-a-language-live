@@ -67,7 +67,7 @@ function overview(){
   <h3>Most speakers</h3><ul class="list">${byN.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${fmt(r.n)}</b><i class="bar" style="width:${100*r.n/byN[0].n}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
   <h3>Highest share of residents</h3><ul class="list">${byS.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${pct(r.n,r.p)}</b><i class="bar" style="width:${100*(r.n/r.p)/(byS[0].n/byS[0].p)}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
   <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`;
-  $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,Math.min(DZ[lay],12));show(sel)}})}
+  $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,lay==="sed"?10:DZ[lay]);show(sel)}})}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
   const langsHere=D.g[lay].langs.filter((g,i)=>!/Oth$|^Oth$/.test(g)&&(r[6+2*i]||0)>=10).length;
