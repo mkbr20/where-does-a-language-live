@@ -1,0 +1,127 @@
+name: Victorian 2022 state electorates
+on:
+  push:
+    paths: ['.github/workflows/build-sed22.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download ABS files
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64)"
+          B="https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files"
+          mkdir -p /tmp/b /tmp/dp
+          for f in SED_2022_AUST_GDA2020_SHP SED_2021_AUST_GDA2020_SHP SA1_2021_AUST_SHP_GDA2020; do
+            curl -fsSL --retry 3 -A "$UA" "$B/$f.zip" -o /tmp/b/$f.zip
+            unzip -o -q /tmp/b/$f.zip -d /tmp/b/$f
+            ls -l /tmp/b/$f
+          done
+          curl -fsSL --retry 3 -A "$UA" "https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_SA1_for_VIC_short-header.zip" -o /tmp/dp/sa1.zip
+          unzip -o -q /tmp/dp/sa1.zip -d /tmp/dp/sa1
+      - name: Field names of the 2022 file
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, re, struct
+          f=glob.glob('/tmp/b/SED_2022_AUST_GDA2020_SHP/*.dbf')[0]
+          d=open(f,'rb').read(); n=[]
+          i=32
+          while d[i]!=0x0D:
+            n.append(d[i:i+11].split(b'\0')[0].decode()); i+=32
+          print(n)
+          pick=lambda p:[x for x in n if re.match(p,x,re.I)][0]
+          open('/tmp/fields.sh','w').write(f"SC={pick(r'^SED_CODE')}\nSN={pick(r'^SED_NAME')}\n")
+          PY
+          cat /tmp/fields.sh
+      - name: Small areas into 2022 electorates
+        run: |
+          set -euo pipefail
+          . /tmp/fields.sh
+          npm install -g mapshaper@0.6
+          sa1=$(ls /tmp/b/SA1_2021_AUST_SHP_GDA2020/*.shp | head -1)
+          s22=$(ls /tmp/b/SED_2022_AUST_GDA2020_SHP/*.shp | head -1)
+          mapshaper -i "$sa1" -filter 'String(STE_CODE21)==="2" && !this.isNull' -filter-fields SA1_CODE21 -points inner -join "$s22" fields=$SC,$SN -each "sed=String($SC), sedn=$SN" -filter-fields SA1_CODE21,sed,sedn -o /tmp/sa1_sed22.csv
+          head -3 /tmp/sa1_sed22.csv; wc -l /tmp/sa1_sed22.csv
+          python3 - <<'PY'
+          import csv, glob, json, re
+          G=json.load(open('data/g13_sed.json'))
+          LANGS=G['langs']
+          want=['Tot_P_P','Indigenous_P_Tot_P','Median_age_persons','PSEO_Tot','P_Tot_UOLSE_Tot','P_Tot_UOLSE_NWorNAA']
+          for g in LANGS: want += ['POL_'+g+'_Tot','POL_'+g+'_UOLSE_NWorNAA']
+          vals={}; found=set()
+          files=[f for f in glob.glob('/tmp/dp/sa1/**/*.csv',recursive=True) if re.search(r'_(G01|G02|G13[A-E])_VIC_SA1\.csv$',f)]
+          print(files)
+          for f in files:
+            with open(f,newline='',encoding='utf-8-sig') as h:
+              r=csv.reader(h); head=next(r); ix=[head.index(w) if w in head else -1 for w in want]
+              for i,x in enumerate(ix):
+                if x>=0: found.add(want[i])
+              for row in r:
+                code=row[0].strip()
+                if not re.fullmatch(r'\d{11}',code): continue
+                v=vals.setdefault(code,[0]*len(want))
+                for k,x in enumerate(ix):
+                  if x>=0:
+                    try: v[k]=float(row[x])
+                    except ValueError: v[k]=0
+          assert len(found)==len(want), sorted(set(want)-found)
+          to={}; names={}; miss=0; misspop=0
+          for row in csv.DictReader(open('/tmp/sa1_sed22.csv')):
+            s=(row['sed'] or '').strip()
+            v=vals.get(row['SA1_CODE21'].strip())
+            if not v: continue
+            if not re.fullmatch(r'2\d{4}',s): miss+=1; misspop+=v[0]; continue
+            names[s]=row['sedn']; to.setdefault(s,[]).append(v)
+          rows={}
+          for s,vs in to.items():
+            pop=sum(v[0] for v in vs)
+            if pop<=0: continue
+            out=[sum(v[k] for v in vs) for k in range(len(want))]
+            out[2]=round(sum(v[0]*v[2] for v in vs)/pop)
+            rows['SED'+s]=[int(round(x)) for x in out]
+          print('2022 Victorian electorates',len(rows),'people',sum(r[0] for r in rows.values()),'small areas left out',miss,'people',misspop)
+          assert len(rows)==88
+          G['rows']={k:v for k,v in G['rows'].items() if not k.startswith('SED2')}
+          G['rows'].update(rows)
+          json.dump(G,open('data/g13_sed.json','w'),separators=(',',':'))
+          json.dump(names,open('/tmp/names22.json','w'))
+          PY
+      - name: Boundaries, keeping shared borders
+        run: |
+          set -euo pipefail
+          . /tmp/fields.sh
+          s21=$(ls /tmp/b/SED_2021_AUST_GDA2020_SHP/*.shp | head -1)
+          s22=$(ls /tmp/b/SED_2022_AUST_GDA2020_SHP/*.shp | head -1)
+          mapshaper -i "$s22" -filter "!this.isNull && /^2\d{4}$/.test(String($SC))" -each "c='SED'+$SC, n=$SN" -filter-fields c,n -simplify interval=150 keep-shapes -o /tmp/far22.json format=geojson precision=0.0001
+          mapshaper -i "$s22" -filter "!this.isNull && /^2\d{4}$/.test(String($SC))" -each "c='SED'+$SC" -filter-fields c -simplify interval=20 keep-shapes -o /tmp/mid22.json format=geojson precision=0.0001
+          mapshaper -i "$s21" -filter '!this.isNull && String(STE_CODE21)!=="2"' -each "c='SED'+SED_CODE21, st=String(STE_CODE21)" -filter-fields c,st -simplify interval=20 keep-shapes -o /tmp/mid21.json format=geojson precision=0.0001
+          node - <<'JS'
+          const fs=require('fs');
+          const G=JSON.parse(fs.readFileSync('data/g13_sed.json','utf8')).rows;
+          const bbox=g=>{let b=[180,90,-180,-90];const walk=a=>{if(typeof a[0]==='number'){b=[Math.min(b[0],a[0]),Math.min(b[1],a[1]),Math.max(b[2],a[0]),Math.max(b[3],a[1])]}else a.forEach(walk)};walk(g.coordinates);return b.map(v=>+v.toFixed(3))};
+          const far=JSON.parse(fs.readFileSync('data/sed.geojson','utf8'));
+          const keep=far.features.filter(f=>f.properties.s!=='Victoria');
+          const v22=JSON.parse(fs.readFileSync('/tmp/far22.json','utf8')).features.filter(f=>f.geometry&&G[f.properties.c]).map(f=>({type:'Feature',properties:{c:f.properties.c,n:f.properties.n,s:'Victoria',e:'2022 boundaries, estimated from small areas',b:bbox(f.geometry)},geometry:f.geometry}));
+          if(v22.length!==88)throw new Error('expected 88, got '+v22.length);
+          fs.writeFileSync('data/sed.geojson',JSON.stringify({type:'FeatureCollection',features:keep.concat(v22)}));
+          console.log('far: kept',keep.length,'added',v22.length,fs.statSync('data/sed.geojson').size);
+          const by={};
+          for(const f of JSON.parse(fs.readFileSync('/tmp/mid21.json','utf8')).features){if(!f.geometry||!G[f.properties.c])continue;(by[f.properties.st]||(by[f.properties.st]=[])).push({type:'Feature',properties:{c:f.properties.c},geometry:f.geometry})}
+          by['2']=JSON.parse(fs.readFileSync('/tmp/mid22.json','utf8')).features.filter(f=>f.geometry&&G[f.properties.c]).map(f=>({type:'Feature',properties:{c:f.properties.c},geometry:f.geometry}));
+          fs.mkdirSync('data/mid/sed',{recursive:true});
+          for(const s in by){const p=`data/mid/sed/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:by[s]}));console.log(' ',p,by[s].length,fs.statSync(p).size)}
+          JS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase
+          git add -A data
+          git commit -m "Victoria's 2022 state electorates, estimated from small areas" || echo "nothing new"
+          git push
