@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; connect-src 'self' https://tiles.openfreemap.org https://geo.abs.gov.au; img-src 'self' data: blob: https://tiles.openfreemap.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="referrer" content="strict-origin-when-cross-origin">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=9580ec63-a74a-478b-bbc9-3a5004624e5d
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. --><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where does a language live</title>
+<meta name="description" content="A map of Australia where you pick a language and every small area, suburb, council or electorate fills with colour by the share of its residents who speak it at home, from the 2021 Census.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@500;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="map" role="region" aria-label="Map of Australia with each area shaded by the share of residents who speak the chosen language at home"></div>
+<div id="load">Loading the map</div>
+<aside id="panel" aria-label="Language and readings">
+ <div id="ctl">
+  <h1 id="title">Where does Punjabi live?</h1>
+  <p id="lede">Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.</p>
+  <div id="pick"><input id="q" list="ll" placeholder="Type a language" aria-label="Choose a language"><datalist id="ll"></datalist><button id="hear" type="button">Hear it</button><button id="surprise" class="ghost" type="button">Surprise me</button></div>
+  <div id="chips"></div>
+  <div class="lbl">Areas</div>
+  <nav id="layers" aria-label="Areas"><button data-l="sa1" type="button">Small areas</button><button data-l="sa2" class="on" type="button">Suburbs</button><button data-l="lga" type="button">Councils</button><button data-l="ced" type="button">Electorates</button></nav>
+  <div class="lbl" id="klbl">Share of residents</div>
+  <div id="key"></div>
+ </div>
+ <div id="read" aria-live="polite"></div>
+</aside>
+<button id="tab" type="button" aria-label="Show or hide the panel">‹</button>
+<div id="tip"></div>
+<button id="zin" type="button" hidden>Zoom in to see small areas</button>
+<script src="lib/maplibre-gl.js"></script>
+<script src="common/langs.js"></script>
+<script src="common/map.js"></script>
+<script src="app.js"></script>
+</body></html>
+<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="9580ec63-a74a-478b-bbc9-3a5004624e5d" data-app-host="app.netlify.com" data-account-tier="free"></script>

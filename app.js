@@ -1,0 +1,178 @@
+'use strict';
+(function(){
+const $=i=>document.getElementById(i);
+const LAYS=['sa1','sa2','lga','ced'],GEN=['sa2','lga','ced'];
+// From zoom DZ up, boundaries come at full detail from the ABS boundary service.
+const DZ={sa1:12,sa2:10,lga:10,ced:10},ABS='https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/';
+const SVC={sa1:['SA1','sa1_code_2021'],sa2:['SA2','sa2_code_2021'],lga:['LGA','lga_code_2021'],ced:['CED','ced_code_2021']};
+const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
+let NAME={},sa1P=null;
+const STYLE='https://tiles.openfreemap.org/styles/positron';
+const SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff';
+let D=null,lay='sa2',L=LANGS.find(l=>l.n==='Punjabi'),sel=null,stTot={},br=[],cols=[],ready=false,below;
+const wide=()=>innerWidth>760;
+
+const map=new maplibregl.Map({container:'map',style:STYLE,bounds:[[112.5,-44],[154,-10]],
+  fitBoundsOptions:{padding:{top:30,bottom:30,left:30,right:wide()?430:30}},
+  minZoom:3,maxZoom:15,dragRotate:false,pitchWithRotate:false,touchPitch:false,attributionControl:false});
+map.touchZoomRotate.disableRotation();
+map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'Boundaries and Census 2021: <a href="https://www.abs.gov.au/" target="_blank" rel="noopener">ABS</a>'}),'bottom-left');
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
+
+// Every unit of the chosen layer as {c,n,s}: small areas come from the census rows, as they have no outline file.
+function units(){if(lay!=='sa1')return D.s[lay].features.map(f=>f.properties);return Object.keys(D.g.sa1.rows).map(unit1).filter(Boolean)}
+function unit1(c){const p=NAME.sa2[c.slice(0,9)];return p?{c,n:p.n+' (small area '+c.slice(9)+')',s:p.s,b:p.b}:null}
+function idx(g){return 6+2*D.g[lay].langs.indexOf(g)}
+function val(code,g){const r=D.g[lay].rows[code];if(!r)return [0,0,0];const i=idx(g);return [r[i]||0,r[0]||0,r[i+1]||0]}
+function nice(v){if(v<=0)return 0;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<1.5?1:m<2.25?2:m<3.5?2.5:m<7.5?5:10)*e}
+function stats(){
+  const sh=[];for(const u of units()){const [n,p]=val(u.c,L.g);if(n>0&&p>=100)sh.push(n/p)}sh.sort((a,b)=>a-b);
+  const q=f=>sh.length?sh[Math.min(sh.length-1,Math.floor(f*sh.length))]:0;
+  br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
+  const fam=FAM[L.f].c,lo=mix(LAND,fam,.16),hi=mix(fam,'#000000',.45);
+  const r=ramp([lo,fam,hi]),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
+function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
+function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
+function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${LAND}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent='Share of residents who speak '+L.n+' at home'}
+
+function paint(){
+  if(!ready)return;
+  const groups=cols.map(()=>[]);
+  const codes=new Set(DET[lay].have);if(lay!=='sa1')for(const f of D.s[lay].features)codes.add(f.properties.c);
+  for(const c of codes){const [n,p]=val(c,L.g);if(n>0&&p>=100)groups[cls(n/p)].push(c)}
+  const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});
+  const color=expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
+  for(const l of LAYS){const vis=l===lay?'visible':'none';for(const k of ['f-','e-','s-','df-','de-','ds-'])if(map.getLayer(k+l))map.setLayoutProperty(k+l,'visibility',vis)}
+  for(const k of ['f-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
+  for(const k of ['s-','ds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,['==',['get','c'],sel?sel.c:'']);
+  hint();
+}
+function setLang(l){L=l;stats();$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
+  document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.textContent===L.n));
+  key();sel?show(sel):overview();paint()}
+function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
+function pad(){const o=$('panel').classList.contains('open');return {top:40,left:40,bottom:!wide()&&o?innerHeight*.52+20:40,right:wide()&&o?440:40}}
+function fly(b,minz){const cam=map.cameraForBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:13});if(!cam)return;if(minz&&cam.zoom<minz)cam.zoom=minz;map.flyTo({...cam,duration:900})}
+function overview(){
+  const rows=units().map(s=>{const [n,p]=val(s.c,L.g);return {s,n,p}}).filter(r=>r.n>0);
+  // Small-area counts are lightly randomised by the ABS, so the national total comes from the suburb table.
+  const tot=lay==='sa1'?Object.values(D.g.sa2.rows).reduce((a,r)=>a+(r[6+2*D.g.sa2.langs.indexOf(L.g)]||0),0):rows.reduce((a,r)=>a+r.n,0);
+  const byN=rows.slice().sort((a,b)=>b.n-a.n).slice(0,8),byS=rows.filter(r=>r.p>=300).sort((a,b)=>b.n/b.p-a.n/a.p).slice(0,8);
+  const unit={sa1:'small areas of about 400 people',sa2:'suburbs',lga:'councils',ced:'electorates'}[lay],top=byN[0];
+  $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(tot)} people speak it at home. ${top?`The largest group lives in ${esc(top.s.n)}, ${STATES[top.s.s]||''}.`:''}</p>
+  ${L.s?`<p><a href="${esc(L.s)}" target="_blank" rel="noopener">SBS in ${esc(L.n)}</a></p>`:''}
+  <h3>Most speakers</h3><ul class="list">${byN.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${fmt(r.n)}</b><i class="bar" style="width:${100*r.n/byN[0].n}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
+  <h3>Highest share of residents</h3><ul class="list">${byS.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${pct(r.n,r.p)}</b><i class="bar" style="width:${100*(r.n/r.p)/(byS[0].n/byS[0].p)}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
+  <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`;
+  $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,DZ[lay]);show(sel)}})}
+function show(s){
+  const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
+  const langsHere=D.g[lay].langs.filter((g,i)=>!/Oth$|^Oth$/.test(g)&&(r[6+2*i]||0)>=10).length;
+  const lote=r[4]||0,lnw=r[5]||0,st=STATES[s.s]||'OT';
+  let sup='';const sk={Mandarin:'Mandarin',Arabic:'Arabic',Vietnamese:'Vietnamese'}[L.n];
+  if(sk&&D.sup.langs[sk]){const c=D.sup.langs[sk].st[st];const need=stTot[st]?.[L.g+'nw']||0;sup=`<div class="row"><span>Listed ${esc(L.n)} interpreters in ${st}</span><b>${c??'–'}</b></div><div class="row"><span>${esc(L.n)} speakers in ${st} with little English, per listed interpreter</span><b>${c?fmt(need/c):'–'}</b></div>`}
+  $('read').innerHTML=`<button class="ghost" id="back" type="button">‹ All of Australia</button>
+  <h2 style="margin-top:14px">${esc(s.n)}</h2><p class="sub">${esc(s.s)}</p>
+  <div class="big"><div><b>${fmt(n)}</b><span>speak ${esc(L.n)} at home</span></div><div><b>${pct(n,p)}</b><span>of residents</span></div></div>
+  <div class="row"><span>Of them, speak English not well or not at all</span><b>${pct(nw,n)}</b></div>
+  <div class="row"><span>Residents who speak another language at home</span><b>${pct(lote,p)}</b></div>
+  <div class="row"><span>Of those, English not well or not at all</span><b>${pct(lnw,lote)}</b></div>
+  <div class="row"><span>Census language groups with 10 or more speakers here</span><b>${langsHere}</b></div>
+  <div class="row"><span>Residents</span><b>${fmt(p)}</b></div>
+  <div class="row"><span>Median age</span><b>${esc(r[2]||'–')}</b></div>
+  ${sup}
+  <h3>Other languages here</h3><ul class="list">${D.g[lay].langs.map((g,i)=>({g,v:r[6+2*i]||0})).filter(o=>o.v>0&&!/Oth/.test(o.g)).sort((a,b)=>b.v-a.v).slice(0,6).map(o=>{const l=LANGS.find(x=>x.g===o.g);return l?`<li data-l="${esc(l.n)}"><span>${esc(l.n)}</span><b>${fmt(o.v)}</b></li>`:''}).join('')}</ul>`;
+  $('back').onclick=()=>{sel=null;overview();paint();fly([112.5,-44,154,-10])};
+  $('read').querySelectorAll('li[data-l]').forEach(li=>li.onclick=()=>setLang(LANGS.find(l=>l.n===li.dataset.l)));
+  open(true);paint()}
+function open(o){$('panel').classList.toggle('open',o);$('tab').textContent=o?'›':'‹'}
+$('tab').onclick=()=>open(!$('panel').classList.contains('open'));
+$('hear').onclick=()=>speak(L);
+$('surprise').onclick=()=>{const c=LANGS.filter(l=>l!==L&&l.h);setLang(c[Math.floor(Math.random()*c.length)]);speak(L)};
+$('q').onchange=()=>{const l=LANGS.find(l=>l.n.toLowerCase()===$('q').value.trim().toLowerCase());if(l)setLang(l)};
+document.querySelectorAll('#layers button').forEach(b=>b.onclick=async()=>{
+  if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
+    try{sa1P=sa1P||getJSON('data/g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;$('read').innerHTML='<p class="sub">The small areas could not load. Please try again.</p>';return}}
+  lay=b.dataset.l;document.querySelectorAll('#layers button').forEach(x=>x.classList.toggle('on',x===b));sel=null;setLang(L);detail()});
+function hint(){$('zin').hidden=!(ready&&lay==='sa1'&&map.getZoom()<DZ.sa1)}
+$('zin').onclick=()=>{const c=map.getCenter();map.flyTo({center:c,zoom:DZ.sa1+0.5,duration:900})};
+
+// Full-detail outlines for the part of the map in view, fetched in tiles and kept once loaded.
+function tileKeys(z){const b=map.getBounds(),n=2**z,lx=x=>Math.floor((x+180)/360*n),ly=y=>{const r=y*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
+  const out=[];for(let x=lx(Math.max(b.getWest(),-180));x<=lx(Math.min(b.getEast(),179.999));x++)for(let y=ly(Math.min(b.getNorth(),85));y<=ly(Math.max(b.getSouth(),-85));y++)out.push([x,y,z]);return out}
+function tileBox([x,y,z]){const n=2**z,lon=v=>v/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;return [lon(x),lat(y+1),lon(x+1),lat(y)]}
+let busy=0;
+async function detail(){
+  if(!ready)return;const l=lay,z=DZ[l];if(map.getZoom()<z)return;
+  const todo=tileKeys(z).filter(t=>!DET[l].tiles.has(t.join('/'))).slice(0,16);if(!todo.length)return;
+  todo.forEach(t=>DET[l].tiles.add(t.join('/')));busy++;
+  const [svc,cf]=SVC[l],fields=[cf,'state_name_2021',l==='sa1'?'sa2_code_2021':l+'_name_2021'].join(',');
+  await Promise.all(todo.map(async t=>{
+    const bb=tileBox(t).map(v=>v.toFixed(6)).join(',');
+    const u=`${ABS}${svc}/MapServer/0/query?geometry=${bb}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${fields}&returnGeometry=true&outSR=4326&geometryPrecision=5&f=geojson`;
+    try{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error(r.status);const j=await r.json();
+      for(const f of (j.features||[])){const p=f.properties||{},raw=String(p[cf]||'');if(!/^\d{1,11}$/.test(raw))continue;
+        const c=l==='lga'?'LGA'+raw:l==='ced'?'CED'+raw:raw;if(DET[l].have.has(c))continue;
+        if(!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
+        const g=l==='sa1'?NAME.sa2[String(p.sa2_code_2021)]:NAME[l][c];
+        const n=l==='sa1'?(g?g.n:'Area')+' (small area '+raw.slice(9)+')':(g?g.n:String(p[l+'_name_2021']||''));
+        DET[l].have.add(c);DET[l].fc.features.push({type:'Feature',geometry:f.geometry,properties:{c,n,s:g?g.s:String(p.state_name_2021||'')}})}
+    }catch(e){DET[l].tiles.delete(t.join('/'))}
+  }));
+  busy--;map.getSource('d-'+l).setData(DET[l].fc);if(l===lay)paint();
+}
+
+// Base map: recolour the light street map to the green sea and cream land,
+// and let place names come and go by zoom, as the ONS census maps do.
+function restyle(){
+  const layers=map.getStyle().layers;
+  for(const l of layers){
+    const id=l.id,sl=l['source-layer']||'';
+    if(l.type==='background')map.setPaintProperty(id,'background-color',LAND);
+    else if(sl==='water'&&l.type==='fill')map.setPaintProperty(id,'fill-color',SEA);
+    else if(sl==='waterway'&&l.type==='line')map.setPaintProperty(id,'line-color',SEA);
+    else if(sl==='poi'||sl==='housenumber'||sl==='aerodrome_label'||sl==='mountain_peak')map.setLayoutProperty(id,'visibility','none');
+    else if(sl==='place'&&l.type==='symbol'){
+      const r=/other|hamlet|neighbo|isolated|locality/.test(id)?null:/suburb/.test(id)?[11,15]:/village/.test(id)?[10,15]:/town/.test(id)?[7,15]:/state/.test(id)?[3,6]:/countr|continent/.test(id)?[0,4]:/city|capital/.test(id)?[0,15]:null;
+      if(!r)map.setLayoutProperty(id,'visibility','none');else map.setLayerZoomRange(id,r[0],r[1]);
+    }
+  }
+  below=(layers.find(l=>l.type==='symbol'&&l['source-layer']==='place')||layers.find(l=>l.type==='symbol')||{}).id;
+}
+function addData(){
+  for(const l of GEN){NAME[l]={};for(const f of D.s[l].features)NAME[l][f.properties.c]=f.properties}
+  map.addSource('ste',{type:'geojson',data:D.s.ste,tolerance:0.3});
+  for(const l of LAYS){
+    const fo=['interpolate',['linear'],['zoom'],8,0.82,13,0.62],ew=l==='sa2'||l==='sa1'?['interpolate',['linear'],['zoom'],10,0.6,13,1.2]:['interpolate',['linear'],['zoom'],10,1,13,1.4];
+    map.addSource('d-'+l,{type:'geojson',data:DET[l].fc,tolerance:0.2});
+    map.addLayer({id:'df-'+l,type:'fill',source:'d-'+l,minzoom:DZ[l],layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':fo}},below);
+    map.addLayer({id:'de-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.85,'line-width':ew}},below);
+  }
+  for(const l of GEN){
+    map.addSource(l,{type:'geojson',data:D.s[l],tolerance:0.3});
+    map.addLayer({id:'f-'+l,type:'fill',source:l,maxzoom:DZ[l],layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':['interpolate',['linear'],['zoom'],8,0.82,13,0.62]}},below);
+    map.addLayer({id:'e-'+l,type:'line',source:l,maxzoom:DZ[l],layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],4,l==='sa2'?0.15:0.4,9,l==='sa2'?0.6:1,13,1.4]}},below);
+  }
+  map.addLayer({id:'ste-line',type:'line',source:'ste',paint:{'line-color':'#566563','line-width':['interpolate',['linear'],['zoom'],4,0.9,10,1.8]}},below);
+  for(const l of LAYS)map.addLayer({id:'ds-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
+  for(const l of GEN)map.addLayer({id:'s-'+l,type:'line',source:l,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
+  const tip=$('tip');
+  for(const l of LAYS)for(const k of l==='sa1'?['df-']:['f-','df-']){
+    map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
+    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+': '+fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents'});
+    map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
+  }
+}
+const dataP=loadAll({sa2:'data/sa2.geojson',lga:'data/lga.geojson',ced:'data/ced.geojson',ste:'data/ste.geojson',gsa2:'data/g13_sa2.json',glga:'data/g13_lga.json',gced:'data/g13_ced.json',sup:'data/supply.json'},$('load'));
+const mapP=new Promise(res=>map.on('load',res));
+open(true);
+Promise.all([dataP,mapP]).then(([d])=>{
+  D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced},sup:d.sup};
+  restyle();addData();ready=true;
+  $('load').remove();$('ll').innerHTML=LANGS.map(l=>`<option value="${esc(l.n)}">`).join('');
+  $('chips').innerHTML=['Punjabi','Greek','Mandarin','Arabic','Vietnamese','Italian','Nepali','First Nations languages'].map(n=>`<button type="button">${esc(n)}</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>setLang(LANGS.find(l=>l.n===b.textContent)));
+  stateTotals();setLang(L);
+  map.on('moveend',()=>detail());map.on('zoom',hint);detail();
+}).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
+})();
