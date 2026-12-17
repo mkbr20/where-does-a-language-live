@@ -100,7 +100,7 @@ jobs:
           . /tmp/fields.sh
           s21=$(ls /tmp/b/SED_2021_AUST_GDA2020_SHP/*.shp | head -1)
           s22=$(ls /tmp/b/SED_2022_AUST_GDA2020_SHP/*.shp | head -1)
-          mapshaper -i "$s22" -filter "!this.isNull && /^2\d{4}$/.test(String($SC))" -each "c='SED'+$SC, n=$SN" -filter-fields c,n -simplify interval=150 keep-shapes -o /tmp/far22.json format=geojson precision=0.0001
+          mapshaper -i "$s22" -filter "!this.isNull && /^2\d{4}$/.test(String($SC))" -each "c='SED'+$SC, n=String($SN).replace(/ \\(.*\\)$/,'')" -filter-fields c,n -simplify interval=150 keep-shapes -o /tmp/far22.json format=geojson precision=0.0001
           mapshaper -i "$s22" -filter "!this.isNull && /^2\d{4}$/.test(String($SC))" -each "c='SED'+$SC" -filter-fields c -simplify interval=20 keep-shapes -o /tmp/mid22.json format=geojson precision=0.0001
           mapshaper -i "$s21" -filter '!this.isNull && String(STE_CODE21)!=="2"' -each "c='SED'+SED_CODE21, st=String(STE_CODE21)" -filter-fields c,st -simplify interval=20 keep-shapes -o /tmp/mid21.json format=geojson precision=0.0001
           node - <<'JS'
