@@ -108,14 +108,14 @@ function overview(){
   <h3>Highest share of residents</h3><ul class="list">${byS.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${pct(r.n,r.p)}</b><i class="bar" style="width:${100*(r.n/r.p)/(byS[0].n/byS[0].p)}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
   <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`,ageNat())}`;wireTabs();
   $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,lay==="sed"?10:DZ[lay]);show(sel)}})}
-const AGEL={lga:'data/age/lga.json',ced:'data/age/ced.json',sed:'data/age/sed.json'},ageLd={};
-function ageKey(s){if(lay==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['sa2',p.n]:null}if(lay==='sed'){const d=D.s.sed.features.filter(f=>f.properties.n===s.n).length>1;return ['sed',d?s.n+'|'+s.s:s.n]}return [lay,s.n]}
+const AGEL={lga:'data/age/lga.json',ced:'data/age/ced.json',sed:'data/age/sed.json'},ageLd={};for(let i=1;i<=9;i++)AGEL['sa2_'+i]='data/age/sa2_'+i+'.json';
+function ageKey(s){if(lay==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['sa2_'+s.c[0],p.n]:null}if(lay==='sa2')return ['sa2_'+s.c[0],s.n];if(lay==='sed'){const d=D.s.sed.features.filter(f=>f.properties.n===s.n).length>1;return ['sed',d?s.n+'|'+s.s:s.n]}return [lay,s.n]}
 function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s);
   const nat=[{v,c:'#005C5D',d:'5 4',w:2,label:L.n+' speakers, all of Australia'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}];
   if(!k||!AGEL[k[0]])return `<h3>Ages of ${esc(L.n)} speakers across Australia</h3><p class="sub">${agePeak(v)}</p>${ageChart([Object.assign({},nat[0],{d:'',w:0}),nat[1]],'Ages of '+L.n+' speakers')}`;
   const ly=k[0];if(!(D.agea&&D.agea[ly])&&!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{(D.agea||(D.agea={}))[ly]={};if(sel===s&&mode!=='area')show(s)})}
   if(!(D.agea&&D.agea[ly]))return `<p class="sub">Loading the ages for ${esc(s.n)}…</p>`;
-  const rec=D.agea[ly][k[1]],sh=x=>{const t=x.reduce((p,q)=>p+q,0);return t?x.map(y=>100*y/t):null},a=rec&&rec[L.g]&&sh(rec[L.g]),e=rec&&rec._all&&sh(rec._all),nm=ly==='sa2'&&lay==='sa1'?k[1]:s.n;
+  const rec=D.agea[ly][k[1]],sh=x=>{const t=x.reduce((p,q)=>p+q,0);return t?x.map(y=>100*y/t):null},a=rec&&rec[L.g]&&sh(rec[L.g]),e=rec&&rec._all&&sh(rec._all),nm=lay==='sa1'?k[1]:s.n;
   const lines=[];if(a)lines.push({v:a,c:'#005C5D',label:L.n+' speakers in '+nm});lines.push(nat[0]);if(e)lines.push({v:e,c:'#6b7674',w:2,np:1,label:'Everyone in '+nm});lines.push(nat[1]);
   const pre=lay==='sa1'?`<p class="sub">Small areas are too small for age figures, so these are for the suburb around it, ${esc(nm)}.</p>`:'';
   const msg=a?agePeak(a):`Fewer than 50 ${esc(L.n)} speakers live in ${esc(nm)}, so their line is left out.`;
