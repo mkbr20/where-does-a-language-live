@@ -432,8 +432,8 @@ function addData(){
   // A white wash over the base map, shown only while areas are picked, so the picked ones stand forward.
   map.addLayer({id:'wash',type:'background',layout:{visibility:'none'},paint:{'background-color':'#ffffff','background-opacity':0.5}},below);
   map.on('zoom',afit);map.addSource('alabel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  {let tf=below&&map.getLayoutProperty(below,'text-font');if(!Array.isArray(tf)||typeof tf[0]!=='string')tf=['Noto Sans Bold'];else tf=tf.map(f=>f.replace(/Regular|Italic/,'Bold'));
-   map.addLayer({id:'alabel',type:'symbol',source:'alabel',layout:{'text-field':['get','n'],'text-font':tf,'text-size':['interpolate',['linear'],['zoom'],6,13,12,17],'text-max-width':9,'text-allow-overlap':true,'text-ignore-placement':true,'text-letter-spacing':0.02},paint:{'text-color':'#00393a','text-halo-color':'rgba(255,255,255,0.92)','text-halo-width':2,'text-halo-blur':0.5}})}
+  {let tf=below&&map.getLayoutProperty(below,'text-font');if(!Array.isArray(tf)||typeof tf[0]!=='string')tf=['Noto Sans Regular'];else tf=tf.map(f=>f.replace(/Bold|Italic/,'Regular'));
+   map.addLayer({id:'alabel',type:'symbol',source:'alabel',layout:{'text-field':['get','n'],'text-font':tf,'text-size':['interpolate',['linear'],['zoom'],6,12.5,12,16],'text-max-width':9,'text-allow-overlap':true,'text-ignore-placement':true,'text-letter-spacing':0.04},paint:{'text-color':'#003f40','text-halo-color':'rgba(245,243,235,0.7)','text-halo-width':1,'text-halo-blur':1}})}
   for(const l of LAYS){
     const fo=['interpolate',['linear'],['zoom'],8,0.82,13,0.62],ew=l==='sa2'||l==='sa1'?['interpolate',['linear'],['zoom'],10,0.6,13,1.2]:['interpolate',['linear'],['zoom'],10,1,13,1.4];
     map.addSource('d-'+l,{type:'geojson',data:DET[l].fc,tolerance:0.2});
