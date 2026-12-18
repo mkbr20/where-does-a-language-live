@@ -38,7 +38,7 @@ function num(code,g){const [n,p,nw]=val(code,g);return [who==='none'?0:who==='nw
 function val(code,g){const r=D.g[lay].rows[code];if(!r)return [0,0,0];const i=idx(g);return [r[i]||0,r[0]||0,r[i+1]||0]}
 function nice(v){if(v<=0)return 0;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<1.5?1:m<2.25?2:m<3.5?2.5:m<7.5?5:10)*e}
 function stats(){
-  const sh=[];for(const u of units()){const [n,p]=num(u.c,L.g);if(n>0&&p>=100)sh.push(n/p)}sh.sort((a,b)=>a-b);
+  const sh=[];for(const u of units()){const [n,p]=val(u.c,L.g);if(n>0&&p>=100)sh.push(n/p)}sh.sort((a,b)=>a-b);
   const q=f=>sh.length?sh[Math.min(sh.length-1,Math.floor(f*sh.length))]:0;
   br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
   const fam=FAM[L.f].c,lo=mix(LAND,fam,.26),hi=mix(fam,'#000000',.45);
