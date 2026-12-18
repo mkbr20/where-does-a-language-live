@@ -513,11 +513,11 @@ function pload(){if(PL.d)return Promise.resolve(PL.d);PL.ld=PL.ld||(async()=>{co
   for(const k of ['eng','svc','sch']){if(map.getSource('pl-'+k))continue;map.addSource('pl-'+k,{type:'geojson',data:pfc(k)});
     map.addLayer({id:'pl-'+k,type:'circle',source:'pl-'+k,layout:{visibility:'none'},paint:{'circle-color':PCOL[k],'circle-radius':['interpolate',['linear'],['zoom'],4,3.5,10,6,14,8],'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],4,1,10,2]}});
     map.on('mouseenter','pl-'+k,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pl-'+k,()=>map.getCanvas().style.cursor='');
-    map.on('click','pl-'+k,e=>{e.preventDefault();const f=e.features&&e.features[0];if(!f)return;ppop(f.properties.k,f.geometry.coordinates)})}
+    map.on('click','pl-'+k,e=>{e.preventDefault();const f=e.features&&e.features[0];if(!f)return;ppop(f.properties.k,+f.properties.i)})}
   return a})().catch(e=>{PL.ld=null;PL.d=null;throw e});return PL.ld}
 function pHit(pt){const ids=['pl-sch','pl-svc','pl-eng'].filter(i=>map.getLayer(i)&&map.getLayoutProperty(i,'visibility')==='visible');return ids.length&&map.queryRenderedFeatures(pt,{layers:ids}).length>0}
 function safeUrl(u){try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}}
-function ppop(k,ll){const el=document.createElement('div'),ls=PL.d[k],at=ls.filter(r=>Math.abs(r.p[1]-ll[0])<1e-6&&Math.abs(r.p[0]-ll[1])<1e-6).filter(r=>k!=='sch'||PL.all||r.l.includes(L.n));
+function ppop(k,i){const ls=PL.d[k],r0=ls[i];if(!r0)return;const ll=[r0.p[1],r0.p[0]],el=document.createElement('div'),at=ls.filter(r=>r.p[0]===r0.p[0]&&r.p[1]===r0.p[1]).filter(r=>k!=='sch'||PL.all||r.l.includes(L.n));
   const kk=document.createElement('div');kk.className='pk';kk.textContent=k==='sch'?'Community language school':k==='eng'?'English classes for migrants (AMEP)':'Settlement service';el.appendChild(kk);
   for(const r of at.slice(0,8)){const d=document.createElement('div');d.className='pr';const b=document.createElement('b');b.textContent=r.n;d.appendChild(b);
     if(k==='sch'){const l=document.createElement('div');l.className='pl';l.textContent=r.lt+(r.c?' · '+r.c+' campus':'');d.appendChild(l)}
