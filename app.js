@@ -67,7 +67,6 @@ function paint(){
   for(const k of ['s-','fs-','ms-','ds-','hs-','hfs-','hms-','hds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,sf);
   afade();
   const ec=mode==='area'?ASELC:SELC;for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'line-color',ec);
-  if(map.getLayer('alabel'))map.setPaintProperty('alabel','text-color',ec);
   alabel();
   hint();
 }
