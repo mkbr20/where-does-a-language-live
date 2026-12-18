@@ -280,3 +280,4 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #kmet+#klbl{margin-top:8px}
 #plhome{display:none}
 .svc-n li{cursor:default}.svhint{margin-top:14px}
+#klbl[hidden]{display:none}

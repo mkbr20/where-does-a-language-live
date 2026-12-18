@@ -55,7 +55,7 @@ function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
 function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
 function kL(v){return metric==='n'?fmt(v):pctL(v)}
 function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+kL(br[0]||0):kL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=mode==='area'?(ashade==='nw'?'Share of residents who speak another language and English not well or not at all':'Share of residents who speak a language other than English at home'):who==='none'?'Tick at least one box above to shade the map':who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
-const _key=key;key=function(){_key();const k=$('klbl');if(metric==='n')k.textContent=k.textContent.replace(/^Share of residents who speak/,'Number of residents who speak');const e=$('lede');e.textContent=metric==='n'?e.textContent.replace('the share of its residents','the number of its residents'):e.textContent.replace('the number of its residents','the share of its residents')};
+const _key=key;key=function(){_key();const k=$('klbl');k.hidden=mode!=='area';if(metric==='n')k.textContent=k.textContent.replace(/^Share of residents who speak/,'Number of residents who speak');const e=$('lede');e.textContent=metric==='n'?e.textContent.replace('the share of its residents','the number of its residents'):e.textContent.replace('the number of its residents','the share of its residents')};
 
 function paint(){
   if(!ready)return;
