@@ -269,3 +269,5 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .oc-bar u{position:absolute;top:-3px;width:2px;height:16px;background:#b4561f;margin-left:-1px}
 .ob-key .k-occ{background:var(--teal)}.ob-key .k-tick{width:2px;height:14px;background:#b4561f;border-radius:0}
 .rtabs button{padding:6px 6px;font-size:13px}
+
+#places button[data-p="hosp"]::before{background:#1f5fa8}
