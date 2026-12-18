@@ -271,3 +271,4 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .rtabs button{padding:6px 6px;font-size:13px}
 
 #places button[data-p="hosp"]::before{background:#1f5fa8}
+#places button[data-p="cc"]::before{background:#c99a06}
