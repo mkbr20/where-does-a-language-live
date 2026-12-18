@@ -351,7 +351,7 @@ function aread(){if(mode==='catch')return cread();
   <p class="sub" style="margin-top:12px">${one?'To count this area with others, tap another area on the map and press Add.':'Tap another area on the map and press Add to put it in the count.'}</p>
   <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
-  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${pct(t.L[oth][1],t.L[oth][0],0)} speak English not well or not at all</small></li></ul>`:''}
+  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
   <div id="amed">${medBlock(asel,items.slice(0,8),nm,()=>{if(mode==='area'&&asel.length)aread()})}</div>`;
   $('back').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   if($('aclear'))$('aclear').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
@@ -362,7 +362,7 @@ function aread(){if(mode==='catch')return cread();
 // Bars for a list of languages: the dark part speaks English not well or not at all, the light part well or very well.
 const LBKEY='<div class="ob-key lbkey"><span><i class="k-aw"></i>English not well or not at all</span><span><i class="k-ag"></i>English well or very well</span></div>';
 function lbar(nm,mx){return o=>{const lk=LANGS.some(x=>x.g===o.g),w=Math.min(o.w,o.v),W=v=>(100*v/(mx||1)).toFixed(2)+'%';
-  return `<li class="lb${lk?'':' nolink'}"${lk?` data-g="${esc(o.g)}"`:''}><span>${esc(nm(o))}</span><b>${fmt(o.v)}</b><div class="lb-bar" role="img" aria-label="${esc(nm(o))}: ${fmt(o.v)} speakers, ${fmt(w)} of them speak English not well or not at all"><i class="lb-w" style="width:${W(w)}"></i><i class="lb-g" style="width:${W(o.v-w)}"></i></div><small>${w?pct(w,o.v,0)+' speak English not well or not at all':'All speak English well or very well'}</small></li>`}}
+  return `<li class="lb${lk?'':' nolink'}"${lk?` data-g="${esc(o.g)}"`:''}><span>${esc(nm(o))}</span><b>${fmt(o.v)}</b><div class="lb-bar" role="img" aria-label="${esc(nm(o))}: ${fmt(o.v)} speakers, ${fmt(w)} of them speak English not well or not at all"><i class="lb-w" style="width:${W(w)}"></i><i class="lb-g" style="width:${W(o.v-w)}"></i></div><small>${w?fmt(w)+' speak English not well or not at all':'All speak English well or very well'}</small></li>`}}
 // Median age from the Census's ten-year age groups, read off where half the speakers are counted.
 function medOf(b){const t=b.reduce((p,q)=>p+q,0);if(t<50)return null;let c=0;for(let i=0;i<b.length;i++){if(c+b[i]>=t/2)return i*10+10*(t/2-c)/(b[i]||1);c+=b[i]}return null}
 // Age counts summed over areas; null while a file is still loading, then redo() runs again.
@@ -371,11 +371,13 @@ function ageSum(us,redo){const out={all:new Array(9).fill(0),L:{}},seen=new Set(
     if(!(D.agea&&D.agea[ly])){wait=true;if(!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;redo()}).catch(()=>{(D.agea||(D.agea={}))[ly]={};redo()})}else if(!ageSum.t)ageSum.t=setTimeout(()=>{ageSum.t=0;redo()},500);continue}
     const rec=D.agea[ly][k[1]];if(!rec)continue;for(const [g,b] of Object.entries(rec)){const t=g==='_all'?out.all:(out.L[g]||(out.L[g]=new Array(9).fill(0)));b.forEach((v,i)=>t[i]+=v)}}
   return wait?null:out}
-function medBlock(us,top,nm,redo){if(YEAR!==2021)return '';const a=ageSum(us,redo);if(!a)return '<h3>Median age of each language’s speakers</h3><p class="sub">Loading the ages…</p>';
-  const rows=top.map(o=>({n:nm(o),m:a.L[o.g]?medOf(a.L[o.g]):null})).filter(r=>r.m!=null),all=medOf(a.all);if(!rows.length)return '';
-  const mx=Math.max(60,all||0,...rows.map(r=>r.m));
-  const bar=(r,c)=>`<div class="mb-r${c?' '+c:''}"><span>${esc(r.n)}</span><div class="mb-bar"><i style="width:${(100*r.m/mx).toFixed(1)}%"></i></div><b>${Math.round(r.m)}</b></div>`;
-  return `<h3>Median age of each language’s speakers</h3><p class="sub">Half of the speakers are younger than this age.</p><div class="mb">${all!=null?bar({n:'Everyone here',m:all},'all'):''}${rows.map(r=>bar(r)).join('')}</div>`}
+const ACOL=['#005C5D','#c98a3e','#6b4e8f','#a2364f','#1f5fa8','#3c8d5a','#b4561f','#8a7a12'];
+function medBlock(us,top,nm,redo){if(YEAR!==2021)return '';const a=ageSum(us,redo),H='<h3>Ages of the speakers of each language</h3>';if(!a)return H+'<p class="sub">Loading the ages…</p>';
+  const sh=b=>{const t=b.reduce((p,q)=>p+q,0);return t?b.map(v=>100*v/t):null};
+  const rows=top.filter(o=>a.L[o.g]&&a.L[o.g].reduce((p,q)=>p+q,0)>=50).slice(0,8);if(!rows.length)return '';
+  const lines=rows.map((o,i)=>({v:sh(a.L[o.g]),c:ACOL[i],w:2.2,np:1,label:nm(o)})),all=sh(a.all);
+  if(all)lines.push({v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'});
+  return `${H}<p class="sub">Share of each language’s speakers in each ten-year age group.</p>${ageChart(lines,'Ages of the speakers of each language')}`}
 function afly(){if(!asel.length)return;const bs=asel.map(abox).filter(Boolean);if(!bs.length)return;const cam=map.cameraForBounds([[Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1]))],[Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]],{padding:pad(),maxZoom:12});if(cam)map.flyTo({...cam,duration:900})}
 function aclear(){asel=[];if(apop)apop.remove();aread();paint();$('panel').scrollTop=0}
 function afocus(u){if(!u)return;if(apop)apop.remove();asel=[u];aread();paint();afly()}
@@ -449,7 +451,7 @@ function cread(){
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>
   <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
-  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${pct(t.L[oth][1],t.L[oth][0],0)} speak English not well or not at all</small></li></ul>`:''}
+  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
   <div id="amed">${medBlock(asel,items.slice(0,8),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
   $('cclear').onclick=()=>{C.pts=null;C.hs=null;asel=[];$('chs').value='';const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
