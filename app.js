@@ -153,7 +153,7 @@ const AINFO={
   sa2:['Suburbs','Suburbs and country towns, on the ABS\'s 2021 boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
   lga:['Councils','The area each local council looks after, on the ABS\'s 2021 boundaries. A few councils have merged or changed their borders since.'],
   ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the 2021 Census. Some seats have been redrawn since.'],
-  eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map, and untick it to take the group off. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. For now ticking one box ticks both boxes in its half, because the Census ready-made tables count very well together with well, and not well together with not at all. Separate counts for each of the four are on their way from the ABS, and then each box will work on its own. People who did not say how well they speak English are counted with very well and well.'],
+  eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map and untick it to take the group off. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. For now the Census ready-made tables count very well together with well, and not well together with not at all, so with one box of a pair ticked the map shows the figure for the whole pair. Separate counts for each of the four are on their way from the ABS. People who did not say how well they speak English are counted with very well and well.'],
   sed:['State electorates','The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
   const show=b=>{const [t,x]=AINFO[b.dataset.i];box.innerHTML=`<b>${esc(t)}</b>${esc(x)}`;box.hidden=false;
@@ -175,7 +175,7 @@ const AINFO={
 })();
 (()=>{const HALF={hi:['vw','w'],lo:['nw','na']},halfOf=k=>HALF.hi.includes(k)?'hi':'lo';
   const draw=()=>{document.querySelectorAll('#who input[data-e]').forEach(c=>c.checked=!!eng[c.dataset.e]);setWho();if(ready)setLang(L)};
-  document.querySelectorAll('#who input[data-e]').forEach(c=>c.onchange=()=>{const k=c.dataset.e;(FOUR?[k]:HALF[halfOf(k)]).forEach(x=>eng[x]=c.checked?1:0);draw()});
+  document.querySelectorAll('#who input[data-e]').forEach(c=>c.onchange=()=>{const k=c.dataset.e;eng[k]=c.checked?1:0;draw()});
   draw()})();
 document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
