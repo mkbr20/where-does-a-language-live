@@ -215,6 +215,7 @@ a{color:var(--hd)}
 #places button[data-p="sch"]::before{background:#005C5D}
 #places button[data-p="svc"]::before{background:#b4561f}
 #places button[data-p="eng"]::before{background:#6b4e8f}
+#places button[data-p="gp"]::before{background:#a2364f}
 #places button[data-p].on{color:#fff}
 #places .ai{flex:0 0 auto;min-height:0;width:15px;height:15px;padding:0;margin:0 8px 0 0;border-radius:50%;background:transparent;color:var(--soft);border:1.2px solid currentColor;font:700 9px/1 Georgia,"Times New Roman",serif;font-style:italic;position:relative;opacity:.85}
 #places .ai::after{content:"";position:absolute;inset:-14px}
