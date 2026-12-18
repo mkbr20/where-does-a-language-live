@@ -371,6 +371,7 @@ function ageSum(us,redo){const out={all:new Array(9).fill(0),L:{}},seen=new Set(
     if(!(D.agea&&D.agea[ly])){wait=true;if(!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;redo()}).catch(()=>{(D.agea||(D.agea={}))[ly]={};redo()})}else if(!ageSum.t)ageSum.t=setTimeout(()=>{ageSum.t=0;redo()},500);continue}
     const rec=D.agea[ly][k[1]];if(!rec)continue;for(const [g,b] of Object.entries(rec)){const t=g==='_all'?out.all:(out.L[g]||(out.L[g]=new Array(9).fill(0)));b.forEach((v,i)=>t[i]+=v)}}
   return wait?null:out}
+function alist(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
 const ACOL=['#005C5D','#c98a3e','#6b4e8f','#a2364f','#1f5fa8','#3c8d5a','#b4561f','#8a7a12'];
 function medBlock(us,top,nm,redo){if(YEAR!==2021)return '';const a=ageSum(us,redo),H='<h3>Ages of the speakers of each language</h3>';if(!a)return H+'<p class="sub">Loading the ages…</p>';
   const sh=b=>{const t=b.reduce((p,q)=>p+q,0);return t?b.map(v=>100*v/t):null};
@@ -420,13 +421,17 @@ function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(ap
   else setLang(L)}
 // By catchment: a circle round a place, a tapped point, a hospital or a Victorian health service's hospitals;
 // every suburb whose centre falls inside is counted together.
-const C={pts:null,name:'',sub:'',r:25,hs:null,hosOn:false};
+const C={pts:null,name:'',sub:'',r:25,hs:null,hosOn:false,ca:null,cm:'area'};let CA_NEXT=null;
 function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button[data-l="sa2"]');if(b)b.click()}
   $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
   if(!PL.on.hosp){C.hosOn=true;const b=document.querySelector('#places button[data-p="hosp"]');if(b)b.click()}
   csrc();chsLoad();astats();key();if(C.pts)ccomp();cread();paint();if(C.pts)cfly()}
-function cend(){C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]})}
-function csrc(){if(map.getSource('ccirc'))return;map.addSource('ccirc',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+function cend(){C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
+function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'hcat-f',type:'fill',source:'hcat',filter:['==',['get','k'],'w'],paint:{'fill-color':'#1f5fa8','fill-opacity':0.10}});
+  map.addLayer({id:'hcat-l',type:'line',source:'hcat',filter:['==',['get','k'],'w'],paint:{'line-color':'#1f5fa8','line-width':2.4}});
+  map.addLayer({id:'hcat-p',type:'line',source:'hcat',filter:['==',['get','k'],'p'],paint:{'line-color':'#1f5fa8','line-width':2.4,'line-dasharray':[1,1.5]}})}
+  if(map.getSource('ccirc'))return;map.addSource('ccirc',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'ccirc-f',type:'fill',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#005C5D','fill-opacity':0.05}});
   map.addLayer({id:'ccirc-l',type:'line',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'line-color':'#005C5D','line-width':2.2,'line-dasharray':[3,2]}});
   map.addLayer({id:'ccirc-p',type:'circle',source:'ccirc',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':'#005C5D','circle-radius':6,'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
@@ -434,11 +439,15 @@ const KX=lat=>111.32*Math.cos(lat*Math.PI/180);
 function ccircle([x,y],r){const c=[];for(let i=0;i<=72;i++){const a=2*Math.PI*i/72;c.push([x+r*Math.cos(a)/KX(y),y+r*Math.sin(a)/110.57])}return c}
 function cinRing(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
 function cinGeom(p,g){if(!g)return false;const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return ps.some(poly=>cinRing(p,poly[0])&&!poly.slice(1).some(h=>cinRing(p,h)))}
-function ccomp(){const r=C.r,out=[];for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
+function hcatDraw(){const s=map.getSource('hcat');if(!s)return;const ca=C.ca;if(!ca){s.setData({type:'FeatureCollection',features:[]});return}
+  const k={};ca.w.forEach(c=>k[c]='w');ca.p.forEach(c=>k[c]='p');s.setData({type:'FeatureCollection',features:D.s.lga.features.filter(f=>k[f.properties.c]).map(f=>({type:'Feature',properties:{k:k[f.properties.c]},geometry:f.geometry}))})}
+function ccomp(){hcatDraw();if(C.ca&&C.cm==='area'&&A2L){const w=new Set(C.ca.w),out=[];for(const f of D.s.sa2.features){const u=f.properties;if(D.g.sa2.rows[u.c]&&w.has(A2L[u.c]))out.push(u)}asel=out;
+    const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,C.r)]}},{type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}])});return}
+  const r=C.r,out=[];for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
     for(const [px,py] of C.pts){const dx=(x-px)*KX(py),dy=(y-py)*110.57;if(dx*dx+dy*dy<=r*r||(px>=b[0]&&px<=b[2]&&py>=b[1]&&py<=b[3]&&cinGeom([px,py],f.geometry))){out.push(u);break}}}
   asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}},{type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}])})}
-function cfly(){if(!C.pts)return;const xs=C.pts.map(p=>p[0]),ys=C.pts.map(p=>p[1]),dy=C.r/110.57,dx=C.r/KX(ys[0]);fly([Math.min(...xs)-dx,Math.min(...ys)-dy,Math.max(...xs)+dx,Math.max(...ys)+dy])}
-function cset(pts,name,sub){C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;ccomp();cread();paint();cfly()}
+function cfly(){if(!C.pts)return;if(C.ca&&C.cm==='area'){const bs=C.ca.w.map(c=>(NAME.lga[c]||{}).b).filter(Boolean);if(bs.length){fly([Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1])),Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]);return}}const xs=C.pts.map(p=>p[0]),ys=C.pts.map(p=>p[1]),dy=C.r/110.57,dx=C.r/KX(ys[0]);fly([Math.min(...xs)-dx,Math.min(...ys)-dy,Math.max(...xs)+dx,Math.max(...ys)+dy])}
+function cset(pts,name,sub){C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;C.ca=CA_NEXT;CA_NEXT=null;if(C.ca)C.cm='area';ccomp();cread();paint();cfly()}
 function cread(){
   if(!C.pts){$('read').innerHTML=`<h2>Pick a centre</h2><p class="sub">Type a suburb, town or hospital above, tap anywhere on the map, or tap a hospital on it. You can also pick a Victorian health service. The panel then counts the languages of everyone who lives within ${C.r} km.</p>`;return}
   const ls=D.g.sa2.langs,t={p:0,n:0,w:0,L:ls.map(()=>[0,0])};
@@ -446,24 +455,26 @@ function cread(){
   const oth=ls.indexOf('Oth'),items=ls.map((g,i)=>({g,v:t.L[i][0],w:t.L[i][1]})).filter(o=>o.v>0&&o.g!=='Oth').sort((a,b)=>b.v-a.v);
   const nm=o=>{const l=LANGS.find(x=>x.g===o.g);return l?l.n:OTHN[o.g]||o.g},li=lbar(nm,items.length?items[0].v:1),more=items.length>10;
   $('read').innerHTML=`<div class="abar"><button class="ghost" id="cclear" type="button">Start again</button></div>
-  <h2 style="margin-top:14px">Within ${C.r} km of ${esc(C.name)}</h2><p class="sub">${C.sub?esc(C.sub)+' ':''}${asel.length===1?'One suburb counts':fmt(asel.length)+' suburbs count'}: the one each centre sits in, and every suburb whose middle is inside the circle.</p>
+  ${C.ca?`<nav class="cmode" aria-label="What to count"><button type="button" data-m="area" class="${C.cm==='area'?'on':''}" aria-pressed="${C.cm==='area'}">Its own councils</button><button type="button" data-m="circ" class="${C.cm==='circ'?'on':''}" aria-pressed="${C.cm==='circ'}">Within ${C.r} km</button></nav>`:''}
+  ${C.ca&&C.cm==='area'?`<h2 style="margin-top:14px">In ${esc(C.name)}’s own councils</h2><p class="sub">${esc(alist(C.ca.wn))}, as ${esc(C.name)} names them in its <a href="${esc(C.ca.u)}" target="_blank" rel="noopener">${esc(C.ca.src)}</a>.${C.ca.pn.length?` It also names part of ${esc(alist(C.ca.pn))}, outlined with a dotted line and not counted.`:''} ${fmt(asel.length)} suburbs count. The circle stays on the map.</p>`:`<h2 style="margin-top:14px">Within ${C.r} km of ${esc(C.name)}</h2><p class="sub">${C.sub?esc(C.sub)+' ':''}${asel.length===1?'One suburb counts':fmt(asel.length)+' suburbs count'}: the one each centre sits in, and every suburb whose middle is inside the circle.${C.ca?' The shaded councils are its own catchment.':''}</p>`}
   ${asel.length?`<div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>
   <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
   ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
   <div id="amed">${medBlock(asel,items.slice(0,8),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
-  $('cclear').onclick=()=>{C.pts=null;C.hs=null;asel=[];$('chs').value='';const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
+  $('cclear').onclick=()=>{C.pts=null;C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
+  $('read').querySelectorAll('.cmode button').forEach(b=>b.onclick=()=>{C.cm=b.dataset.m;ccomp();cread();paint();cfly()});
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
   open(true)}
-document.querySelectorAll('#crad button').forEach(b=>b.onclick=()=>{C.r=+b.dataset.r;document.querySelectorAll('#crad button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(C.pts){ccomp();paint();cfly()}cread()});
+document.querySelectorAll('#crad button').forEach(b=>b.onclick=()=>{C.r=+b.dataset.r;if(C.ca)C.cm='circ';document.querySelectorAll('#crad button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(C.pts){ccomp();paint();cfly()}cread()});
 // Victorian health services, grouped by the Department of Health's Local Health Service Networks.
 let HS=null;
-function chsLoad(){if(HS)return;HS=1;Promise.all([getJSON('data/hsvc.json'),pload()]).then(([h,pl])=>{HS=h;const by={};pl.hosp.forEach(r=>by[r.c]=r);h.by=by;
+let HC={};function chsLoad(){if(HS)return;HS=1;getJSON('data/hscatch.json').then(j=>HC=j.s||{}).catch(()=>{});if(!A2L)getJSON('data/sa2_lga.json').then(j=>{A2L=j}).catch(()=>{});Promise.all([getJSON('data/hsvc.json'),pload()]).then(([h,pl])=>{HS=h;const by={};pl.hosp.forEach(r=>by[r.c]=r);h.by=by;
   $('chs').innerHTML='<option value="">Pick a health service</option>'+h.nets.map((n,i)=>`<optgroup label="${esc(n.n)}"><option value="n${i}">All of the ${esc(n.n)} network</option>${n.s.map((s,j)=>`<option value="s${i}_${j}">${esc(s.n)}</option>`).join('')}</optgroup>`).join('')}).catch(()=>{HS=null})}
 $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,name;
   if(v[0]==='n'){const n=HS.nets[+v.slice(1)];ss=n.s;name='the '+n.n+' network’s hospitals'}else{const [i,j]=v.slice(1).split('_').map(Number);ss=[HS.nets[i].s[j]];name=ss[0].n}
-  const hs=ss.flatMap(s=>s.h).map(c=>HS.by[c]).filter(Boolean);if(!hs.length)return;
+  const hs=ss.flatMap(s=>s.h).map(c=>HS.by[c]).filter(Boolean);if(!hs.length)return;CA_NEXT=ss.length===1&&HC[ss[0].n]&&A2L?HC[ss[0].n]:null;
   cset(hs.map(r=>[r.p[1],r.p[0]]),name,hs.length===1?'Measured from '+hs[0].n+'.':'Measured from each of its '+hs.length+' hospitals.');C.hs=v};
 // Type a suburb, town or hospital to centre the circle.
 (()=>{const q=$('cq'),ul=$('csug');let list=[],ix=-1;
