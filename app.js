@@ -61,33 +61,33 @@ function stats(){
 function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
 function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
 function kL(v){return metric==='n'?fmt(v):pctL(v)}
-function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+kL(br[0]||0):kL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=mode==='area'?(ashade==='nw'?'Share of residents who speak another language and English not well or not at all':'Share of residents who speak a language other than English at home'):who==='none'?'Tick at least one box above to shade the map':who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
+function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+kL(br[0]||0):kL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=mode!=='lang'?(ashade==='nw'?'Share of residents who speak another language and English not well or not at all':'Share of residents who speak a language other than English at home'):who==='none'?'Tick at least one box above to shade the map':who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
 const _key=key;key=function(){_key();const k=$('klbl');k.hidden=true;if(metric==='n')k.textContent=k.textContent.replace(/^Share of residents who speak/,'Number of residents who speak');const e=$('lede');e.textContent=metric==='n'?e.textContent.replace('the share of its residents','the number of its residents'):e.textContent.replace('the number of its residents','the share of its residents')};
 
 function paint(){
   if(!ready)return;
   const groups=cols.map(()=>[]);
   const codes=new Set(DET[lay].have);if(lay==='sa1'){for(const c of MID.sa1.have)codes.add(c);for(const c of FAR1.have)codes.add(c)}else for(const f of D.s[lay].features)codes.add(f.properties.c);
-  const none=[];for(const c of codes){const [n,p]=mode==='area'?ametric(c):num(c,L.g);if(n>0&&p>=100)groups[cls(mv(n,p))].push(c);else if(p>0)none.push(c)}
+  const none=[];for(const c of codes){const [n,p]=mode!=='lang'?ametric(c):num(c,L.g);if(n>0&&p>=100)groups[cls(mv(n,p))].push(c);else if(p>0)none.push(c)}
   // Areas with no speakers get a light fill of their own, so they read as counted rather than missing.
   const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});if(none.length)expr.push(none,NONE);
   const color=expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
   for(const l of LAYS){const vis=l===lay?'visible':'none';for(const k of ['f-','e-','s-','ff-','fe-','fs-','mf-','me-','ms-','df-','de-','ds-','hs-','hfs-','hms-','hds-'])if(map.getLayer(k+l))map.setLayoutProperty(k+l,'visibility',vis)}
   for(const k of ['f-','ff-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
-  const sc=mode==='area'?asel.map(u=>u.c):sel?[sel.c]:[],sf=['in',['get','c'],['literal',sc]];
+  const sc=mode==='catch'?[]:mode==='area'?asel.map(u=>u.c):sel?[sel.c]:[],sf=['in',['get','c'],['literal',sc]];
   for(const k of ['s-','fs-','ms-','ds-','hs-','hfs-','hms-','hds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,sf);
   afade();
-  const ec=mode==='area'?ASELC:SELC;for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'line-color',ec);
+  const ec=mode!=='lang'?ASELC:SELC;for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'line-color',ec);
   alabel();
   hint();
 }
 let afar=1;
-function afade(){const sc=mode==='area'?asel.map(u=>u.c):[],sf=['in',['get','c'],['literal',sc]],t=afar;
-  const fade=mode==='area'&&asel.length,lo=(hi,l)=>+(hi-(hi-l)*t).toFixed(3),op=(hi,l)=>fade?['case',sf,hi,lo(hi,l)]:hi;
+function afade(){const sc=mode!=='lang'?asel.map(u=>u.c):[],sf=['in',['get','c'],['literal',sc]],t=afar;
+  const fade=mode!=='lang'&&asel.length,lo=(hi,l)=>+(hi-(hi-l)*t).toFixed(3),op=(hi,l)=>fade?['case',sf,hi,lo(hi,l)]:hi;
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash')){map.setLayoutProperty('wash','visibility',fade&&t>0.01?'visible':'none');map.setPaintProperty('wash','background-opacity',+(0.5*t).toFixed(3))}}
-function setLang(l){L=l;pupd();if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'First Nations language speakers':L.n+' speakers';$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;pupd();if(mode!=='lang'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'First Nations language speakers':L.n+' speakers';$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -110,7 +110,7 @@ function ageKey(s){if(lay==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['s
 function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s);
   const nat=[{v,c:'#4fb3a9',d:'5 4',w:2.5,label:L.n+' speakers, all of Australia'},{v:D.age.all,c:'#e8a66a',d:'5 4',w:2.5,label:'Everyone in Australia'}];
   if(!k||!AGEL[k[0]])return `<h3>Ages of ${esc(L.n)} speakers across Australia</h3><p class="sub">${agePeak(v)}</p>${ageChart([Object.assign({},nat[0],{d:'',w:0}),nat[1]],'Ages of '+L.n+' speakers')}`;
-  const ly=k[0];if(!(D.agea&&D.agea[ly])&&!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{(D.agea||(D.agea={}))[ly]={};if(sel===s&&mode!=='area')show(s)})}
+  const ly=k[0];if(!(D.agea&&D.agea[ly])&&!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;if(sel===s&&mode==='lang')show(s)}).catch(()=>{(D.agea||(D.agea={}))[ly]={};if(sel===s&&mode==='lang')show(s)})}
   if(!(D.agea&&D.agea[ly]))return `<p class="sub">Loading the ages for ${esc(s.n)}…</p>`;
   const rec=D.agea[ly][k[1]],sh=x=>{const t=x.reduce((p,q)=>p+q,0);return t?x.map(y=>100*y/t):null},a=rec&&rec[L.g]&&sh(rec[L.g]),e=rec&&rec._all&&sh(rec._all),nm=lay==='sa1'?k[1]:s.n;
   const lines=[];if(a)lines.push({v:a,c:'#005C5D',label:L.n+' speakers in '+nm});lines.push(nat[0]);if(e)lines.push({v:e,c:'#b4561f',w:2.5,np:1,label:'Everyone in '+nm});lines.push(nat[1]);
@@ -137,10 +137,10 @@ function kids(s){const out=[],i=6+2*D.g.sa2.langs.indexOf(L.g);
     const U={sa1:'small areas',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates'}[lay];
     return {unit:'states and territories',kind:'st',rows:Object.entries(by).map(([k,v])=>({c:k,n:nm[k]||k,v:v.n,p:v.p||0})).filter(x=>x.v>0),
       also:{unit:U,kind:lay,rows:units().map(u=>{const [n,p]=val(u.c,L.g);return {c:u.c,n:u.n,v:n,p}}).filter(x=>x.v>0)}}}
-  if(lay==='lga'||lay==='ced'){const sub=lay==='lga'?'sa2':'lga';if(lay==='ced'&&!S2C){if(!s2cLd){s2cLd=true;getJSON(DP+'sa2_ced.json').then(j=>{S2C=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{S2C={}})}return null}
-    if(lay==='lga'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{A2L={}});return null}
+  if(lay==='lga'||lay==='ced'){const sub=lay==='lga'?'sa2':'lga';if(lay==='ced'&&!S2C){if(!s2cLd){s2cLd=true;getJSON(DP+'sa2_ced.json').then(j=>{S2C=j;if(sel===s&&mode==='lang')show(s)}).catch(()=>{S2C={}})}return null}
+    if(lay==='lga'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(sel===s&&mode==='lang')show(s)}).catch(()=>{A2L={}});return null}
     const agg={};for(const [c,r] of Object.entries(D.g.sa2.rows)){if(lay==='lga'?A2L[c]!==s.c:S2C[c]!==s.c)continue;const k=lay==='lga'?c:A2L&&A2L[c];if(!k)continue;const a=agg[k]||(agg[k]={v:0,p:0});a.v+=r[i]||0;a.p+=r[0]||0}
-    if(lay==='ced'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{A2L={}});return null}
+    if(lay==='ced'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(sel===s&&mode==='lang')show(s)}).catch(()=>{A2L={}});return null}
     return {unit:lay==='lga'?'suburbs':'councils (the part inside this electorate)',kind:sub,rows:Object.entries(agg).map(([c,a])=>({c,n:(NAME[sub][c]||{}).n||c,v:a.v,p:a.p})).filter(x=>x.v>0)}}
   if(lay==='sa2'){if(!D.g.sa1)return {unit:'small areas',kind:'sa1',rows:[],load:true};const j=6+2*D.g.sa1.langs.indexOf(L.g),rows=[];
     for(const [c,r] of Object.entries(D.g.sa1.rows))if(c.startsWith(s.c)&&(r[j]||0)>0)rows.push({c,n:'Small area '+c.slice(9),v:r[j],p:r[0]||0});return {unit:'small areas of about 400 people',kind:'sa1',rows}}
@@ -328,7 +328,7 @@ function astats(){const sh=[];for(const c of Object.keys(D.g[lay].rows)){const [
   const q=f=>sh.length?sh[Math.min(sh.length-1,Math.floor(f*sh.length))]:0;
   br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
   const r=ramp(OCHRE),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
-function aread(){
+function aread(){if(mode==='catch')return cread();
   if(!asel.length){
     const rows=units().map(u=>{const r=arow(u.c)||[];return {u,p:r[0]||0,n:r[4]||0,w:r[5]||0}}).filter(x=>x.p>=300);
     const src=Object.values(D.g.sa2.rows),P=src.reduce((a,r)=>a+(r[0]||0),0),N=src.reduce((a,r)=>a+(r[4]||0),0),W=src.reduce((a,r)=>a+(r[5]||0),0);
@@ -341,7 +341,7 @@ function aread(){
   for(const u of asel){const r=arow(u.c)||[];t.p+=r[0]||0;t.n+=r[4]||0;t.w+=r[5]||0;t.a+=r[2]||0;ls.forEach((g,i)=>{t.L[i][0]+=r[6+2*i]||0;t.L[i][1]+=r[7+2*i]||0})}
   const oth=ls.indexOf('Oth'),items=ls.map((g,i)=>({g,i,v:t.L[i][0],w:t.L[i][1]})).filter(o=>o.v>0&&o.g!=='Oth').sort((a,b)=>b.v-a.v);
   const nm=o=>{const l=LANGS.find(x=>x.g===o.g);return l?l.n:OTHN[o.g]||o.g},one=asel.length===1,u0=asel[0];
-  const li=o=>`<li${LANGS.some(x=>x.g===o.g)?` data-g="${esc(o.g)}"`:' class="nolink"'}><span>${esc(nm(o))}</span><b>${fmt(o.v)}</b><small>${o.w?pct(o.w,o.v,0)+' speak English not well or not at all':'All speak English well or very well'}</small></li>`;
+  const li=lbar(nm,items.length?items[0].v:1);
   const more=items.length>10;
   $('read').innerHTML=`<div class="abar"><button class="ghost" id="back" type="button">‹ All of Australia</button>${one?'':'<button class="ghost" id="aclear" type="button">Start again</button>'}</div>
   ${one?`<h2 style="margin-top:14px">${esc(u0.n)}</h2><p class="sub">${esc(u0.s||'')}${u0.e?' · '+esc(u0.e):''}</p>`:`<h2 style="margin-top:14px">${asel.length} areas together</h2>`}
@@ -349,14 +349,33 @@ function aread(){
   <div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>${one?`<div class="row"><span>Median age</span><b>${esc(String(arow(u0.c)?.[2]||'–'))}</b></div>`:''}
   <p class="sub" style="margin-top:12px">${one?'To count this area with others, tap another area on the map and press Add.':'Tap another area on the map and press Add to put it in the count.'}</p>
-  <h3>Languages spoken here, largest first</h3><ul class="list alist">${items.slice(0,10).map(li).join('')}</ul>
-  ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist">${items.slice(10).map(li).join('')}</ul></details>`:''}
-  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${pct(t.L[oth][1],t.L[oth][0],0)} speak English not well or not at all</small></li></ul>`:''}`;
+  <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
+  ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
+  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${pct(t.L[oth][1],t.L[oth][0],0)} speak English not well or not at all</small></li></ul>`:''}
+  <div id="amed">${medBlock(asel,items.slice(0,8),nm,()=>{if(mode==='area'&&asel.length)aread()})}</div>`;
   $('back').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   if($('aclear'))$('aclear').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('#achips button[data-x]').forEach(b=>b.onclick=()=>aremove(b.dataset.x));
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
   open(true);if(!$('panel').classList.contains('browsing'))$('panel').scrollTop=$('read').offsetTop-8}
+
+// Bars for a list of languages: the dark part speaks English not well or not at all, the light part well or very well.
+const LBKEY='<div class="ob-key lbkey"><span><i class="k-aw"></i>English not well or not at all</span><span><i class="k-ag"></i>English well or very well</span></div>';
+function lbar(nm,mx){return o=>{const lk=LANGS.some(x=>x.g===o.g),w=Math.min(o.w,o.v),W=v=>(100*v/(mx||1)).toFixed(2)+'%';
+  return `<li class="lb${lk?'':' nolink'}"${lk?` data-g="${esc(o.g)}"`:''}><span>${esc(nm(o))}</span><b>${fmt(o.v)}</b><div class="lb-bar" role="img" aria-label="${esc(nm(o))}: ${fmt(o.v)} speakers, ${fmt(w)} of them speak English not well or not at all"><i class="lb-w" style="width:${W(w)}"></i><i class="lb-g" style="width:${W(o.v-w)}"></i></div><small>${w?pct(w,o.v,0)+' speak English not well or not at all':'All speak English well or very well'}</small></li>`}}
+// Median age from the Census's ten-year age groups, read off where half the speakers are counted.
+function medOf(b){const t=b.reduce((p,q)=>p+q,0);if(t<50)return null;let c=0;for(let i=0;i<b.length;i++){if(c+b[i]>=t/2)return i*10+10*(t/2-c)/(b[i]||1);c+=b[i]}return null}
+// Age counts summed over areas; null while a file is still loading, then redo() runs again.
+function ageSum(us,redo){const out={all:new Array(9).fill(0),L:{}},seen=new Set();let wait=false;
+  for(const u of us){const k=ageKey(u);if(!k||!AGEL[k[0]])continue;const id=k.join('|');if(seen.has(id))continue;seen.add(id);const ly=k[0];
+    if(!(D.agea&&D.agea[ly])){wait=true;if(!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;redo()}).catch(()=>{(D.agea||(D.agea={}))[ly]={};redo()})}else if(!ageSum.t)ageSum.t=setTimeout(()=>{ageSum.t=0;redo()},500);continue}
+    const rec=D.agea[ly][k[1]];if(!rec)continue;for(const [g,b] of Object.entries(rec)){const t=g==='_all'?out.all:(out.L[g]||(out.L[g]=new Array(9).fill(0)));b.forEach((v,i)=>t[i]+=v)}}
+  return wait?null:out}
+function medBlock(us,top,nm,redo){if(YEAR!==2021)return '';const a=ageSum(us,redo);if(!a)return '<h3>Median age of each language’s speakers</h3><p class="sub">Loading the ages…</p>';
+  const rows=top.map(o=>({n:nm(o),m:a.L[o.g]?medOf(a.L[o.g]):null})).filter(r=>r.m!=null),all=medOf(a.all);if(!rows.length)return '';
+  const mx=Math.max(60,all||0,...rows.map(r=>r.m));
+  const bar=(r,c)=>`<div class="mb-r${c?' '+c:''}"><span>${esc(r.n)}</span><div class="mb-bar"><i style="width:${(100*r.m/mx).toFixed(1)}%"></i></div><b>${Math.round(r.m)}</b></div>`;
+  return `<h3>Median age of each language’s speakers</h3><p class="sub">Half of the speakers are younger than this age.</p><div class="mb">${all!=null?bar({n:'Everyone here',m:all},'all'):''}${rows.map(r=>bar(r)).join('')}</div>`}
 function afly(){if(!asel.length)return;const bs=asel.map(abox).filter(Boolean);if(!bs.length)return;const cam=map.cameraForBounds([[Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1]))],[Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]],{padding:pad(),maxZoom:12});if(cam)map.flyTo({...cam,duration:900})}
 function aclear(){asel=[];if(apop)apop.remove();aread();paint();$('panel').scrollTop=0}
 function afocus(u){if(!u)return;if(apop)apop.remove();asel=[u];aread();paint();afly()}
@@ -372,11 +391,11 @@ function lpt(c,b){const fs=[DET[lay].fc,MID[lay].fc,lay==='sa1'?FAR1.fc:(D.s[lay
   const dist=(x,y)=>{let m=1e9;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const ax=ring[j][0]*kx,ay=ring[j][1],bx=ring[i][0]*kx,by=ring[i][1],px=x*kx,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(y-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));const ex=px-ax-t*dx,ey=y-ay-t*dy,d=ex*ex+ey*ey;if(d<m)m=d}return m};
   let best=null,bd=-1;const N=14;for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=box[0]+(box[2]-box[0])*i/N,y=box[1]+(box[3]-box[1])*j/N;if(!inside(x,y))continue;const d=dist(x,y);if(d>bd){bd=d;best=[x,y]}}
   return best||mid}
-function alabel(){const src=map.getSource('alabel');if(!src)return;const one=mode==='area'?(asel.length===1?asel[0]:null):sel;
+function alabel(){const src=map.getSource('alabel');if(!src)return;const one=mode==='catch'?null:mode==='area'?(asel.length===1?asel[0]:null):sel;
   const pt=one?lpt(one.c,abox(one)):null;src.setData({type:'FeatureCollection',features:pt?[{type:'Feature',properties:{n:one.n},geometry:{type:'Point',coordinates:pt}}]:[]});alabel.one=pt?one:null;if(pt){if(!alabel.m){const el=document.createElement('div');el.className='apill';alabel.m=new maplibregl.Marker({element:el,anchor:'center'})}alabel.m.getElement().textContent=one.n;alabel.m.setLngLat(pt).addTo(map)}else if(alabel.m)alabel.m.remove();afit()}
 function abig(b,n){if(!b)return false;const a=map.project([b[0],b[3]]),z=map.project([b[2],b[1]]);return Math.abs(z.x-a.x)>Math.min(n,14)*9*1.4&&Math.abs(z.y-a.y)>48}
 function afit(){if(!map.getLayer('alabel'))return;const one=alabel.one;map.setLayoutProperty('alabel','visibility','none');if(alabel.m)alabel.m.getElement().style.visibility=one&&abig(abox(one),one.n.length)?'visible':'hidden';
-  let t=1;if(mode==='area'&&asel.length){const bs=asel.map(abox).filter(Boolean);if(bs.length){const a=map.project([Math.min(...bs.map(b=>b[0])),Math.max(...bs.map(b=>b[3]))]),z=map.project([Math.max(...bs.map(b=>b[2])),Math.min(...bs.map(b=>b[1]))]),m=Math.max(Math.abs(z.x-a.x),Math.abs(z.y-a.y));t=Math.max(0,Math.min(1,(m-12)/(220-12)))}}
+  let t=1;if(mode!=='lang'&&asel.length){const bs=asel.map(abox).filter(Boolean);if(bs.length){const a=map.project([Math.min(...bs.map(b=>b[0])),Math.max(...bs.map(b=>b[3]))]),z=map.project([Math.max(...bs.map(b=>b[2])),Math.min(...bs.map(b=>b[1]))]),m=Math.max(Math.abs(z.x-a.x),Math.abs(z.y-a.y));t=Math.max(0,Math.min(1,(m-12)/(220-12)))}}
   if(Math.abs(t-afar)>0.02||(t!==afar&&(t===0||t===1))){afar=t;afade()}}
 function aremove(c){asel=asel.filter(u=>u.c!==c);if(apop)apop.remove();aread();paint();if(asel.length)afly()}
 function aadd(u){if(!u)return;if(apop)apop.remove();if(!asel.some(x=>x.c===u.c))asel.push(u);aread();paint();afly()}
@@ -391,15 +410,85 @@ function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=docu
   el.querySelector('.go').onclick=()=>{if(apop)apop.remove();sel=u;show(sel);const b=abox(u);if(b){const cam=map.cameraForBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:lay==='sa1'?14:12});if(cam)map.flyTo({...cam,duration:900})}};
   apop=new maplibregl.Popup({closeButton:true,closeOnMove:false,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(ll).setDOMContent(el).addTo(map);apin.hook()}
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
-function setMode(m){if(m===mode)return;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
-  $('panel').classList.toggle('areamode',m==='area');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
+  $('panel').classList.toggle('areamode',m!=='lang');$('panel').classList.toggle('catchmode',m==='catch');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  if(was==='catch')cend();
+  if(m==='catch'){cstart();return}
   if(m==='area'){$('title').textContent='Languages at home';$('lede').textContent='Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak a language other than English at home.';astats();key();aread();paint()}
   else setLang(L)}
+// By catchment: a circle round a place, a tapped point, a hospital or a Victorian health service's hospitals;
+// every suburb whose centre falls inside is counted together.
+const C={pts:null,name:'',sub:'',r:25,hs:null,hosOn:false};
+function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button[data-l="sa2"]');if(b)b.click()}
+  $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
+  if(!PL.on.hosp){C.hosOn=true;const b=document.querySelector('#places button[data-p="hosp"]');if(b)b.click()}
+  csrc();chsLoad();astats();key();if(C.pts)ccomp();cread();paint();if(C.pts)cfly()}
+function cend(){C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]})}
+function csrc(){if(map.getSource('ccirc'))return;map.addSource('ccirc',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'ccirc-f',type:'fill',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#005C5D','fill-opacity':0.05}});
+  map.addLayer({id:'ccirc-l',type:'line',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'line-color':'#005C5D','line-width':2.2,'line-dasharray':[3,2]}});
+  map.addLayer({id:'ccirc-p',type:'circle',source:'ccirc',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':'#005C5D','circle-radius':6,'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
+const KX=lat=>111.32*Math.cos(lat*Math.PI/180);
+function ccircle([x,y],r){const c=[];for(let i=0;i<=72;i++){const a=2*Math.PI*i/72;c.push([x+r*Math.cos(a)/KX(y),y+r*Math.sin(a)/110.57])}return c}
+function ccomp(){const r=C.r,out=[];for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
+    for(const [px,py] of C.pts){const dx=(x-px)*KX(py),dy=(y-py)*110.57;if(dx*dx+dy*dy<=r*r){out.push(u);break}}}
+  asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}},{type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}])})}
+function cfly(){if(!C.pts)return;const xs=C.pts.map(p=>p[0]),ys=C.pts.map(p=>p[1]),dy=C.r/110.57,dx=C.r/KX(ys[0]);fly([Math.min(...xs)-dx,Math.min(...ys)-dy,Math.max(...xs)+dx,Math.max(...ys)+dy])}
+function cset(pts,name,sub){C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;ccomp();cread();paint();cfly()}
+function cread(){
+  if(!C.pts){$('read').innerHTML=`<h2>Pick a centre</h2><p class="sub">Type a suburb, town or hospital above, tap anywhere on the map, or tap a hospital on it. You can also pick a Victorian health service. The panel then counts the languages of everyone who lives within ${C.r} km.</p>`;return}
+  const ls=D.g.sa2.langs,t={p:0,n:0,w:0,L:ls.map(()=>[0,0])};
+  for(const u of asel){const r=D.g.sa2.rows[u.c]||[];t.p+=r[0]||0;t.n+=r[4]||0;t.w+=r[5]||0;ls.forEach((g,i)=>{t.L[i][0]+=r[6+2*i]||0;t.L[i][1]+=r[7+2*i]||0})}
+  const oth=ls.indexOf('Oth'),items=ls.map((g,i)=>({g,v:t.L[i][0],w:t.L[i][1]})).filter(o=>o.v>0&&o.g!=='Oth').sort((a,b)=>b.v-a.v);
+  const nm=o=>{const l=LANGS.find(x=>x.g===o.g);return l?l.n:OTHN[o.g]||o.g},li=lbar(nm,items.length?items[0].v:1),more=items.length>10;
+  $('read').innerHTML=`<div class="abar"><button class="ghost" id="cclear" type="button">Start again</button></div>
+  <h2 style="margin-top:14px">Within ${C.r} km of ${esc(C.name)}</h2><p class="sub">${C.sub?esc(C.sub)+' ':''}${asel.length===1?'One suburb has':fmt(asel.length)+' suburbs have'} their centre inside the circle.</p>
+  ${asel.length?`<div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
+  <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>
+  <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
+  ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
+  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${pct(t.L[oth][1],t.L[oth][0],0)} speak English not well or not at all</small></li></ul>`:''}
+  <div id="amed">${medBlock(asel,items.slice(0,8),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
+  $('cclear').onclick=()=>{C.pts=null;C.hs=null;asel=[];$('chs').value='';const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
+  $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
+  open(true)}
+document.querySelectorAll('#crad button').forEach(b=>b.onclick=()=>{C.r=+b.dataset.r;document.querySelectorAll('#crad button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(C.pts){ccomp();paint();cfly()}cread()});
+// Victorian health services, grouped by the Department of Health's Local Health Service Networks.
+let HS=null;
+function chsLoad(){if(HS)return;HS=1;Promise.all([getJSON('data/hsvc.json'),pload()]).then(([h,pl])=>{HS=h;const by={};pl.hosp.forEach(r=>by[r.c]=r);h.by=by;
+  $('chs').innerHTML='<option value="">Pick a health service</option>'+h.nets.map((n,i)=>`<optgroup label="${esc(n.n)}"><option value="n${i}">All of the ${esc(n.n)} network</option>${n.s.map((s,j)=>`<option value="s${i}_${j}">${esc(s.n)}</option>`).join('')}</optgroup>`).join('')}).catch(()=>{HS=null})}
+$('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,name;
+  if(v[0]==='n'){const n=HS.nets[+v.slice(1)];ss=n.s;name='the '+n.n+' network’s hospitals'}else{const [i,j]=v.slice(1).split('_').map(Number);ss=[HS.nets[i].s[j]];name=ss[0].n}
+  const hs=ss.flatMap(s=>s.h).map(c=>HS.by[c]).filter(Boolean);if(!hs.length)return;
+  cset(hs.map(r=>[r.p[1],r.p[0]]),name,hs.length===1?'Measured from '+hs[0].n+'.':'Measured from each of its '+hs.length+' hospitals.');C.hs=v};
+// Type a suburb, town or hospital to centre the circle.
+(()=>{const q=$('cq'),ul=$('csug');let list=[],ix=-1;
+  const find=s=>{s=fold(s).trim();if(!s)return[];const out=[];
+    for(const u of D.s.sa2.features.map(f=>f.properties)){if(!D.g.sa2.rows[u.c])continue;const n=fold(u.n),i=n.indexOf(s);if(i>=0)out.push([i===0?0:2,{k:'s',u,n:u.n,t:STATES[u.s]||u.s||''}])}
+    if(PL.d)PL.d.hosp.forEach(r=>{const n=fold(r.n),i=n.indexOf(s);if(i>=0)out.push([i===0?1:3,{k:'h',r,n:r.n,t:r.pr?'Private hospital':'Public hospital'}])});
+    return out.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n)).slice(0,8).map(x=>x[1])};
+  const close=()=>{ul.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant');ix=-1};
+  const mark=()=>{ul.querySelectorAll('li[data-i]').forEach(li=>li.setAttribute('aria-selected',+li.dataset.i===ix?'true':'false'));if(ix>=0)q.setAttribute('aria-activedescendant','csug'+ix)};
+  const show=()=>{if(!ready)return;list=find(q.value);ix=list.length?0:-1;if(!q.value.trim()){close();return}
+    ul.innerHTML=list.length?list.map((x,i)=>`<li id="csug${i}" role="option" data-i="${i}">${esc(x.n)}<small>${esc(x.t)}</small></li>`).join(''):'<li class="none">No suburb, town or hospital matches.</li>';ul.hidden=false;q.setAttribute('aria-expanded','true');mark()};
+  const choose=i=>{const x=list[i];if(!x)return;q.value='';close();q.blur();$('chs').value='';
+    if(x.k==='h')cset([[x.r.p[1],x.r.p[0]]],x.r.n);else{const b=abox(x.u);cset([lpt(x.u.c,b)||[(b[0]+b[2])/2,(b[1]+b[3])/2]],x.u.n)}};
+  q.addEventListener('input',show);q.addEventListener('focus',()=>{if(q.value.trim())show()});
+  q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&list.length){ix=(ix+1)%list.length;mark();e.preventDefault()}else if(e.key==='ArrowUp'&&list.length){ix=(ix-1+list.length)%list.length;mark();e.preventDefault()}else if(e.key==='Enter'){if(ix>=0)choose(ix);e.preventDefault()}else if(e.key==='Escape')close()});
+  ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();choose(+li.dataset.i)}});
+  q.addEventListener('blur',()=>setTimeout(close,120))})();
+// Tap the map to centre the circle there, or on the hospital tapped.
+map.on('click',e=>{if(mode!=='catch'||!ready)return;
+  const hl=map.getLayer('pl-hosp')&&map.getLayoutProperty('pl-hosp','visibility')==='visible'?map.queryRenderedFeatures(e.point,{layers:['pl-hosp']}):[];
+  if(hl.length&&PL.d){const r=PL.d.hosp[+hl[0].properties.i];if(r){$('chs').value='';cset([[r.p[1],r.p[0]]],r.n);return}}
+  if(pHit(e.point))return;
+  const fs=map.queryRenderedFeatures(e.point,{layers:['f-sa2','mf-sa2','df-sa2'].filter(i=>map.getLayer(i))}),u=fs.length?NAME.sa2[fs[0].properties.c]:null;
+  $('chs').value='';cset([[e.lngLat.lng,e.lngLat.lat]],u?'a point in '+u.n:'the point you tapped')});
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 // Census year switch: reloads the map with that year's areas and counts, keeping the view, the language and the kind of area.
 {const ys=$('ysel');ys.value=String(YEAR);
-  ys.onchange=()=>{const y=+ys.value;if(y===YEAR)return;const q=new URLSearchParams();if(y!==2021)q.set('year',y);if(mode==='area')q.set('mode','area');if(L)q.set('lang',L.n);if(lay!=='sa2')q.set('lay',lay);const c=map.getCenter();q.set('at',[c.lng.toFixed(3),c.lat.toFixed(3),map.getZoom().toFixed(2)].join(','));location.search=q.toString()}}
-document.querySelectorAll('#ashade button').forEach(b=>b.onclick=()=>{ashade=b.dataset.s;document.querySelectorAll('#ashade button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});astats();key();if(!asel.length)aread();paint()});
+  ys.onchange=()=>{const y=+ys.value;if(y===YEAR)return;const q=new URLSearchParams();if(y!==2021)q.set('year',y);if(mode!=='lang')q.set('mode',mode);if(L)q.set('lang',L.n);if(lay!=='sa2')q.set('lay',lay);const c=map.getCenter();q.set('at',[c.lng.toFixed(3),c.lat.toFixed(3),map.getZoom().toFixed(2)].join(','));location.search=q.toString()}}
+document.querySelectorAll('#ashade button').forEach(b=>b.onclick=()=>{ashade=b.dataset.s;document.querySelectorAll('#ashade button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});astats();key();if(!asel.length||mode==='catch')aread();paint()});
 (()=>{const q=$('aq'),ul=$('asug');let list=[],ix=-1;
   const find=s=>{s=fold(s).trim();if(!s)return[];const us=units(),out=[];for(const u of us){const n=fold(u.n),i=n.indexOf(s);if(i<0)continue;out.push([i===0?0:n[i-1]===' '?1:2,u]);}
     if(out.length<3&&s.length>=4&&lay!=='sa1'){const tol=s.length<6?1:2;for(const u of us){const n=fold(u.n);if(n.includes(s))continue;let best=9;for(const w of [s.length-1,s.length,s.length+1])for(let k=0;k+w<=n.length;k++)best=Math.min(best,lev(s,n.slice(k,k+w)));if(best<=tol)out.push([3+best,u])}}
@@ -571,7 +660,7 @@ function addData(){
   for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(0,0,0,0)','line-width':0}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
-    map.on('click',k+l,e=>{if(pHit(e.point))return;const f=e.features&&e.features[0];if(!f)return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
+    map.on('click',k+l,e=>{if(pHit(e.point))return;const f=e.features&&e.features[0];if(!f)return;if(mode==='catch')return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
     map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';{const u=s.n?s:(lay==='sa1'?unit1(s.c):(NAME[lay]||{})[s.c])||{};tip.textContent=(u.n||'')+(s.e?' (estimate)':'');if(!u.n)tip.style.display='none'}});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
@@ -594,7 +683,7 @@ function pload(){if(PL.d)return Promise.resolve(PL.d);PL.ld=PL.ld||(async()=>{co
   for(const k of ['hosp','cc','eng','svc','gp','sch']){if(map.getSource('pl-'+k))continue;map.addSource('pl-'+k,{type:'geojson',data:pfc(k)});
     map.addLayer({id:'pl-'+k,type:'circle',source:'pl-'+k,layout:{visibility:'none'},paint:{'circle-color':PCOL[k],'circle-radius':['interpolate',['linear'],['zoom'],4,3.5,10,6,14,8],'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],4,1,10,2]}});
     map.on('mouseenter','pl-'+k,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pl-'+k,()=>map.getCanvas().style.cursor='');
-    map.on('click','pl-'+k,e=>{e.preventDefault();const f=e.features&&e.features[0];if(!f)return;ppop(f.properties.k,+f.properties.i)})}
+    map.on('click','pl-'+k,e=>{if(mode==='catch'&&k==='hosp')return;e.preventDefault();const f=e.features&&e.features[0];if(!f)return;ppop(f.properties.k,+f.properties.i)})}
   return a})().catch(e=>{PL.ld=null;PL.d=null;throw e});return PL.ld}
 function pHit(pt){const ids=['pl-sch','pl-svc','pl-eng','pl-gp','pl-hosp','pl-cc'].filter(i=>map.getLayer(i)&&map.getLayoutProperty(i,'visibility')==='visible');return ids.length&&map.queryRenderedFeatures(pt,{layers:ids}).length>0}
 function safeUrl(u){try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}}
@@ -625,7 +714,7 @@ Promise.all([dataP,mapP]).then(([d])=>{
   $('load').remove();chips();
   stateTotals();setLang(L);
   {const w=QS.get('lay');if(w&&w!=='sa2'&&LAYS.includes(w)){const b=document.querySelector(`#layers button[data-l="${w}"]`);if(b)b.click()}}
-  if(QS.get('mode')==='area')setMode('area');
+  if(QS.get('mode')==='area'||QS.get('mode')==='catch')setMode(QS.get('mode'));
   {const a=(QS.get('at')||'').split(',').map(Number);if(a.length===3&&a.every(Number.isFinite)&&Math.abs(a[0])<=180&&Math.abs(a[1])<=90)map.jumpTo({center:[a[0],a[1]],zoom:Math.min(15,Math.max(3,a[2]))})}
   map.on('moveend',()=>{detail();mid()});map.on('zoom',hint);detail();mid();
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
@@ -635,5 +724,5 @@ const PLB=document.getElementById('plbox');
 function placePl(){const g=i=>document.getElementById(i),b=PLB;if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
 new MutationObserver(placePl).observe(document.getElementById('read'),{childList:true,subtree:true});placePl();
 
-document.querySelectorAll('#kmet button').forEach(b=>b.onclick=()=>{metric=b.dataset.m;document.querySelectorAll('#kmet button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(mode==='area')astats();else stats();key();paint()});
+document.querySelectorAll('#kmet button').forEach(b=>b.onclick=()=>{metric=b.dataset.m;document.querySelectorAll('#kmet button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(mode!=='lang')astats();else stats();key();paint();if(mode==='catch')cread()});
 })();
