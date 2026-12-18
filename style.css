@@ -320,3 +320,12 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .cmode{display:flex;gap:2px;background:#eef2f0;border-radius:22px;padding:4px;margin-top:12px}
 .cmode button{flex:1 1 0;min-height:38px;font:600 14px "Open Sans",sans-serif;background:transparent;color:var(--ink);border-radius:20px;border:0;cursor:pointer}
 .cmode button.on{background:#1f5fa8;color:#fff}
+
+.agchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.agchip{--c:#005C5D;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 11px 4px 9px;border:1.5px solid var(--c);border-radius:16px;background:#fff;color:#3d4a48;font:13px "Open Sans",sans-serif;cursor:pointer;opacity:.75}
+.agchip i{display:inline-block;width:16px;height:0;border-top:3px solid var(--c)}
+.agchip i.dash{border-top-style:dashed;border-top-width:2px}
+.agchip.on{background:var(--c);color:#fff;opacity:1}
+.agchip.on i{border-color:#fff}
+.agchip:hover{opacity:1}
+.agchip:focus-visible{outline:2px solid #005C5D;outline-offset:2px}

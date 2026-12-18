@@ -352,7 +352,7 @@ function aread(){if(mode==='catch')return cread();
   <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
   ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
-  <div id="amed">${medBlock(asel,items.slice(0,8),nm,()=>{if(mode==='area'&&asel.length)aread()})}</div>`;
+  <div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='area'&&asel.length)aread()})}</div>`;
   $('back').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   if($('aclear'))$('aclear').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('#achips button[data-x]').forEach(b=>b.onclick=()=>aremove(b.dataset.x));
@@ -372,13 +372,17 @@ function ageSum(us,redo){const out={all:new Array(9).fill(0),L:{}},seen=new Set(
     const rec=D.agea[ly][k[1]];if(!rec)continue;for(const [g,b] of Object.entries(rec)){const t=g==='_all'?out.all:(out.L[g]||(out.L[g]=new Array(9).fill(0)));b.forEach((v,i)=>t[i]+=v)}}
   return wait?null:out}
 function alist(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
-const ACOL=['#005C5D','#c98a3e','#6b4e8f','#a2364f','#1f5fa8','#3c8d5a','#b4561f','#8a7a12'];
-function medBlock(us,top,nm,redo){if(YEAR!==2021)return '';const a=ageSum(us,redo),H='<h3>Ages of the speakers of each language</h3>';if(!a)return H+'<p class="sub">Loading the ages…</p>';
+const ACOL=['#005C5D','#c98a3e','#6b4e8f','#a2364f','#1f5fa8','#3c8d5a','#b4561f','#8a7a12','#2a9d8f','#d1495b','#5e60ce','#7a5c3e','#0081a7','#9c6644','#6d597a'];
+let AGON=null,AGK='';function medBlock(us,top,nm,redo){if(YEAR!==2021)return '';const a=ageSum(us,redo),H='<h3>Ages of the speakers of each language</h3>';if(!a)return H+'<p class="sub">Loading the ages…</p>';
   const sh=b=>{const t=b.reduce((p,q)=>p+q,0);return t?b.map(v=>100*v/t):null};
-  const rows=top.filter(o=>a.L[o.g]&&a.L[o.g].reduce((p,q)=>p+q,0)>=50).slice(0,8);if(!rows.length)return '';
-  const lines=rows.map((o,i)=>({v:sh(a.L[o.g]),c:ACOL[i],w:2.2,np:1,label:nm(o)})),all=sh(a.all);
-  if(all)lines.push({v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'});
-  return `${H}<p class="sub">Share of each language’s speakers in each ten-year age group.</p>${ageChart(lines,'Ages of the speakers of each language')}`}
+  const rows=top.filter(o=>a.L[o.g]&&a.L[o.g].reduce((p,q)=>p+q,0)>=50).slice(0,15);if(!rows.length)return '';
+  const lines=rows.map((o,i)=>({g:o.g,v:sh(a.L[o.g]),c:ACOL[i%ACOL.length],w:2.4,np:1,label:nm(o)})),all=sh(a.all);
+  if(all)lines.push({g:'_all',v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'});
+  const k=rows.map(o=>o.g).join(',');if(k!==AGK||!AGON){AGK=k;AGON=new Set(rows.slice(0,4).map(o=>o.g).concat('_all'))}
+  AGLINES=lines;return `${H}<p class="sub">Share of each language’s speakers in each ten-year age group. Tap a language to show or hide its line.</p><div id="agbox">${agBody()}</div>`}
+let AGLINES=[];function agBody(){const on=AGLINES.filter(x=>AGON.has(x.g));
+  return (on.length?ageChart(on,'Ages of the speakers of each language').replace(/<div class="ag-key">[\s\S]*<\/div>$/,''):'<p class="sub">Tap a language below to draw its line.</p>')+`<div class="agchips">${AGLINES.map(x=>`<button type="button" class="agchip${AGON.has(x.g)?' on':''}" data-g="${esc(x.g)}" aria-pressed="${AGON.has(x.g)}" style="--c:${x.c}"><i${x.d?' class="dash"':''}></i>${esc(x.label)}</button>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.agchip');if(!b||!AGON)return;const g=b.dataset.g;AGON.has(g)?AGON.delete(g):AGON.add(g);const x=document.getElementById('agbox');if(x)x.innerHTML=agBody()});
 function afly(){if(!asel.length)return;const bs=asel.map(abox).filter(Boolean);if(!bs.length)return;const cam=map.cameraForBounds([[Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1]))],[Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]],{padding:pad(),maxZoom:12});if(cam)map.flyTo({...cam,duration:900})}
 function aclear(){asel=[];if(apop)apop.remove();aread();paint();$('panel').scrollTop=0}
 function afocus(u){if(!u)return;if(apop)apop.remove();asel=[u];aread();paint();afly()}
@@ -455,14 +459,14 @@ function cread(){
   const oth=ls.indexOf('Oth'),items=ls.map((g,i)=>({g,v:t.L[i][0],w:t.L[i][1]})).filter(o=>o.v>0&&o.g!=='Oth').sort((a,b)=>b.v-a.v);
   const nm=o=>{const l=LANGS.find(x=>x.g===o.g);return l?l.n:OTHN[o.g]||o.g},li=lbar(nm,items.length?items[0].v:1),more=items.length>10;
   $('read').innerHTML=`<div class="abar"><button class="ghost" id="cclear" type="button">Start again</button></div>
-  ${C.ca?`<nav class="cmode" aria-label="What to count"><button type="button" data-m="area" class="${C.cm==='area'?'on':''}" aria-pressed="${C.cm==='area'}">Its own councils</button><button type="button" data-m="circ" class="${C.cm==='circ'?'on':''}" aria-pressed="${C.cm==='circ'}">Within ${C.r} km</button></nav>`:''}
-  ${C.ca&&C.cm==='area'?`<h2 style="margin-top:14px">In ${esc(C.name)}’s own councils</h2><p class="sub">${esc(alist(C.ca.wn))}, as ${esc(C.name)} names them in its <a href="${esc(C.ca.u)}" target="_blank" rel="noopener">${esc(C.ca.src)}</a>.${C.ca.pn.length?` It also names part of ${esc(alist(C.ca.pn))}, outlined with a dotted line and not counted.`:''} ${fmt(asel.length)} suburbs count. The circle stays on the map.</p>`:`<h2 style="margin-top:14px">Within ${C.r} km of ${esc(C.name)}</h2><p class="sub">${C.sub?esc(C.sub)+' ':''}${asel.length===1?'One suburb counts':fmt(asel.length)+' suburbs count'}: the one each centre sits in, and every suburb whose middle is inside the circle.${C.ca?' The shaded councils are its own catchment.':''}</p>`}
+  ${C.ca?`<nav class="cmode" aria-label="What to count"><button type="button" data-m="area" class="${C.cm==='area'?'on':''}" aria-pressed="${C.cm==='area'}">${C.ca.net?'The network area':'Its own councils'}</button><button type="button" data-m="circ" class="${C.cm==='circ'?'on':''}" aria-pressed="${C.cm==='circ'}">Within ${C.r} km</button></nav>`:''}
+  ${C.ca&&C.cm==='area'&&C.ca.net?`<h2 style="margin-top:14px">In the ${esc(C.ca.net)} network area</h2><p class="sub">${esc(alist(C.ca.wn))}, as the Department of Health draws the network in its <a href="${esc(C.ca.u)}" target="_blank" rel="noopener">${esc(C.ca.src)}</a>. ${fmt(asel.length)} suburbs count. The circles stay on the map.</p>`:C.ca&&C.cm==='area'?`<h2 style="margin-top:14px">In ${esc(C.name)}’s own councils</h2><p class="sub">${esc(alist(C.ca.wn))}, as ${esc(C.name)} names them in its <a href="${esc(C.ca.u)}" target="_blank" rel="noopener">${esc(C.ca.src)}</a>.${C.ca.pn.length?` It also names part of ${esc(alist(C.ca.pn))}, outlined with a dotted line and not counted.`:''} ${fmt(asel.length)} suburbs count. The circle stays on the map.</p>`:`<h2 style="margin-top:14px">Within ${C.r} km of ${esc(C.name)}</h2><p class="sub">${C.sub?esc(C.sub)+' ':''}${asel.length===1?'One suburb counts':fmt(asel.length)+' suburbs count'}: the one each centre sits in, and every suburb whose middle is inside the circle.${C.ca?(C.ca.net?' The shaded councils are the network area.':' The shaded councils are its own catchment.'):''}</p>`}
   ${asel.length?`<div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>
   <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
   ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
-  <div id="amed">${medBlock(asel,items.slice(0,8),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
+  <div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
   $('cclear').onclick=()=>{C.pts=null;C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
   $('read').querySelectorAll('.cmode button').forEach(b=>b.onclick=()=>{C.cm=b.dataset.m;ccomp();cread();paint();cfly()});
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
@@ -470,11 +474,11 @@ function cread(){
 document.querySelectorAll('#crad button').forEach(b=>b.onclick=()=>{C.r=+b.dataset.r;if(C.ca)C.cm='circ';document.querySelectorAll('#crad button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(C.pts){ccomp();paint();cfly()}cread()});
 // Victorian health services, grouped by the Department of Health's Local Health Service Networks.
 let HS=null;
-let HC={};function chsLoad(){if(HS)return;HS=1;getJSON('data/hscatch.json').then(j=>HC=j.s||{}).catch(()=>{});if(!A2L)getJSON('data/sa2_lga.json').then(j=>{A2L=j}).catch(()=>{});Promise.all([getJSON('data/hsvc.json'),pload()]).then(([h,pl])=>{HS=h;const by={};pl.hosp.forEach(r=>by[r.c]=r);h.by=by;
+let HC={},HN=null;function chsLoad(){if(HS)return;HS=1;getJSON('data/hscatch.json').then(j=>HC=j.s||{}).catch(()=>{});getJSON('data/hsnet.json').then(j=>HN=j).catch(()=>{});if(!A2L)getJSON('data/sa2_lga.json').then(j=>{A2L=j}).catch(()=>{});Promise.all([getJSON('data/hsvc.json'),pload()]).then(([h,pl])=>{HS=h;const by={};pl.hosp.forEach(r=>by[r.c]=r);h.by=by;
   $('chs').innerHTML='<option value="">Pick a health service</option>'+h.nets.map((n,i)=>`<optgroup label="${esc(n.n)}"><option value="n${i}">All of the ${esc(n.n)} network</option>${n.s.map((s,j)=>`<option value="s${i}_${j}">${esc(s.n)}</option>`).join('')}</optgroup>`).join('')}).catch(()=>{HS=null})}
 $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,name;
-  if(v[0]==='n'){const n=HS.nets[+v.slice(1)];ss=n.s;name='the '+n.n+' network’s hospitals'}else{const [i,j]=v.slice(1).split('_').map(Number);ss=[HS.nets[i].s[j]];name=ss[0].n}
-  const hs=ss.flatMap(s=>s.h).map(c=>HS.by[c]).filter(Boolean);if(!hs.length)return;CA_NEXT=ss.length===1&&HC[ss[0].n]&&A2L?HC[ss[0].n]:null;
+  let NA=null;if(v[0]==='n'){const k=+v.slice(1),n=HS.nets[k];ss=n.s;name='the '+n.n+' network’s hospitals';if(HN&&HN.nets[k]&&HN.nets[k].length)NA={w:HN.nets[k],p:[],wn:HN.names[k],pn:[],src:HN.src,u:HN.u,net:n.n}}else{const [i,j]=v.slice(1).split('_').map(Number);ss=[HS.nets[i].s[j]];name=ss[0].n}
+  const hs=ss.flatMap(s=>s.h).map(c=>HS.by[c]).filter(Boolean);if(!hs.length)return;CA_NEXT=!A2L?null:NA||(ss.length===1&&HC[ss[0].n]?HC[ss[0].n]:null);
   cset(hs.map(r=>[r.p[1],r.p[0]]),name,hs.length===1?'Measured from '+hs[0].n+'.':'Measured from each of its '+hs.length+' hospitals.');C.hs=v};
 // Type a suburb, town or hospital to centre the circle.
 (()=>{const q=$('cq'),ul=$('csug');let list=[],ix=-1;
