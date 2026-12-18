@@ -14,7 +14,7 @@ const SF=4.5;const FAR1={fc:{type:'FeatureCollection',features:[]},st:new Set(),
 const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
-const SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff',NONE=mix(LAND,'#3d4f4a',0.1);
+const SELC='#00393a',SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff',NONE=mix(LAND,'#3d4f4a',0.1);
 let D=null,lay='sa2',L=LANGS.find(l=>l.n==='Punjabi'),sel=null,stTot={},br=[],cols=[],ready=false,below;
 const wide=()=>innerWidth>760;
 
@@ -60,8 +60,9 @@ function paint(){
   const sc=mode==='area'?asel.map(u=>u.c):sel?[sel.c]:[],sf=['in',['get','c'],['literal',sc]];
   for(const k of ['s-','fs-','ms-','ds-','hs-','hfs-','hms-','hds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,sf);
   const fade=mode==='area'&&asel.length,op=(hi,lo)=>fade?['case',sf,hi,lo]:hi;
-  for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.82,0.3),13,op(0.62,0.25)]);
-  if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.85,0.3));
+  for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
+  if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
+  if(map.getLayer('wash'))map.setLayoutProperty('wash','visibility',fade?'visible':'none');
   hint();
 }
 function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
@@ -227,17 +228,18 @@ function aread(){
   ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${pct(t.L[oth][1],t.L[oth][0],0)} speak English not well or not at all</small></li></ul>`:''}`;
   $('back').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   if($('aclear'))$('aclear').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
-  $('read').querySelectorAll('#achips button[data-x]').forEach(b=>b.onclick=()=>{asel=asel.filter(u=>u.c!==b.dataset.x);aread();paint();if(asel.length)afly()});
+  $('read').querySelectorAll('#achips button[data-x]').forEach(b=>b.onclick=()=>aremove(b.dataset.x));
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
   open(true);if(!$('panel').classList.contains('browsing'))$('panel').scrollTop=$('read').offsetTop-8}
 function afly(){if(!asel.length)return;const bs=asel.map(abox).filter(Boolean);if(!bs.length)return;const cam=map.cameraForBounds([[Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1]))],[Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]],{padding:pad(),maxZoom:12});if(cam)map.flyTo({...cam,duration:900})}
 function aclear(){asel=[];if(apop)apop.remove();aread();paint();$('panel').scrollTop=0}
 function afocus(u){if(!u)return;if(apop)apop.remove();asel=[u];aread();paint();afly()}
+function aremove(c){asel=asel.filter(u=>u.c!==c);if(apop)apop.remove();aread();paint();if(asel.length)afly()}
 function aadd(u){if(!u)return;if(apop)apop.remove();if(!asel.some(x=>x.c===u.c))asel.push(u);aread();paint();afly()}
 function apin(u,ll){if(!u)return;if(apop)apop.remove();const [n,p]=[(arow(u.c)||[])[4]||0,(arow(u.c)||[])[0]||0],inSel=asel.some(x=>x.c===u.c);
   const el=document.createElement('div');el.className='apin';
-  el.innerHTML=`<b>${esc(u.n)}</b><span>${pct(n,p,0)} speak another language</span><div><button type="button" class="go" aria-label="Open ${esc(u.n)}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Open</button>${inSel?'':`<button type="button" class="add" aria-label="Add ${esc(u.n)} to the selection">+ Add</button>`}</div>`;
-  el.querySelector('.go').onclick=()=>afocus(u);const ad=el.querySelector('.add');if(ad)ad.onclick=()=>aadd(u);
+  el.innerHTML=`<b>${esc(u.n)}</b><span>${pct(n,p,0)} speak another language</span><div><button type="button" class="go" aria-label="Open ${esc(u.n)}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Open</button>${inSel?`<button type="button" class="add rm" aria-label="Remove ${esc(u.n)} from the selection">Remove</button>`:`<button type="button" class="add" aria-label="Add ${esc(u.n)} to the selection">+ Add</button>`}</div>`;
+  el.querySelector('.go').onclick=()=>afocus(u);const ad=el.querySelector('.add');if(ad)ad.onclick=()=>inSel?aremove(u.c):aadd(u);
   apop=new maplibregl.Popup({closeButton:false,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(ll).setDOMContent(el).addTo(map)}
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
 function setMode(m){if(m===mode)return;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
@@ -271,7 +273,7 @@ async function abrowse(o){const b=$('browse'),btn=$('afind');
   if(!o){browse(false);btn.setAttribute('aria-expanded','false');return}
   if(!A2L){try{A2L=await getJSON('data/sa2_lga.json')}catch(e){A2L={}}}
   b.hidden=false;$('panel').classList.add('browsing');btn.setAttribute('aria-expanded','true');adraw();$('panel').scrollTop=0;$('bclose').focus()}
-function aitems(l,fs){return fs.filter(p=>!AJUNK.test(p.n)).sort((a,c)=>a.n.localeCompare(c.n)).map(p=>{const on=lay===l&&asel.some(u=>u.c===p.c);return `<li><button type="button" class="ao" data-l="${l}" data-c="${esc(p.c)}">${esc(p.n)}</button><button type="button" class="aa" data-l="${l}" data-c="${esc(p.c)}" aria-label="Add ${esc(p.n)}"${on?' disabled':''}>${on?'Added':'+ Add'}</button></li>`}).join('')}
+function aitems(l,fs){return fs.filter(p=>!AJUNK.test(p.n)).sort((a,c)=>a.n.localeCompare(c.n)).map(p=>{const on=lay===l&&asel.some(u=>u.c===p.c);return `<li><button type="button" class="ao" data-l="${l}" data-c="${esc(p.c)}">${esc(p.n)}</button><button type="button" class="aa" data-l="${l}" data-c="${esc(p.c)}" aria-label="${on?'Remove':'Add'} ${esc(p.n)}" aria-pressed="${on}"${on?' data-on="1"':''}>${on?'Remove':'+ Add'}</button></li>`}).join('')}
 function adraw(){const b=$('browse'),of=l=>D.s[l].features.map(f=>f.properties).filter(p=>p.s===aSt);
   const sts=STO.filter(s=>D.s.lga.features.some(f=>f.properties.s===s));
   let body='<p class="sub" style="margin-top:12px">Pick a state or territory.</p>';
@@ -288,7 +290,11 @@ function adraw(){const b=$('browse'),of=l=>D.s[l].features.map(f=>f.properties).
   $('bclose').onclick=()=>{abrowse(false);$('afind').focus()};
   if($('ashow'))$('ashow').onclick=()=>abrowse(false);
   b.querySelectorAll('.ao').forEach(x=>x.onclick=()=>{abrowse(false);agoto(x.dataset.l,x.dataset.c,false)});
-  b.querySelectorAll('.aa').forEach(x=>x.onclick=()=>{agoto(x.dataset.l,x.dataset.c,true);x.textContent='Added';x.disabled=true;const h=b.querySelector('.bhr');if(asel.length>1){h.innerHTML=`<button type="button" id="ashow" class="ghost">Show ${asel.length} on the map</button><button type="button" id="bclose">Close</button>`;$('ashow').onclick=()=>abrowse(false);$('bclose').onclick=()=>{abrowse(false);$('afind').focus()}}})}
+  b.querySelectorAll('.aa').forEach(x=>x.onclick=()=>{const was=!!x.dataset.on,n=x.closest('li').querySelector('.ao').textContent;
+    if(was)aremove(x.dataset.c);else agoto(x.dataset.l,x.dataset.c,true);
+    const on=!was;if(on)x.dataset.on='1';else delete x.dataset.on;x.textContent=on?'Remove':'+ Add';x.setAttribute('aria-pressed',on);x.setAttribute('aria-label',(on?'Remove ':'Add ')+n);
+    const h=b.querySelector('.bhr');h.innerHTML=`${asel.length>1?`<button type="button" id="ashow" class="ghost">Show ${asel.length} on the map</button>`:''}<button type="button" id="bclose">Close</button>`;
+    if($('ashow'))$('ashow').onclick=()=>abrowse(false);$('bclose').onclick=()=>{abrowse(false);$('afind').focus()}})}
 function agoto(l,c,add){if(lay!==l)document.querySelector(`#layers button[data-l="${l}"]`).click();const u=aunit(c);if(!u)return;add?aadd(u):afocus(u)}
 $('afind').onclick=()=>abrowse($('browse').hidden||!$('panel').classList.contains('browsing'));
 function hint(){$('zin').hidden=!(ready&&lay==='sa1'&&map.getZoom()<SF)}
@@ -379,6 +385,8 @@ function restyle(){
 function addData(){
   for(const l of GEN){NAME[l]={};for(const f of D.s[l].features)NAME[l][f.properties.c]=f.properties}
   map.addSource('ste',{type:'geojson',data:D.s.ste,tolerance:0.3});
+  // A white wash over the base map, shown only while areas are picked, so the picked ones stand forward.
+  map.addLayer({id:'wash',type:'background',layout:{visibility:'none'},paint:{'background-color':'#ffffff','background-opacity':0.5}},below);
   for(const l of LAYS){
     const fo=['interpolate',['linear'],['zoom'],8,0.82,13,0.62],ew=l==='sa2'||l==='sa1'?['interpolate',['linear'],['zoom'],10,0.6,13,1.2]:['interpolate',['linear'],['zoom'],10,1,13,1.4];
     map.addSource('d-'+l,{type:'geojson',data:DET[l].fc,tolerance:0.2});
@@ -396,16 +404,16 @@ function addData(){
   map.addSource('f1-sa1',{type:'geojson',data:FAR1.fc,tolerance:0.5});
   map.addLayer({id:'ff-sa1',type:'fill',source:'f1-sa1',minzoom:SF,maxzoom:SZ,layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':0.85}},below);
   map.addLayer({id:'fe-sa1',type:'line',source:'f1-sa1',minzoom:6.5,maxzoom:SZ,layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':['interpolate',['linear'],['zoom'],6.5,0,8,0.6],'line-width':0.1}},below);
-  map.addLayer({id:'fs-sa1',type:'line',source:'f1-sa1',minzoom:SF,maxzoom:SZ,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':2.5}},below);
+  map.addLayer({id:'fs-sa1',type:'line',source:'f1-sa1',minzoom:SF,maxzoom:SZ,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
   map.addSource('m-sa1',{type:'geojson',data:MID.sa1.fc,tolerance:0.3});
   map.addLayer({id:'mf-sa1',type:'fill',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,layout:{visibility:'none'},paint:{'fill-color':'rgba(0,0,0,0)','fill-opacity':['interpolate',['linear'],['zoom'],8,0.82,13,0.62]}},below);
   map.addLayer({id:'me-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,layout:{visibility:'none','line-join':'round'},paint:{'line-color':EDGE,'line-opacity':0.8,'line-width':['interpolate',['linear'],['zoom'],8,0.1,10,0.3,12,0.6]}},below);
-  map.addLayer({id:'ms-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
+  map.addLayer({id:'ms-sa1',type:'line',source:'m-sa1',minzoom:SZ,maxzoom:DZ.sa1,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
   map.addLayer({id:'ste-line',type:'line',source:'ste',paint:{'line-color':'#566563','line-width':['interpolate',['linear'],['zoom'],4,0.9,10,1.8]}},below);
-  for(const l of LAYS)map.addLayer({id:'ds-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
-  for(const l of GEN)map.addLayer({id:'ms-'+l,type:'line',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
-  for(const l of GEN)map.addLayer({id:'s-'+l,type:'line',source:l,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#E87722','line-width':3}},below);
-  for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(20,40,38,0.45)','line-width':9,'line-blur':7,'line-translate':[2,3]}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
+  for(const l of LAYS)map.addLayer({id:'ds-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
+  for(const l of GEN)map.addLayer({id:'ms-'+l,type:'line',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
+  for(const l of GEN)map.addLayer({id:'s-'+l,type:'line',source:l,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
+  for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(10,35,33,0.4)','line-width':12,'line-blur':10,'line-translate':[2,4]}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});

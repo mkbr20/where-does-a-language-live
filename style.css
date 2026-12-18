@@ -183,3 +183,7 @@ a{color:var(--hd)}
 #browse .aul li button.aa:hover{background:var(--mint);text-decoration:none}
 #browse .aul li button.aa:disabled{border-color:transparent;color:var(--soft);background:none;cursor:default}
 #browse .acount{margin:8px 0 0}
+#browse .aul li button.aa[data-on]{background:var(--mint);border-color:var(--mint);color:var(--teal)}
+#browse .aul li button.aa[data-on]:hover{background:#fff;border-color:var(--teal)}
+#browse .aul li:has(.aa[data-on]) .ao{font-weight:700;color:var(--teal)}
+.apin button.rm{background:var(--mint);border-color:var(--mint);color:var(--teal)}
