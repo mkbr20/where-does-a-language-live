@@ -20,15 +20,15 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #E877
 #chips button{min-height:36px;font-size:13px;padding:0 12px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 #chips button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:16px 0 6px;font-weight:600}
-#layers{display:flex;flex-wrap:wrap;gap:4px;background:#eef2f0;border-radius:22px;padding:4px}
-#layers .lay{flex:1 1 auto;display:flex;align-items:center;border-radius:20px}
-#layers .lay.on,#layers .lay:has(button.on){background:var(--teal)}
-#layers button[data-l]{flex:1 1 auto;min-height:40px;font-size:14px;background:transparent;color:var(--ink);padding:0 4px 0 10px}
-#layers button[data-l].on{color:#fff}
-#layers .ai{flex:0 0 auto;min-height:0;width:15px;height:15px;padding:0;margin:0 8px 0 0;border-radius:50%;background:transparent;color:var(--soft);border:1.2px solid currentColor;font:700 9px/1 Georgia,"Times New Roman",serif;font-style:italic;position:relative;opacity:.85}
-#layers .ai::after{content:"";position:absolute;inset:-14px}
-#layers .lay.on .ai,#layers .lay:has(button.on) .ai{color:#fff}
-#layers .ai:hover,#layers .ai[aria-expanded="true"]{background:var(--mint);color:var(--teal);border-color:var(--teal)}
+#layers,#who{display:flex;flex-wrap:wrap;gap:4px;background:#eef2f0;border-radius:22px;padding:4px}
+#layers .lay,#who .lay{flex:1 1 auto;display:flex;align-items:center;border-radius:20px}
+#layers .lay.on,#who .lay.on,#layers .lay:has(button.on),#who .lay:has(button.on){background:var(--teal)}
+#layers button[data-l],#who button[data-w]{flex:1 1 auto;min-height:40px;font-size:14px;background:transparent;color:var(--ink);padding:0 4px 0 10px}
+#layers button[data-l].on,#who button[data-w].on{color:#fff}
+#layers .ai,#who .ai{flex:0 0 auto;min-height:0;width:15px;height:15px;padding:0;margin:0 8px 0 0;border-radius:50%;background:transparent;color:var(--soft);border:1.2px solid currentColor;font:700 9px/1 Georgia,"Times New Roman",serif;font-style:italic;position:relative;opacity:.85}
+#layers .ai::after,#who .ai::after{content:"";position:absolute;inset:-14px}
+#layers .lay.on .ai,#who .lay.on .ai,#layers .lay:has(button.on) .ai,#who .lay:has(button.on) .ai{color:#fff}
+#layers .ai:hover,#who .ai:hover,#layers .ai[aria-expanded="true"],#who .ai[aria-expanded="true"]{background:var(--mint);color:var(--teal);border-color:var(--teal)}
 #ainfo{position:fixed;z-index:7;max-width:300px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.5;box-shadow:0 6px 20px #0002}
 #ainfo b{display:block;font-family:Raleway,sans-serif;color:var(--teal);font-size:14px;margin-bottom:2px}
 #ainfo[hidden]{display:none}
