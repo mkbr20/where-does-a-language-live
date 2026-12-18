@@ -108,7 +108,7 @@ function overview(){
   <h3>Highest share of residents</h3><ul class="list">${byS.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${pct(r.n,r.p)}</b><i class="bar" style="width:${100*(r.n/r.p)/(byS[0].n/byS[0].p)}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
   <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`,ageNat())}`;wireTabs();
   $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,lay==="sed"?10:DZ[lay]);show(sel)}})}
-const AGEL={lga:'data/age/lga.json',ced:'data/age/ced.json'},ageLd={};
+const AGEL={lga:'data/age/lga.json',ced:'data/age/ced.json',sed:'data/age/sed.json'},ageLd={};
 function ageKey(s){if(lay==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['sa2',p.n]:null}if(lay==='sed'){const d=D.s.sed.features.filter(f=>f.properties.n===s.n).length>1;return ['sed',d?s.n+'|'+s.s:s.n]}return [lay,s.n]}
 function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s);
   const nat=[{v,c:'#005C5D',d:'5 4',w:2,label:L.n+' speakers, all of Australia'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}];
