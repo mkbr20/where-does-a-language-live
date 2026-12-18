@@ -624,7 +624,8 @@ Promise.all([dataP,mapP]).then(([d])=>{
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
 
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
-function placePl(){const g=i=>document.getElementById(i),b=g('plbox');if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
+const PLB=document.getElementById('plbox');
+function placePl(){const g=i=>document.getElementById(i),b=PLB;if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
 new MutationObserver(placePl).observe(document.getElementById('read'),{childList:true,subtree:true});placePl();
 
 document.querySelectorAll('#kmet button').forEach(b=>b.onclick=()=>{metric=b.dataset.m;document.querySelectorAll('#kmet button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(mode==='area')astats();else stats();key();paint()});
