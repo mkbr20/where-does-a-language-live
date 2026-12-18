@@ -104,6 +104,37 @@ a{color:var(--hd)}
 #browse li button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;min-height:0;padding:4px 0;font-size:14px;font-weight:400;color:var(--ink)}
 #browse li button:hover{color:var(--teal);text-decoration:underline}
 #browse li button.on{color:var(--teal);font-weight:700}
+#mode{display:flex;gap:4px;background:#eef2f0;border-radius:22px;padding:4px;margin-bottom:12px}
+#mode button{flex:1 1 0;min-height:36px;font-size:14px;font-weight:600;background:transparent;color:var(--ink);border-radius:18px}
+#mode button.on{background:var(--teal);color:#fff}
+#panel.areamode .langonly,#panel:not(.areamode) .areaonly{display:none!important}
+#ashade{display:flex;gap:4px;background:#eef2f0;border-radius:22px;padding:4px}
+#ashade .lay{flex:1 1 0;display:flex;border-radius:20px}
+#ashade .lay.on{background:var(--teal)}
+#ashade button{flex:1 1 auto;min-height:36px;font-size:13px;background:transparent;color:var(--ink);padding:0 8px}
+#ashade button.on{color:#fff}
+#aqw{position:relative;display:flex}
+#aq{font:16px "Open Sans",sans-serif;padding:10px 14px;border-radius:24px;border:2px solid var(--teal);background:var(--panel);color:var(--ink);flex:1 1 auto;min-width:0;height:44px}
+#asug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #0002;max-height:300px;overflow-y:auto}
+#asug li{padding:8px 12px;border-radius:10px;cursor:pointer;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+#asug li small{color:var(--soft);font-size:12px;white-space:nowrap}
+#asug li[aria-selected="true"],#asug li:hover{background:var(--mint);color:var(--teal)}
+#asug li.none{cursor:default;color:var(--soft)}
+.abar{display:flex;gap:8px;flex-wrap:wrap}
+#achips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#achips:empty{display:none}
+.achip{display:inline-flex;align-items:center;gap:2px;background:var(--mint);color:var(--teal);border-radius:16px;padding:2px 2px 2px 12px;font-size:13px;font-weight:600}
+.achip button{min-height:0;width:26px;height:26px;padding:0;border-radius:50%;background:transparent;color:var(--teal);font-size:17px;line-height:1}
+.achip button:hover{background:#fff}
+.alist li small{grid-column:1/-1;color:var(--soft);font-size:12.5px}
+.alist li.nolink{cursor:default}.alist li.nolink:hover{color:inherit}
+.amore summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;margin:-8px 0 12px}
+.apop .maplibregl-popup-content{border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px #0003;font-family:"Open Sans",sans-serif}
+.apin b{display:block;font:700 14px/1.25 Raleway,sans-serif;color:var(--teal)}
+.apin span{display:block;font-size:12.5px;color:var(--soft);margin:2px 0 8px}
+.apin div{display:flex;gap:6px}
+.apin button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 12px;border-radius:16px;font-size:13px;font-weight:600;background:var(--teal);color:#fff;border:1px solid var(--teal);cursor:pointer}
+.apin button.add{background:#fff;color:var(--teal)}
 
 #who{align-items:flex-start}
 #who .row{display:none}
