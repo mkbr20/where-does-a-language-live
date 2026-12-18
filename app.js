@@ -69,7 +69,7 @@ function paint(){
   hint();
 }
 function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
-  document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));
+  document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
 function pad(){const o=$('panel').classList.contains('open');return {top:40,left:40,bottom:!wide()&&o?innerHeight*.52+20:40,right:wide()&&o?440:40}}
@@ -118,7 +118,12 @@ let recent=START.slice();try{const r=JSON.parse(localStorage.getItem('langmap_re
 if(!recent.length)recent=START.slice();
 function chips(){$('chips').innerHTML=recent.map(n=>`<button type="button" data-l="${esc(n)}"${n===L.n?' class="on"':''}>${esc(n)}</button>`).join('')+'<button type="button" class="sur" id="surprise">Surprise me</button>';
   $('chips').querySelectorAll('button[data-l]').forEach(b=>b.onclick=()=>pick(LANGS.find(l=>l.n===b.dataset.l),false));
-  $('surprise').onclick=()=>{const c=LANGS.filter(l=>l!==L&&l.h);pick(c[Math.floor(Math.random()*c.length)]);speak(L)}}
+  $('surprise').onclick=()=>{const c=LANGS.filter(l=>l!==L&&l.h);pick(c[Math.floor(Math.random()*c.length)]);speak(L)};requestAnimationFrame(fit2)}
+// Keep the recent-language chips to two rows, dropping the oldest ones that would start a third.
+function fit2(){const box=$('chips');if(!box||!box.offsetParent)return;const bs=[...box.children];bs.forEach(b=>b.hidden=false);
+  const rows=()=>new Set(bs.filter(b=>!b.hidden).map(b=>b.offsetTop)).size;
+  for(let i=bs.length-2;i>=0&&rows()>2;i--){if(!bs[i].classList.contains('on'))bs[i].hidden=true}}
+addEventListener('resize',()=>requestAnimationFrame(fit2));
 function pick(l,move=true){if(!l)return;browse(false);setLang(l);
   if(move||!recent.includes(l.n)){recent=[l.n,...recent.filter(n=>n!==l.n)].slice(0,8);try{localStorage.setItem('langmap_recent',JSON.stringify(recent))}catch(e){}}
   chips()}
