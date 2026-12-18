@@ -229,7 +229,7 @@ function aread(){
   if($('aclear'))$('aclear').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('#achips button[data-x]').forEach(b=>b.onclick=()=>{asel=asel.filter(u=>u.c!==b.dataset.x);aread();paint();if(asel.length)afly()});
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
-  open(true);$('panel').scrollTop=$('read').offsetTop-8}
+  open(true);if(!$('panel').classList.contains('browsing'))$('panel').scrollTop=$('read').offsetTop-8}
 function afly(){if(!asel.length)return;const bs=asel.map(abox).filter(Boolean);if(!bs.length)return;const cam=map.cameraForBounds([[Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1]))],[Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]],{padding:pad(),maxZoom:12});if(cam)map.flyTo({...cam,duration:900})}
 function aclear(){asel=[];if(apop)apop.remove();aread();paint();$('panel').scrollTop=0}
 function afocus(u){if(!u)return;if(apop)apop.remove();asel=[u];aread();paint();afly()}
@@ -263,6 +263,34 @@ document.querySelectorAll('#ashade button').forEach(b=>b.onclick=()=>{ashade=b.d
     else if(e.key==='Enter'){if(ix>=0)choose(ix);e.preventDefault()}else if(e.key==='Escape')close()});
   ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();choose(+li.dataset.i)}});
   q.addEventListener('blur',()=>setTimeout(close,120))})();
+// Find an area: pick a state, then electorates, councils, or suburbs grouped under their council.
+let A2L=null,aSt=null,aKind='e';
+const STO=['New South Wales','Victoria','Queensland','South Australia','Western Australia','Tasmania','Northern Territory','Australian Capital Territory','Other Territories'];
+const AJUNK=/Migratory|No usual address|Outside Australia/;
+async function abrowse(o){const b=$('browse'),btn=$('afind');
+  if(!o){browse(false);btn.setAttribute('aria-expanded','false');return}
+  if(!A2L){try{A2L=await getJSON('data/sa2_lga.json')}catch(e){A2L={}}}
+  b.hidden=false;$('panel').classList.add('browsing');btn.setAttribute('aria-expanded','true');adraw();$('panel').scrollTop=0;$('bclose').focus()}
+function aitems(l,fs){return fs.filter(p=>!AJUNK.test(p.n)).sort((a,c)=>a.n.localeCompare(c.n)).map(p=>{const on=lay===l&&asel.some(u=>u.c===p.c);return `<li><button type="button" class="ao" data-l="${l}" data-c="${esc(p.c)}">${esc(p.n)}</button><button type="button" class="aa" data-l="${l}" data-c="${esc(p.c)}" aria-label="Add ${esc(p.n)}"${on?' disabled':''}>${on?'Added':'+ Add'}</button></li>`}).join('')}
+function adraw(){const b=$('browse'),of=l=>D.s[l].features.map(f=>f.properties).filter(p=>p.s===aSt);
+  const sts=STO.filter(s=>D.s.lga.features.some(f=>f.properties.s===s));
+  let body='<p class="sub" style="margin-top:12px">Pick a state or territory.</p>';
+  if(aSt){const kinds=[['e','Electorates'],['c','Councils'],['s','Suburbs']];
+    body=`<nav id="akind" aria-label="Kind of area">${kinds.map(([k,t])=>`<button type="button" data-k="${k}"${k===aKind?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${t}</button>`).join('')}</nav>`;
+    if(aKind==='e'){const ce=of('ced'),se=of('sed');body+=`<details open><summary><span>Federal electorates</span><small>${ce.length}</small></summary><ul class="aul">${aitems('ced',ce)}</ul></details><details><summary><span>State electorates</span><small>${se.length}</small></summary><ul class="aul">${aitems('sed',se)}</ul></details>`}
+    else if(aKind==='c'){const cs=of('lga').filter(p=>!AJUNK.test(p.n));body+=`<p class="sub acount">${cs.length} councils</p><ul class="aul">${aitems('lga',cs)}</ul>`}
+    else{const by={};for(const p of of('sa2')){const k=A2L[p.c]||'';(by[k]=by[k]||[]).push(p)}
+      const cn=c=>(NAME.lga[c]||{}).n||'Other areas';
+      body+=Object.keys(by).filter(k=>by[k].some(p=>!AJUNK.test(p.n))).sort((a,c)=>cn(a).localeCompare(cn(c))).map(k=>`<details><summary><span>${esc(cn(k))}</span><small>${by[k].filter(p=>!AJUNK.test(p.n)).length}</small></summary><ul class="aul">${aitems('sa2',by[k])}</ul></details>`).join('')}}
+  b.innerHTML=`<div class="bhead"><b>Find an area</b><span class="bhr">${asel.length>1?`<button type="button" id="ashow" class="ghost">Show ${asel.length} on the map</button>`:''}<button type="button" id="bclose">Close</button></span></div><div class="astates">${sts.map(s=>`<button type="button" data-st="${esc(s)}"${s===aSt?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${esc(STATES[s]||s)}</button>`).join('')}</div>${body}`;
+  b.querySelectorAll('.astates button').forEach(x=>x.onclick=()=>{aSt=x.dataset.st;adraw()});
+  b.querySelectorAll('#akind button').forEach(x=>x.onclick=()=>{aKind=x.dataset.k;adraw()});
+  $('bclose').onclick=()=>{abrowse(false);$('afind').focus()};
+  if($('ashow'))$('ashow').onclick=()=>abrowse(false);
+  b.querySelectorAll('.ao').forEach(x=>x.onclick=()=>{abrowse(false);agoto(x.dataset.l,x.dataset.c,false)});
+  b.querySelectorAll('.aa').forEach(x=>x.onclick=()=>{agoto(x.dataset.l,x.dataset.c,true);x.textContent='Added';x.disabled=true;const h=b.querySelector('.bhr');if(asel.length>1){h.innerHTML=`<button type="button" id="ashow" class="ghost">Show ${asel.length} on the map</button><button type="button" id="bclose">Close</button>`;$('ashow').onclick=()=>abrowse(false);$('bclose').onclick=()=>{abrowse(false);$('afind').focus()}}})}
+function agoto(l,c,add){if(lay!==l)document.querySelector(`#layers button[data-l="${l}"]`).click();const u=aunit(c);if(!u)return;add?aadd(u):afocus(u)}
+$('afind').onclick=()=>abrowse($('browse').hidden||!$('panel').classList.contains('browsing'));
 function hint(){$('zin').hidden=!(ready&&lay==='sa1'&&map.getZoom()<SF)}
 $('zin').onclick=()=>{const c=map.getCenter();map.flyTo({center:c,zoom:SF+0.6,duration:900})};
 
