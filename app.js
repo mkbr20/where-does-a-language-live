@@ -89,13 +89,13 @@ function ageChart(lines,lab){
   for(let y=0;y<=mx;y+=st)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" class="ag-grid"/><text x="${l-6}" y="${(Y(y)+4).toFixed(1)}" text-anchor="end" class="ag-ax">${y}%</text>`;
   D.age.bins.forEach((s,i)=>g+=`<text x="${X(i).toFixed(1)}" y="${H-b+16}" text-anchor="middle" class="ag-ax">${s.replace(/–.*/,'')}</text>`);
   g+=`<text x="${(l+W-r)/2}" y="${H-3}" text-anchor="middle" class="ag-ax">Age</text>`;
-  lines.slice().reverse().forEach(x=>{g+=`<path d="M${x.v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join('L')}" fill="none" stroke="${x.c}" stroke-width="${x.w||2.5}" stroke-linejoin="round" stroke-linecap="round"${x.d?` stroke-dasharray="${x.d}"`:''}/>`;if(!x.d)x.v.forEach((y,i)=>g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3" fill="#fff" stroke="${x.c}" stroke-width="2"><title>${D.age.bins[i]}: ${y.toFixed(1)}%</title></circle>`)});
+  lines.slice().reverse().forEach(x=>{g+=`<path d="M${x.v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join('L')}" fill="none" stroke="${x.c}" stroke-width="${x.w||2.5}" stroke-linejoin="round" stroke-linecap="round"${x.d?` stroke-dasharray="${x.d}"`:''}/>`;if(!x.d&&!x.np)x.v.forEach((y,i)=>g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3" fill="#fff" stroke="${x.c}" stroke-width="2"><title>${D.age.bins[i]}: ${y.toFixed(1)}%</title></circle>`)});
   return `<svg viewBox="0 0 ${W} ${H}" class="agechart" role="img" aria-label="${esc(lab)}">${g}</svg><div class="ag-key">${lines.map(x=>`<span><i style="border-top:${x.d?'2px dashed':'3px solid'} ${x.c}"></i>${esc(x.label)}</span>`).join('')}</div>`}
 function agePeak(v){let k=0;v.forEach((y,i)=>{if(y>v[k])k=i});return `The largest age group is ${D.age.bins[k]}, with ${Math.round(v[k])}% of speakers.`}
 function rtabs(sum,dem){if(!dem)return sum;return `<div class="rtabs" role="tablist"><button type="button" role="tab" data-t="sum" aria-selected="${rtab==='sum'}">Overview</button><button type="button" role="tab" data-t="dem" aria-selected="${rtab==='dem'}">Demographics</button></div><div data-p="sum"${rtab==='sum'?'':' hidden'}>${sum}</div><div data-p="dem"${rtab==='dem'?'':' hidden'}>${dem}</div>`}
 function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('[data-p]').forEach(q=>q.hidden=q.dataset.p!==rtab)})}
 function ageNat(){const v=D.age&&D.age.g[L.g];if(!v)return '';const n=D.age.n[L.g];
-  return `<h3>Ages of ${esc(L.n)} speakers</h3><p class="sub">Share of ${esc(L.n)} speakers in Australia in each ten-year age group. ${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:esc(L.n)+' speakers'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`}
+  return `<h3>Ages of ${esc(L.n)} speakers</h3><p class="sub">Share of ${esc(L.n)} speakers in Australia in each ten-year age group. ${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:L.n+' speakers'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`}
 function overview(){
   const rows=units().map(s=>{const [n,p]=val(s.c,L.g);return {s,n,p}}).filter(r=>r.n>0);
   // Small-area counts are lightly randomised by the ABS, so the national total comes from the suburb table.
@@ -109,11 +109,17 @@ function overview(){
   <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`,ageNat())}`;wireTabs();
   $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,lay==="sed"?10:DZ[lay]);show(sel)}})}
 const AGEL={lga:'data/age/lga.json'},ageLd={};
-function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';
-  if(AGEL[lay]&&!(D.agea&&D.agea[lay])&&!ageLd[lay]){const ly=lay;ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;if(sel===s&&lay===ly&&mode!=='area')show(s)}).catch(()=>{ageLd[ly]=0})}
-  const ac=D.agea&&D.agea[lay]&&D.agea[lay][s.n]&&D.agea[lay][s.n][L.g],at=ac?ac.reduce((x,y)=>x+y,0):0,a=ac?ac.map(x=>100*x/at):null;
-  if(!a)return `<h3>Ages of ${esc(L.n)} speakers across Australia</h3><p class="sub">${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:esc(L.n)+' speakers, all of Australia'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`;
-  return `<h3>Ages of ${esc(L.n)} speakers in ${esc(s.n)}</h3><p class="sub">${agePeak(a)}</p>${ageChart([{v:a,c:'#005C5D',label:esc(s.n)},{v,c:'#7fbfb4',d:'5 4',w:2,label:'All of Australia'}],'Ages of '+L.n+' speakers in '+s.n)}`}
+function ageKey(s){if(lay==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['sa2',p.n]:null}if(lay==='sed'){const d=D.s.sed.features.filter(f=>f.properties.n===s.n).length>1;return ['sed',d?s.n+'|'+s.s:s.n]}return [lay,s.n]}
+function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s);
+  const nat=[{v,c:'#005C5D',d:'5 4',w:2,label:L.n+' speakers, all of Australia'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}];
+  if(!k||!AGEL[k[0]])return `<h3>Ages of ${esc(L.n)} speakers across Australia</h3><p class="sub">${agePeak(v)}</p>${ageChart([Object.assign({},nat[0],{d:'',w:0}),nat[1]],'Ages of '+L.n+' speakers')}`;
+  const ly=k[0];if(!(D.agea&&D.agea[ly])&&!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{(D.agea||(D.agea={}))[ly]={};if(sel===s&&mode!=='area')show(s)})}
+  if(!(D.agea&&D.agea[ly]))return `<p class="sub">Loading the ages for ${esc(s.n)}…</p>`;
+  const rec=D.agea[ly][k[1]],sh=x=>{const t=x.reduce((p,q)=>p+q,0);return t?x.map(y=>100*y/t):null},a=rec&&rec[L.g]&&sh(rec[L.g]),e=rec&&rec._all&&sh(rec._all),nm=ly==='sa2'&&lay==='sa1'?k[1]:s.n;
+  const lines=[];if(a)lines.push({v:a,c:'#005C5D',label:L.n+' speakers in '+nm});lines.push(nat[0]);if(e)lines.push({v:e,c:'#6b7674',w:2,np:1,label:'Everyone in '+nm});lines.push(nat[1]);
+  const pre=lay==='sa1'?`<p class="sub">Small areas are too small for age figures, so these are for the suburb around it, ${esc(nm)}.</p>`:'';
+  const msg=a?agePeak(a):`Fewer than 50 ${esc(L.n)} speakers live in ${esc(nm)}, so their line is left out.`;
+  return `<h3>Ages of ${esc(L.n)} speakers in ${esc(nm)}</h3>${pre}<p class="sub">${msg}</p>${ageChart(lines,'Ages of '+L.n+' speakers in '+nm)}`}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
   const langsHere=D.g[lay].langs.filter((g,i)=>!/Oth$|^Oth$/.test(g)&&(r[6+2*i]||0)>=10).length;
