@@ -76,7 +76,7 @@ function afade(){const sc=mode==='area'?asel.map(u=>u.c):[],sf=['in',['get','c']
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash')){map.setLayoutProperty('wash','visibility',fade&&t>0.01?'visible':'none');map.setPaintProperty('wash','background-opacity',+(0.5*t).toFixed(3))}}
-function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;pupd();if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -196,6 +196,9 @@ $('all').onclick=()=>browse($('browse').hidden);
 
 // Short notes on what each kind of area is.
 const AINFO={
+  sch:['Language schools','Community language schools in Victoria accredited by the Department of Education for 2025, each teaching one language outside school hours, often on Saturdays in a school or community hall. With a language picked, the map shows the schools that teach it. Victoria only for now.'],
+  eng:['English classes','Where the Adult Migrant English Program runs classes, from the Department of Home Affairs list of providers and locations. The program gives eligible migrants and humanitarian entrants free English tuition. Each dot is a class location, with the provider that runs it.'],
+  svc:['Settlement services','Organisations the federal Department of Home Affairs funds to help migrants and refugees settle in, through its Settlement Engagement and Transition Support program. Each dot is the address on the department\'s list, usually a head office; most work across a wider region.'],
   sa1:['Small areas','The smallest areas the Census reports, each home to about 400 people (the ABS calls them SA1s), on its '+YEAR+' boundaries. With counts this small, the ABS adjusts the numbers slightly to protect people\'s privacy, so a figure of 1 or 2 may not be exact.'],
   sa2:['Suburbs','Suburbs and country towns, on the ABS\'s '+YEAR+' boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
   lga:['Councils','The area each local council looks after, on the ABS\'s '+YEAR+' boundaries. A few councils have merged or changed their borders since.'],
@@ -488,11 +491,46 @@ function addData(){
   for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(0,0,0,0)','line-width':0}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
-    map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
+    map.on('click',k+l,e=>{if(pHit(e.point))return;const f=e.features&&e.features[0];if(!f)return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
     map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';{const u=s.n?s:(lay==='sa1'?unit1(s.c):(NAME[lay]||{})[s.c])||{};tip.textContent=(u.n||'')+(s.e?' (estimate)':'');if(!u.n)tip.style.display='none'}});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
+
+// Campaign places: community language schools (Victoria) and settlement services (Australia).
+const PL={d:null,on:{sch:false,svc:false,eng:false},all:false,pop:null,ld:null};
+const PCOL={sch:'#005C5D',svc:'#b4561f',eng:'#6b4e8f'};
+function pfc(k){if(!PL.d)return{type:'FeatureCollection',features:[]};const ls=PL.d[k],out=[];
+  for(let i=0;i<ls.length;i++){const r=ls[i];if(k==='sch'&&!PL.all&&!r.l.includes(L.n))continue;out.push({type:'Feature',properties:{k,i},geometry:{type:'Point',coordinates:[r.p[1],r.p[0]]}})}
+  return{type:'FeatureCollection',features:out}}
+function pnote(){const n=$('pnote');if(!PL.on.sch||!PL.d){n.hidden=true;return}
+  const c=PL.d.sch.filter(r=>r.l.includes(L.n)),sc=new Set(c.map(r=>r.n)).size;
+  n.hidden=false;n.textContent='';
+  const t=document.createElement('span');t.textContent=PL.all?`All ${PL.d.sch.length} campuses, every language.`:c.length?`${sc} ${sc===1?'school teaches':'schools teach'} ${L.n} at ${c.length} ${c.length===1?'campus':'campuses'} in Victoria.`:`No accredited school in Victoria teaches ${L.n}.`;n.appendChild(t);
+  const lb=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=PL.all;cb.onchange=()=>{PL.all=cb.checked;pupd()};lb.appendChild(cb);lb.appendChild(document.createTextNode('Show schools for every language'));n.appendChild(lb)}
+function pupd(){if(!PL.d||!map.getSource('pl-sch'))return;map.getSource('pl-sch').setData(pfc('sch'));pnote();if(PL.pop)PL.pop.remove()}
+async function pload(){if(PL.d)return PL.d;PL.ld=PL.ld||Promise.all([getJSON('data/campaign/places.json'),getJSON('data/campaign/amep.json').catch(()=>({eng:[]}))]).then(([a,b])=>{a.eng=b.eng;return a});PL.d=await PL.ld;
+  for(const k of ['eng','svc','sch']){map.addSource('pl-'+k,{type:'geojson',data:pfc(k)});
+    map.addLayer({id:'pl-'+k,type:'circle',source:'pl-'+k,layout:{visibility:'none'},paint:{'circle-color':PCOL[k],'circle-radius':['interpolate',['linear'],['zoom'],4,3.5,10,6,14,8],'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],4,1,10,2]}});
+    map.on('mouseenter','pl-'+k,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pl-'+k,()=>map.getCanvas().style.cursor='');
+    map.on('click','pl-'+k,e=>{e.preventDefault();const f=e.features&&e.features[0];if(!f)return;ppop(f.properties.k,f.geometry.coordinates)})}
+  return PL.d}
+function pHit(pt){const ids=['pl-sch','pl-svc','pl-eng'].filter(i=>map.getLayer(i)&&map.getLayoutProperty(i,'visibility')==='visible');return ids.length&&map.queryRenderedFeatures(pt,{layers:ids}).length>0}
+function safeUrl(u){try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}}
+function ppop(k,ll){const el=document.createElement('div'),ls=PL.d[k],at=ls.filter(r=>Math.abs(r.p[1]-ll[0])<1e-6&&Math.abs(r.p[0]-ll[1])<1e-6).filter(r=>k!=='sch'||PL.all||r.l.includes(L.n));
+  const kk=document.createElement('div');kk.className='pk';kk.textContent=k==='sch'?'Community language school':k==='eng'?'English classes for migrants (AMEP)':'Settlement service';el.appendChild(kk);
+  for(const r of at.slice(0,8)){const d=document.createElement('div');d.className='pr';const b=document.createElement('b');b.textContent=r.n;d.appendChild(b);
+    if(k==='sch'){const l=document.createElement('div');l.className='pl';l.textContent=r.lt+(r.c?' · '+r.c+' campus':'');d.appendChild(l)}
+    if(k==='eng'&&r.v){const l=document.createElement('div');l.className='pl';l.textContent=r.v;d.appendChild(l)}
+    const a=document.createElement('div');a.textContent=r.a;d.appendChild(a);
+    if(k==='eng'&&r.ph){const ph=document.createElement('div');ph.textContent=r.ph;d.appendChild(ph)}
+    if(k==='svc'){if(r.ar){const w=document.createElement('div');w.textContent='Works in: '+r.ar;d.appendChild(w)}if(r.ph){const ph=document.createElement('div');ph.textContent=r.ph;d.appendChild(ph)}
+      const u=safeUrl(r.w);if(u){const w=document.createElement('a');w.href=u;w.target='_blank';w.rel='noopener noreferrer';w.textContent=new URL(u).hostname.replace(/^www\./,'');d.appendChild(w)}}
+    el.appendChild(d)}
+  if(PL.pop)PL.pop.remove();PL.pop=new maplibregl.Popup({closeButton:true,offset:10,className:'ppop',maxWidth:'280px'}).setLngLat(ll).setDOMContent(el).addTo(map)}
+document.querySelectorAll('#places button[data-p]').forEach(b=>b.onclick=async()=>{const k=b.dataset.p,on=!PL.on[k];
+  try{await pload()}catch(e){$('pnote').hidden=false;$('pnote').textContent='The places could not load. Please try again.';return}
+  PL.on[k]=on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);map.setLayoutProperty('pl-'+k,'visibility',on?'visible':'none');if(!on&&PL.pop)PL.pop.remove();pupd()});
 const dataP=loadAll({sa2:DP+'sa2.geojson',lga:DP+'lga.geojson',ced:DP+'ced.geojson',sed:DP+'sed.geojson',gsed:DP+'g13_sed.json',ste:DP+'ste.geojson',gsa2:DP+'g13_sa2.json',glga:DP+'g13_lga.json',gced:DP+'g13_ced.json',sup:'data/supply.json',age:'data/age/nat.json'},$('load'));
 const mapP=new Promise(res=>map.on('load',res));
 open(true);

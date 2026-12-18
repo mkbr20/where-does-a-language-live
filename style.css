@@ -206,3 +206,26 @@ a{color:var(--hd)}
 .ag-key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#566563;margin-bottom:8px}
 .ag-key span{display:flex;align-items:center;gap:6px}
 .ag-key i{display:inline-block;width:20px;height:0}
+
+#places{display:flex;flex-wrap:wrap;gap:4px;background:#eef2f0;border-radius:22px;padding:4px}
+#places .lay{flex:1 1 auto;display:flex;align-items:center;border-radius:20px}
+#places .lay:has(button.on){background:var(--teal)}
+#places button[data-p]{flex:1 1 auto;min-height:40px;font-size:14px;background:transparent;color:var(--ink);padding:0 4px 0 10px;display:flex;align-items:center;gap:7px}
+#places button[data-p]::before{content:"";flex:0 0 auto;width:11px;height:11px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+#places button[data-p="sch"]::before{background:#005C5D}
+#places button[data-p="svc"]::before{background:#b4561f}
+#places button[data-p="eng"]::before{background:#6b4e8f}
+#places button[data-p].on{color:#fff}
+#places .ai{flex:0 0 auto;min-height:0;width:15px;height:15px;padding:0;margin:0 8px 0 0;border-radius:50%;background:transparent;color:var(--soft);border:1.2px solid currentColor;font:700 9px/1 Georgia,"Times New Roman",serif;font-style:italic;position:relative;opacity:.85}
+#places .ai::after{content:"";position:absolute;inset:-14px}
+#places .lay:has(button.on) .ai{color:#fff}
+#places .ai:hover,#places .ai[aria-expanded="true"]{background:var(--mint);color:var(--teal);border-color:var(--teal)}
+#pnote{margin:6px 4px 0;font-size:13px;color:var(--soft)}
+#pnote label{display:flex;align-items:center;gap:6px;margin-top:4px;cursor:pointer}
+.ppop .maplibregl-popup-content{border-radius:14px;padding:10px 30px 10px 12px;box-shadow:0 6px 20px #0003;font:13px/1.45 "Open Sans",sans-serif;color:var(--ink);max-height:300px;overflow:auto}
+.ppop .maplibregl-popup-close-button{width:26px;height:26px;top:6px;right:6px;border-radius:13px;font-size:18px;line-height:24px;color:var(--soft);background:none;border:0;min-height:0;padding:0}
+.ppop b{display:block;font:700 14px/1.3 Raleway,sans-serif;color:var(--teal)}
+.ppop .pk{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin-bottom:2px}
+.ppop .pr+.pr{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.ppop .pl{color:var(--ink)}
+.ppop a{color:var(--teal);font-weight:600}
