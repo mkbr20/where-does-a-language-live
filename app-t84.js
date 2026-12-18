@@ -123,7 +123,9 @@ let S2C=null,s2cLd=false,wSort='n';
 function kids(s){const out=[],i=6+2*D.g.sa2.langs.indexOf(L.g);
   if(!s){const by={};for(const [st,t] of Object.entries(stTot))by[st]={n:t[L.g]||0};const nm=Object.fromEntries(Object.entries(STATES).map(([a,b])=>[b,a]));
     for(const f of D.s.sa2.features){const st=STATES[f.properties.s]||'OT',r=D.g.sa2.rows[f.properties.c];if(r&&by[st])by[st].p=(by[st].p||0)+(r[0]||0)}
-    return {unit:'states and territories',kind:'st',rows:Object.entries(by).map(([k,v])=>({c:k,n:nm[k]||k,v:v.n,p:v.p||0})).filter(x=>x.v>0)}}
+    const U={sa1:'small areas',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates'}[lay];
+    return {unit:'states and territories',kind:'st',rows:Object.entries(by).map(([k,v])=>({c:k,n:nm[k]||k,v:v.n,p:v.p||0})).filter(x=>x.v>0),
+      also:{unit:U,kind:lay,rows:units().map(u=>{const [n,p]=val(u.c,L.g);return {c:u.c,n:u.n,v:n,p}}).filter(x=>x.v>0)}}}
   if(lay==='lga'||lay==='ced'){const sub=lay==='lga'?'sa2':'lga';if(lay==='ced'&&!S2C){if(!s2cLd){s2cLd=true;getJSON(DP+'sa2_ced.json').then(j=>{S2C=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{S2C={}})}return null}
     if(lay==='lga'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{A2L={}});return null}
     const agg={};for(const [c,r] of Object.entries(D.g.sa2.rows)){if(lay==='lga'?A2L[c]!==s.c:S2C[c]!==s.c)continue;const k=lay==='lga'?c:A2L&&A2L[c];if(!k)continue;const a=agg[k]||(agg[k]={v:0,p:0});a.v+=r[i]||0;a.p+=r[0]||0}
@@ -132,14 +134,15 @@ function kids(s){const out=[],i=6+2*D.g.sa2.langs.indexOf(L.g);
   if(lay==='sa2'){if(!D.g.sa1)return {unit:'small areas',kind:'sa1',rows:[],load:true};const j=6+2*D.g.sa1.langs.indexOf(L.g),rows=[];
     for(const [c,r] of Object.entries(D.g.sa1.rows))if(c.startsWith(s.c)&&(r[j]||0)>0)rows.push({c,n:'Small area '+c.slice(9),v:r[j],p:r[0]||0});return {unit:'small areas of about 400 people',kind:'sa1',rows}}
   return false}
+function wlist(k,fc){const r=k.rows.slice().filter(x=>wSort==='n'||x.p>=(k.kind==='sa1'?100:300)).sort(wSort==='n'?(a,b)=>b.v-a.v:(a,b)=>b.v/b.p-a.v/a.p);if(!r.length)return '';const mx=wSort==='n'?r[0].v:r[0].v/r[0].p,top=r.slice(0,k.max||40);
+  return `<ul class="list wl">${top.map(x=>`<li data-k="${k.kind}" data-c="${esc(x.c)}"><span>${esc(x.n)}</span><b>${wSort==='n'?fmt(x.v):pct(x.v,x.p)}</b><i class="bar" style="width:${(100*(wSort==='n'?x.v:x.v/x.p)/mx).toFixed(1)}%;--fc:${fc}"></i></li>`).join('')}</ul>`}
 function whereHTML(s){const k=kids(s);if(k===false)return '';if(k===null)return `<p class="sub">Loading…</p>`;
   if(k.load)return `<p class="sub">This suburb is made of small areas of about 400 people each.</p><button class="ghost" id="wload" type="button">Show its small areas</button>`;
-  const r=k.rows.slice().sort(wSort==='n'?(a,b)=>b.v-a.v:(a,b)=>b.v/(b.p||1)-a.v/(a.p||1)).filter(x=>wSort==='n'||x.p>=(k.kind==='sa1'?100:300)),tot=k.rows.reduce((a,x)=>a+x.v,0);
-  if(!r.length)return `<p class="sub">No ${esc(L.n)} speakers were counted in the ${esc(k.unit)} here.</p>`;
-  const mx=wSort==='n'?r[0].v:r[0].v/r[0].p,top=r.slice(0,40),fc=FAM[L.f].c;
-  return `<p class="sub">${fmt(tot)} ${esc(L.n)} speakers across ${r.length} ${esc(k.unit)}${s?' in '+esc(s.n):''}. Tap one to go to it.</p>
-  <div class="seg" role="group"><button type="button" data-w="n" aria-pressed="${wSort==='n'}">Most speakers</button><button type="button" data-w="s" aria-pressed="${wSort==='s'}">Highest share</button></div>
-  <ul class="list wl">${top.map(x=>`<li data-k="${k.kind}" data-c="${esc(x.c)}"><span>${esc(x.n)}</span><b>${wSort==='n'?fmt(x.v):pct(x.v,x.p)}</b><i class="bar" style="width:${(100*(wSort==='n'?x.v:x.v/x.p)/mx).toFixed(1)}%;--fc:${fc}"></i></li>`).join('')}</ul>${r.length>40?`<p class="sub">Showing the first 40 of ${r.length}.</p>`:''}`}
+  const tot=k.rows.reduce((a,x)=>a+x.v,0),fc=FAM[L.f].c;if(!tot)return `<p class="sub">No ${esc(L.n)} speakers were counted in the ${esc(k.unit)} here.</p>`;
+  const seg=`<div class="seg" role="group"><button type="button" data-w="n" aria-pressed="${wSort==='n'}">Most speakers</button><button type="button" data-w="s" aria-pressed="${wSort==='s'}">Highest share</button></div>`;
+  const n=k.rows.length;
+  return `${seg}<h3>${s?'Inside '+esc(s.n):'By state and territory'}</h3><p class="sub">${fmt(tot)} ${esc(L.n)} speakers across ${n} ${esc(k.unit)}. Tap one to go to it.</p>${wlist(k,fc)}${n>40?`<p class="sub">Showing the first 40 of ${n}.</p>`:''}
+  ${k.also?`<h3>Top ${esc(k.also.unit)}</h3>${wlist(Object.assign(k.also,{max:10}),fc)}`:''}`}
 async function goUnit(l,c){if(l==='st'){const fs=D.s.lga.features.filter(f=>(STATES[f.properties.s]||'OT')===c);if(fs.length)fly([Math.min(...fs.map(f=>f.properties.b[0])),Math.min(...fs.map(f=>f.properties.b[1])),Math.max(...fs.map(f=>f.properties.b[2])),Math.max(...fs.map(f=>f.properties.b[3]))]);return}
   if(l!==lay){const b=document.querySelector(`#layers button[data-l="${l}"]`);if(b&&b.onclick)await b.onclick()}
   const u=l==='sa1'?unit1(c):(NAME[l]||{})[c];if(u){sel=u;fly(u.b,DZ[l]);show(u)}}
@@ -179,7 +182,7 @@ function show(s){
 const OCCL={lga:'data/occ/lga.json',sa2:'data/occ/sa2.json',ced:'data/occ/ced.json'},occLd={};let occE='all';
 const OCCE=[['all','Everyone',[0,1,2,3]],['good','English well or very well',[0,1]],['little','English not well or not at all',[2,3]]];
 function occRec(s){const ly=s?lay:'lga';if(!OCCL[ly])return {ly:null};const o=D.occ&&D.occ[ly];
-  if(!o){if(!occLd[ly]){occLd[ly]=1;getJSON(OCCL[ly]).then(j=>{(D.occ||(D.occ={}))[ly]=j;sel===s&&mode!=='area'&&(s?show(s):overview())}).catch(()=>{(D.occ||(D.occ={}))[ly]=null})}return {ly,wait:!(D.occ&&ly in D.occ)}}
+  if(!o){if(!occLd[ly]){occLd[ly]=1;const re=()=>sel===s&&mode!=='area'&&(s?show(s):overview());getJSON(OCCL[ly]).then(j=>{(D.occ||(D.occ={}))[ly]=j;re()}).catch(()=>{(D.occ||(D.occ={}))[ly]=null;re()})}return {ly,wait:!(D.occ&&ly in D.occ)}}
   if(s)return {ly,o,r:o.rows[s.c]};const r={};for(const x of Object.values(o.rows))for(const [g,a] of Object.entries(x)){const t=r[g]||(r[g]=a.map(()=>0));a.forEach((v,i)=>t[i]+=v)}return {ly,o,r}}
 function occSum(a,lv,nO){return [...Array(nO)].map((_,i)=>lv.reduce((t,j)=>t+(a[i*4+j]||0),0))}
 function occHTML(s){const q=occRec(s);if(!q.ly)return '';if(!q.o)return q.wait?`<h3>Jobs</h3><p class="sub">Loading the jobs table…</p>`:'';
