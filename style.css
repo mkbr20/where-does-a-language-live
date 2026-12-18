@@ -281,3 +281,7 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #plhome{display:none}
 .svc-n li{cursor:default}.svhint{margin-top:14px}
 #klbl[hidden]{display:none}
+
+#ashade{display:flex;gap:2px;background:#eef2f0;border-radius:22px;padding:4px}
+#ashade button{flex:1 1 auto;min-height:40px;font:600 14px "Open Sans",sans-serif;background:transparent;color:var(--ink);padding:0 8px;border-radius:20px;white-space:nowrap}
+#ashade button.on{background:var(--teal);color:#fff}

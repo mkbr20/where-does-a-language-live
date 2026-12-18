@@ -4,7 +4,7 @@
 <meta name="description" content="A map of Australia where you pick a language and every small area, suburb, council or federal or state electorate fills with colour by the share of its residents who speak it at home, from the 2021 Census.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@500;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=94">
+<link rel="stylesheet" href="style.css?v=96">
 </head><body>
 <div id="map" role="region" aria-label="Map of Australia with each area shaded by the share of residents who speak the chosen language at home"></div>
 <div id="load">Loading the map</div>
@@ -15,8 +15,8 @@
   <h1 id="title">Punjabi speakers</h1>
   <p id="lede">Pick a language. Each area darkens with the number of its residents who speak it at home.</p>
   <div id="apick" class="areaonly"><div id="aqw"><input id="aq" placeholder="Type a suburb, council or electorate" aria-label="Find an area" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="asug" autocomplete="off" spellcheck="false"><ul id="asug" role="listbox" aria-label="Matching areas" hidden></ul></div><button id="afind" class="ghost" type="button" aria-expanded="false" aria-controls="browse">Find an area</button></div>
-  <div class="lbl areaonly">Shade by</div>
-  <nav id="ashade" class="areaonly" aria-label="Shade by"><span class="lay on"><button type="button" data-s="all" class="on" aria-pressed="true">Another language at home</button></span><span class="lay"><button type="button" data-s="nw" aria-pressed="false">And little English</button></span></nav>
+  <div class="lbl areaonly">Speakers, by how well they speak English</div>
+  <nav id="ashade" class="areaonly" aria-label="Speakers, by how well they speak English"><button type="button" data-s="all" class="on" aria-pressed="true">All</button><button type="button" data-s="nw" aria-pressed="false">Little English</button><button type="button" data-s="hi" aria-pressed="false">Good English</button></nav>
   <div id="pick" class="langonly"><div id="qw"><input id="q" placeholder="Type a language" aria-label="Choose a language" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug" autocomplete="off" spellcheck="false"><ul id="sug" role="listbox" aria-label="Matching languages" hidden></ul></div><button id="hear" type="button">Hear it</button><button id="all" class="ghost" type="button" aria-expanded="false" aria-controls="browse">Show all languages</button></div>
   <div id="chips" class="langonly" aria-label="Your recent languages"></div>
   <div id="browse" hidden></div>
@@ -41,5 +41,5 @@
 <script src="lib/maplibre-gl.js"></script>
 <script src="common/langs.js?v=83"></script>
 <script src="common/map.js?v=83"></script>
-<script src="app.js?v=95"></script>
+<script src="app.js?v=96"></script>
 </body></html>

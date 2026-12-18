@@ -38,11 +38,18 @@ function idx(g){const i=D.g[lay].langs.indexOf(g);return i<0?1e6:6+2*i}
 let who='all';
 // What the map shades: the number of speakers in each area (the default) or their share of its residents.
 let metric='n';const mv=(n,p)=>metric==='n'?n:n/p;
-// The four English tiles. Until the four-level TableBuilder figures are in, the Census tables give only two groups, so each half's tiles light together.
-const FOUR=false;const eng={vw:1,w:1,nw:1,na:1};
+// The four English tiles.
+const eng={vw:1,w:1,nw:1,na:1};
 function setWho(){const hi=eng.vw||eng.w,lo=eng.nw||eng.na;who=hi&&lo?'all':lo?'nw':hi?'hi':'none'}
 // The figure the map shades: everyone who speaks the language, or only those who speak English not well or not at all.
-function num(code,g){const [n,p,nw]=val(code,g);return [who==='none'?0:who==='nw'?nw:who==='hi'?Math.max(0,n-nw):n,p]}
+// The four levels come from TableBuilder for councils and federal electorates. Each half (good English, little English) is split by those levels: a small area takes its council's split, a state electorate its state's.
+let E4=null;const E4I={};
+function e4load(){if(YEAR!==2021)return;Promise.all([getJSON(DP+'e4.json'),A2L?Promise.resolve(A2L):getJSON(DP+'sa2_lga.json')]).then(([e,a])=>{if(!A2L)A2L=a;e.langs.forEach((g,i)=>E4I[g]=i);e.ste={};for(const [c,r] of Object.entries(e.lga)){const t=e.ste[c[3]]=e.ste[c[3]]||new Array(r.length).fill(0);r.forEach((v,i)=>t[i]+=v)}E4=e;if(ready)setLang(L)}).catch(()=>{})}
+function e4row(code){if(!E4)return null;if(lay==='lga')return E4.lga[code];if(lay==='ced')return E4.ced[code];const s2=lay==='sa1'?code.slice(0,9):lay==='sa2'?code:null;if(s2&&A2L&&E4.lga[A2L[s2]])return E4.lga[A2L[s2]];const st=lay==='sed'?code[3]:s2?s2[0]:null;return st?E4.ste[st]:null}
+const four=g=>!!E4&&E4I[g]!==undefined;
+function part(t,a,b,on1,on2){if(on1&&on2)return t;if(!on1&&!on2)return 0;const s=a+b;return s>0?t*(on1?a:b)/s:t/2}
+function num(code,g){const [n,p,nw]=val(code,g);const hi=Math.max(0,n-nw);if(!four(g))return [who==='none'?0:who==='nw'?nw:who==='hi'?hi:n,p];
+  const r=e4row(code),i=E4I[g]*4,q=r?r.slice(i,i+4):[0,0,0,0];return [part(hi,q[0],q[1],eng.vw,eng.w)+part(nw,q[2],q[3],eng.nw,eng.na),p]}
 function val(code,g){const r=D.g[lay].rows[code];if(!r)return [0,0,0];const i=idx(g);return [r[i]||0,r[0]||0,r[i+1]||0]}
 function nice(v){if(v<=0)return 0;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<1.5?1:m<2.25?2:m<3.5?2.5:m<7.5?5:10)*e}
 function stats(){
@@ -276,7 +283,7 @@ const AINFO={
   sa2:['Suburbs','Suburbs and country towns, on the ABS\'s '+YEAR+' boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
   lga:['Councils','The area each local council looks after, on the ABS\'s '+YEAR+' boundaries. A few councils have merged or changed their borders since.'],
   ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the '+YEAR+' Census. Some seats have been redrawn since.'],
-  eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map and untick it to take the group off. All shows everyone who speaks the language. Little English shows those who speak English not at all or not well, and Good English those who speak it well or very well. The arrow opens the four levels, to tick or untick one at a time; one always stays ticked. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. For now the Census ready-made tables count very well together with well, and not well together with not at all, so with one box of a pair ticked the map shows the figure for the whole pair. Separate counts for each of the four are on their way from the ABS. People who did not say how well they speak English are counted with very well and well.'],
+  eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map and untick it to take the group off. All shows everyone who speaks the language. Little English shows those who speak English not at all or not well, and Good English those who speak it well or very well. The arrow opens the four levels, to tick or untick one at a time; one always stays ticked. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. The four counts come from the ABS TableBuilder. Councils and federal electorates have their own; a small area uses its council\'s split between the levels, and a state electorate its state\'s. People who did not say how well they speak English are counted with very well and well.'],
   sed:['State electorates',YEAR!==2021?'The seats in each state and territory parliament, as they were at the '+YEAR+' Census. Some have been redrawn since.':'The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
   const show=b=>{const [t,x]=AINFO[b.dataset.i];box.innerHTML=`<b>${esc(t)}</b>${esc(x)}`;box.hidden=false;
@@ -313,7 +320,7 @@ document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()
 let mode='lang',ashade='all',asel=[],apop=null;
 const OTHN={CL_Oth:'Other Chinese languages',IAL_Oth:'Other Indian languages',SAL_Oth:'Other Southeast Asian island languages'};
 function arow(c){return D.g[lay].rows[c]}
-function ametric(c){const r=arow(c);if(!r)return [0,0];return [ashade==='nw'?r[5]||0:r[4]||0,r[0]||0]}
+function ametric(c){const r=arow(c);if(!r)return [0,0];return [ashade==='nw'?r[5]||0:ashade==='hi'?Math.max(0,(r[4]||0)-(r[5]||0)):r[4]||0,r[0]||0]}
 function aunit(c){return lay==='sa1'?unit1(c):(NAME[lay]||{})[c]}
 function gbox(g){if(!g)return null;let b=[180,90,-180,-90];const w=a=>{if(typeof a[0]==='number'){b=[Math.min(b[0],a[0]),Math.min(b[1],a[1]),Math.max(b[2],a[0]),Math.max(b[3],a[1])]}else a.forEach(w)};w(g.coordinates);return b[0]<=b[2]?b:null}
 function abox(u){let b=u&&u.b;if(typeof b==='string')b=JSON.parse(b);return b}
@@ -325,9 +332,9 @@ function aread(){
   if(!asel.length){
     const rows=units().map(u=>{const r=arow(u.c)||[];return {u,p:r[0]||0,n:r[4]||0,w:r[5]||0}}).filter(x=>x.p>=300);
     const src=Object.values(D.g.sa2.rows),P=src.reduce((a,r)=>a+(r[0]||0),0),N=src.reduce((a,r)=>a+(r[4]||0),0),W=src.reduce((a,r)=>a+(r[5]||0),0);
-    const k=ashade==='nw'?'w':'n',top=rows.slice().sort((a,b)=>b[k]/b.p-a[k]/a.p).slice(0,8);
+    rows.forEach(x=>x.h=Math.max(0,x.n-x.w));const k=ashade==='nw'?'w':ashade==='hi'?'h':'n',top=rows.slice().sort((a,b)=>b[k]/b.p-a[k]/a.p).slice(0,8);
     $('read').innerHTML=`<h2>Australia</h2><p class="sub">${fmt(N)} people, ${pct(N,P)} of residents, speak a language other than English at home. ${fmt(W)} of them speak English not well or not at all.</p>
-    <h3>${ashade==='nw'?'Highest share with another language and little English':'Highest share speaking another language'}</h3><ul class="list">${top.map(x=>`<li data-c="${esc(x.u.c)}"><span>${esc(x.u.n)}</span><b>${pct(x[k],x.p)}</b><i class="bar" style="width:${100*(x[k]/x.p)/(top[0][k]/top[0].p)}%;--fc:#c98a3e"></i></li>`).join('')}</ul>
+    <h3>${ashade==='nw'?'Highest share with another language and little English':ashade==='hi'?'Highest share with another language and good English':'Highest share speaking another language'}</h3><ul class="list">${top.map(x=>`<li data-c="${esc(x.u.c)}"><span>${esc(x.u.n)}</span><b>${pct(x[k],x.p)}</b><i class="bar" style="width:${100*(x[k]/x.p)/(top[0][k]/top[0].p)}%;--fc:#c98a3e"></i></li>`).join('')}</ul>
     <p class="sub">Tap an area on the map, or type its name above, to see its languages. Add more than one to count them together.</p>`;
     $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>afocus(aunit(li.dataset.c)));return}
   const ls=D.g[lay].langs,t={p:0,n:0,w:0,a:0,L:ls.map(()=>[0,0])};
@@ -392,7 +399,7 @@ document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dat
 // Census year switch: reloads the map with that year's areas and counts, keeping the view, the language and the kind of area.
 {const ys=$('ysel');ys.value=String(YEAR);
   ys.onchange=()=>{const y=+ys.value;if(y===YEAR)return;const q=new URLSearchParams();if(y!==2021)q.set('year',y);if(mode==='area')q.set('mode','area');if(L)q.set('lang',L.n);if(lay!=='sa2')q.set('lay',lay);const c=map.getCenter();q.set('at',[c.lng.toFixed(3),c.lat.toFixed(3),map.getZoom().toFixed(2)].join(','));location.search=q.toString()}}
-document.querySelectorAll('#ashade button').forEach(b=>b.onclick=()=>{ashade=b.dataset.s;document.querySelectorAll('#ashade button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.parentNode.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});astats();key();if(!asel.length)aread();paint()});
+document.querySelectorAll('#ashade button').forEach(b=>b.onclick=()=>{ashade=b.dataset.s;document.querySelectorAll('#ashade button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});astats();key();if(!asel.length)aread();paint()});
 (()=>{const q=$('aq'),ul=$('asug');let list=[],ix=-1;
   const find=s=>{s=fold(s).trim();if(!s)return[];const us=units(),out=[];for(const u of us){const n=fold(u.n),i=n.indexOf(s);if(i<0)continue;out.push([i===0?0:n[i-1]===' '?1:2,u]);}
     if(out.length<3&&s.length>=4&&lay!=='sa1'){const tol=s.length<6?1:2;for(const u of us){const n=fold(u.n);if(n.includes(s))continue;let best=9;for(const w of [s.length-1,s.length,s.length+1])for(let k=0;k+w<=n.length;k++)best=Math.min(best,lev(s,n.slice(k,k+w)));if(best<=tol)out.push([3+best,u])}}
@@ -614,7 +621,7 @@ Promise.all([dataP,mapP]).then(([d])=>{
   // Council names before 2021 carry a type mark such as (C) or (S); the 2021 names don't, so drop it.
   if(YEAR!==2021)for(const f of d.lga.features)f.properties.n=String(f.properties.n).replace(/ \((?:C|S|A|M|T|B|R|RC|DC|AC|SC|CGC|RegC|Sh|IS)\)/g,'');
   D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed},sup:d.sup,age:YEAR===2021?d.age:null};
-  restyle();addData();ready=true;
+  restyle();addData();ready=true;e4load();
   $('load').remove();chips();
   stateTotals();setLang(L);
   {const w=QS.get('lay');if(w&&w!=='sa2'&&LAYS.includes(w)){const b=document.querySelector(`#layers button[data-l="${w}"]`);if(b)b.click()}}
