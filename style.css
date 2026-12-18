@@ -272,3 +272,11 @@ a.sbs:hover{outline:2px solid var(--teal)}
 
 #places button[data-p="hosp"]::before{background:#1f5fa8}
 #places button[data-p="cc"]::before{background:#c99a06}
+#plbox.insvc{margin:4px 0 14px}
+#plbox.insvc .lbl{margin-top:4px}
+#kmet{display:flex;gap:2px;background:#eef2f0;border-radius:22px;padding:4px;margin:16px 0 2px}
+#kmet button{flex:1 1 0;min-height:34px;font:600 13px "Open Sans",sans-serif;background:transparent;color:var(--ink);padding:0 8px;border-radius:20px}
+#kmet button.on{background:var(--teal);color:#fff}
+#kmet+#klbl{margin-top:8px}
+#plhome{display:none}
+.svc-n li{cursor:default}.svhint{margin-top:14px}

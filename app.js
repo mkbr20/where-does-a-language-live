@@ -36,6 +36,8 @@ function units(){if(lay!=='sa1')return D.s[lay].features.map(f=>f.properties);re
 function unit1(c){const p=NAME.sa2[c.slice(0,9)];return p?{c,n:p.n+' (small area '+c.slice(9)+')',s:p.s,b:p.b}:null}
 function idx(g){const i=D.g[lay].langs.indexOf(g);return i<0?1e6:6+2*i}
 let who='all';
+// What the map shades: the number of speakers in each area (the default) or their share of its residents.
+let metric='n';const mv=(n,p)=>metric==='n'?n:n/p;
 // The four English tiles. Until the four-level TableBuilder figures are in, the Census tables give only two groups, so each half's tiles light together.
 const FOUR=false;const eng={vw:1,w:1,nw:1,na:1};
 function setWho(){const hi=eng.vw||eng.w,lo=eng.nw||eng.na;who=hi&&lo?'all':lo?'nw':hi?'hi':'none'}
@@ -44,20 +46,22 @@ function num(code,g){const [n,p,nw]=val(code,g);return [who==='none'?0:who==='nw
 function val(code,g){const r=D.g[lay].rows[code];if(!r)return [0,0,0];const i=idx(g);return [r[i]||0,r[0]||0,r[i+1]||0]}
 function nice(v){if(v<=0)return 0;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<1.5?1:m<2.25?2:m<3.5?2.5:m<7.5?5:10)*e}
 function stats(){
-  const sh=[];for(const u of units()){const [n,p]=val(u.c,L.g);if(n>0&&p>=100)sh.push(n/p)}sh.sort((a,b)=>a-b);
+  const sh=[];for(const u of units()){const [n,p]=val(u.c,L.g);if(n>0&&p>=100)sh.push(mv(n,p))}sh.sort((a,b)=>a-b);
   const q=f=>sh.length?sh[Math.min(sh.length-1,Math.floor(f*sh.length))]:0;
   br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
   const fam=FAM[L.f].c,lo=mix(LAND,fam,.26),hi=mix(fam,'#000000',.45);
   const r=ramp([lo,fam,hi]),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
 function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
 function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
-function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=mode==='area'?(ashade==='nw'?'Share of residents who speak another language and English not well or not at all':'Share of residents who speak a language other than English at home'):who==='none'?'Tick at least one box above to shade the map':who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
+function kL(v){return metric==='n'?fmt(v):pctL(v)}
+function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+kL(br[0]||0):kL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=mode==='area'?(ashade==='nw'?'Share of residents who speak another language and English not well or not at all':'Share of residents who speak a language other than English at home'):who==='none'?'Tick at least one box above to shade the map':who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
+const _key=key;key=function(){_key();const k=$('klbl');if(metric==='n')k.textContent=k.textContent.replace(/^Share of residents who speak/,'Number of residents who speak');const e=$('lede');e.textContent=metric==='n'?e.textContent.replace('the share of its residents','the number of its residents'):e.textContent.replace('the number of its residents','the share of its residents')};
 
 function paint(){
   if(!ready)return;
   const groups=cols.map(()=>[]);
   const codes=new Set(DET[lay].have);if(lay==='sa1'){for(const c of MID.sa1.have)codes.add(c);for(const c of FAR1.have)codes.add(c)}else for(const f of D.s[lay].features)codes.add(f.properties.c);
-  const none=[];for(const c of codes){const [n,p]=mode==='area'?ametric(c):num(c,L.g);if(n>0&&p>=100)groups[cls(n/p)].push(c);else if(p>0)none.push(c)}
+  const none=[];for(const c of codes){const [n,p]=mode==='area'?ametric(c):num(c,L.g);if(n>0&&p>=100)groups[cls(mv(n,p))].push(c);else if(p>0)none.push(c)}
   // Areas with no speakers get a light fill of their own, so they read as counted rather than missing.
   const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});if(none.length)expr.push(none,NONE);
   const color=expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
@@ -76,7 +80,7 @@ function afade(){const sc=mode==='area'?asel.map(u=>u.c):[],sf=['in',['get','c']
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash')){map.setLayoutProperty('wash','visibility',fade&&t>0.01?'visible':'none');map.setPaintProperty('wash','background-opacity',+(0.5*t).toFixed(3))}}
-function setLang(l){L=l;pupd();if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;pupd();if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -107,8 +111,8 @@ function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s
   const msg=a?agePeak(a):`Fewer than 50 ${esc(L.n)} speakers live in ${esc(nm)}, so their line is left out.`;
   return `<h3>Ages of ${esc(L.n)} speakers in ${esc(nm)}</h3>${pre}<p class="sub">${msg}</p>${ageChart(lines,'Ages of '+L.n+' speakers in '+nm)}`}
 function rtabs(p){const T=[['sum','Overview'],['where','Where speakers live'],['svc','Services']].filter(x=>p[x[0]]);if(!T.some(x=>x[0]===rtab))rtab='sum';
-  return `<div class="rtabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${rtab===k}">${n}</button>`).join('')}</div>${T.map(([k])=>`<div data-p="${k}"${rtab===k?'':' hidden'}>${p[k]}</div>`).join('')}`}
-function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('[data-p]').forEach(q=>q.hidden=q.dataset.p!==rtab);if(rtab==='svc')svcFill()});if(rtab==='svc')svcFill()}
+  return `<div class="rtabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${rtab===k}">${n}</button>`).join('')}</div>${T.map(([k])=>`<div class="rpane" data-p="${k}"${rtab===k?'':' hidden'}>${p[k]}</div>`).join('')}`}
+function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('.rpane').forEach(q=>q.hidden=q.dataset.p!==rtab);if(rtab==='svc')svcFill()});if(rtab==='svc')svcFill()}
 // Profile pieces: number tiles, a shaded English bar, and the interpreter table.
 function tiles(ts){return `<div class="tiles">${ts.map(t=>`<div><b>${t[0]}</b><span>${esc(t[1])}</span></div>`).join('')}</div>`}
 function engBars(bs){return `<div class="eb">${bs.filter(b=>b[2]>0).map(([lab,nw,n])=>`<div class="eb-r"><div class="eb-t"><span>${esc(lab)}</span><b>${pct(nw,n,0)}</b></div><div class="eb-bar" role="img" aria-label="${esc(lab)}: ${pct(nw,n,0)} speak English not well or not at all"><i style="width:${(n?100*nw/n:0).toFixed(1)}%"></i></div></div>`).join('')}<div class="ob-key"><span><i class="k-nw"></i>English not well or not at all</span><span><i class="k-all"></i>English well or very well</span></div></div>`}
@@ -146,19 +150,26 @@ function whereHTML(s){const k=kids(s);if(k===false)return '';if(k===null)return 
 async function goUnit(l,c){if(l==='st'){const fs=D.s.lga.features.filter(f=>(STATES[f.properties.s]||'OT')===c);if(fs.length)fly([Math.min(...fs.map(f=>f.properties.b[0])),Math.min(...fs.map(f=>f.properties.b[1])),Math.max(...fs.map(f=>f.properties.b[2])),Math.max(...fs.map(f=>f.properties.b[3]))]);return}
   if(l!==lay){const b=document.querySelector(`#layers button[data-l="${l}"]`);if(b&&b.onclick)await b.onclick()}
   const u=l==='sa1'?unit1(c):(NAME[l]||{})[c];if(u){sel=u;fly(u.b,DZ[l]);show(u)}}
-function wireWhere(s){const w=$('read').querySelector('[data-p="where"]');if(!w)return;
+function wireWhere(s){const w=$('read').querySelector('.rpane[data-p="where"]');if(!w)return;
   w.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{wSort=b.dataset.w;w.innerHTML=whereHTML(s);wireWhere(s)});
   w.querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>goUnit(li.dataset.k,li.dataset.c));
   const ld=w.querySelector('#wload');if(ld)ld.onclick=async()=>{ld.disabled=true;ld.textContent='Loading…';try{sa1P=sa1P||getJSON(DP+'g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null}w.innerHTML=whereHTML(s);wireWhere(s)}}
 // Services for the language, near the area being looked at.
 const SVCK=[['gp','GPs who speak '],['hosp','Hospitals'],['cc','Ethnic communities councils'],['sch','Community language schools teaching '],['eng','English classes for migrants (AMEP)'],['svc','Settlement services']];
-function svcHTML(){return `<div id="svcp">${L.s?`<a class="sbs" href="${esc(L.s)}" target="_blank" rel="noopener"><b>SBS ${esc(L.n)}</b><span>News, radio and podcasts in ${esc(L.n)}</span></a>`:`<p class="sub">SBS has no ${esc(L.n)} program.</p>`}<div id="svcl"><p class="sub">Loading services…</p></div></div>`}
+function svcHTML(){return `<div id="svcp">${L.s?`<a class="sbs" href="${esc(L.s)}" target="_blank" rel="noopener"><b>SBS ${esc(L.n)}</b><span>News, radio and podcasts in ${esc(L.n)}</span></a>`:`<p class="sub">SBS has no ${esc(L.n)} program.</p>`}<div id="plslot"></div><div id="svcl"><p class="sub">Loading services…</p></div></div>`}
 function svcFill(){const box=$('svcl');if(!box)return;const s=sel;pload().then(d=>{if(!$('svcl')||sel!==s)return;
   const ctr=s&&s.b?[(s.b[1]+s.b[3])/2,(s.b[0]+s.b[2])/2]:null,km=p=>{const R=6371,t=Math.PI/180,dl=(p[0]-ctr[0])*t,dn=(p[1]-ctr[1])*t,a=Math.sin(dl/2)**2+Math.cos(p[0]*t)*Math.cos(ctr[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
-  let h='';for(const [k,lab] of SVCK){let ls=d[k]||[];if(k==='sch')ls=ls.filter(r=>r.l&&r.l.includes(L.n));if(k==='gp')ls=ls.filter(gpHas);if((k==='hosp'||k==='cc')&&!ctr)continue;if(!ls.length){if(k==='sch')h+=`<h3>${esc(lab+L.n)}</h3><p class="sub">None found in Victoria.</p>`;continue}
-    const seen=new Set(),it=(ctr?ls.map(r=>({r,d:km(r.p)})).sort((a,b)=>a.d-b.d):ls.map(r=>({r,d:null}))).filter(x=>{const q=x.r.n+'|'+x.r.a;if(seen.has(q))return false;seen.add(q);return true}).slice(0,5);
-    h+=`<h3>${esc(k==='sch'||k==='gp'?lab+L.n:lab)}</h3><p class="sub">${ctr?'Nearest to '+esc(s.n):k==='sch'?`${ls.length} campuses in Victoria`:k==='gp'?`${ls.length} clinics in a first sample from Melbourne\'s north and Kilmore`:'A few of '+ls.length}.</p><ul class="list svl">${it.map(x=>`<li data-sk="${k}" data-si="${d[k].indexOf(x.r)}"><span>${esc(x.r.n)}<small>${esc(x.r.a||(k==='hosp'?(x.r.pr?'Private hospital':'Public hospital'):''))}</small></span>${x.d!=null?`<b>${x.d<10?x.d.toFixed(1):Math.round(x.d)} km</b>`:''}</li>`).join('')}</ul>`}
-  box.innerHTML=h;box.querySelectorAll('li[data-sk]').forEach(li=>li.onclick=()=>{const k=li.dataset.sk,r=d[k][+li.dataset.si];if(!r)return;map.flyTo({center:[r.p[1],r.p[0]],zoom:14,duration:900});ppop(k,+li.dataset.si)})}).catch(()=>{if($('svcl'))$('svcl').innerHTML='<p class="sub">The services could not load.</p>'})}
+  const kmL=v=>v<10?v.toFixed(1)+' km':Math.round(v)+' km',row=(a,b)=>`<li><span>${a}</span><b>${b}</b></li>`;
+  let h='';for(const [k,lab] of SVCK){let ls=d[k]||[];if(k==='sch')ls=ls.filter(r=>r.l&&r.l.includes(L.n));if(k==='gp')ls=ls.filter(gpHas);if((k==='hosp'||k==='cc')&&!ctr)continue;
+    const seen=new Set();ls=ls.filter(r=>{const q=r.n+'|'+r.a;if(seen.has(q))return false;seen.add(q);return true});
+    const ttl=esc(k==='sch'||k==='gp'?lab+L.n:lab);
+    if(!ls.length){if(k==='sch'||k==='gp')h+=`<h3>${ttl}</h3><p class="sub">None found in Victoria.</p>`;continue}
+    let rows='';
+    if(ctr){const ds=ls.map(r=>km(r.p)).sort((x,y)=>x-y),w=n=>ds.filter(v=>v<=n).length;rows=row('Nearest',kmL(ds[0]))+row('Within 25 km',fmt(w(25)))+row('Within 50 km',fmt(w(50)));if(k==='hosp'){const pu=ls.filter(r=>!r.pr&&km(r.p)<=50).length;rows+=row('Public, within 50 km',fmt(pu))}}
+    else rows=row(k==='gp'?'Clinics in a first sample from Melbourne\'s north and Kilmore':k==='sch'?'Campuses in Victoria':'Places in Victoria',fmt(ls.length));
+    h+=`<h3>${ttl}</h3>${ctr?`<p class="sub">Counted from ${esc(s.n)}.</p>`:''}<ul class="list svl svc-n">${rows}</ul>`}
+  h+=`<p class="sub svhint">Turn on a layer above and click a point on the map to see its name and address.</p>`;
+  box.innerHTML=h}).catch(()=>{if($('svcl'))$('svcl').innerHTML='<p class="sub">The services could not load.</p>'})}
 function overview(){
   const t=natNW(),top=Object.entries(stTot).sort((a,b)=>(b[1][L.g]||0)-(a[1][L.g]||0))[0];
   $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(t.n)} people speak it at home${top?`, most of them in ${esc((Object.entries(STATES).find(x=>x[1]===top[0])||[top[0]])[0])}`:''}. Tap a place on the map for its readings.</p>
@@ -257,7 +268,7 @@ $('all').onclick=()=>browse($('browse').hidden);
 const AINFO={
   sch:['Language schools','Community language schools in Victoria accredited by the Department of Education for 2025, each teaching one language outside school hours, often on Saturdays in a school or community hall. With a language picked, the map shows the schools that teach it. Victoria only for now.'],
   amep:['English classes','Where the Adult Migrant English Program runs classes, from the Department of Home Affairs list of providers and locations. The program gives eligible migrants and humanitarian entrants free English tuition. Each dot is a class location, with the provider that runs it.'],
-  hosp:['Hospitals','Public and private hospitals from the Australian Institute of Health and Welfare\'s MyHospitals list, read in December 2026. The Services tab lists the five nearest to the place you are looking at.'],
+  hosp:['Hospitals','Public and private hospitals from the Australian Institute of Health and Welfare\'s MyHospitals list, read in December 2026. The Services tab counts how many are near the place you are looking at.'],
   cc:['Communities councils','The ethnic and multicultural communities councils that belong to FECCA, the national body: a state council in each state and territory, and regional councils in country areas. Each speaks for the community groups in its area.'],
   gp:['GPs','Family doctors who list the languages they speak on their own clinic\'s website, gathered by hand for Melbourne\'s north and the Kilmore area as a first sample. Only Punjabi so far. Each dot is a clinic, with the doctors there who speak the language you have picked. Doctors move between clinics, so ring before going.'],
   svc:['Settlement services','Organisations the federal Department of Home Affairs funds to help migrants and refugees settle in, through its Settlement Engagement and Transition Support program. Each dot is the address on the department\'s list, usually a head office; most work across a wider region.'],
@@ -306,7 +317,7 @@ function ametric(c){const r=arow(c);if(!r)return [0,0];return [ashade==='nw'?r[5
 function aunit(c){return lay==='sa1'?unit1(c):(NAME[lay]||{})[c]}
 function gbox(g){if(!g)return null;let b=[180,90,-180,-90];const w=a=>{if(typeof a[0]==='number'){b=[Math.min(b[0],a[0]),Math.min(b[1],a[1]),Math.max(b[2],a[0]),Math.max(b[3],a[1])]}else a.forEach(w)};w(g.coordinates);return b[0]<=b[2]?b:null}
 function abox(u){let b=u&&u.b;if(typeof b==='string')b=JSON.parse(b);return b}
-function astats(){const sh=[];for(const c of Object.keys(D.g[lay].rows)){const [n,p]=ametric(c);if(n>0&&p>=100)sh.push(n/p)}sh.sort((a,b)=>a-b);
+function astats(){const sh=[];for(const c of Object.keys(D.g[lay].rows)){const [n,p]=ametric(c);if(n>0&&p>=100)sh.push(mv(n,p))}sh.sort((a,b)=>a-b);
   const q=f=>sh.length?sh[Math.min(sh.length-1,Math.floor(f*sh.length))]:0;
   br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
   const r=ramp(OCHRE),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
@@ -375,7 +386,7 @@ function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=docu
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
 function setMode(m){if(m===mode)return;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
   $('panel').classList.toggle('areamode',m==='area');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  if(m==='area'){$('title').textContent='Where do people speak another language?';$('lede').textContent='Each area darkens with the share of its residents who speak a language other than English at home.';astats();key();aread();paint()}
+  if(m==='area'){$('title').textContent='Where do people speak another language?';$('lede').textContent='Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak a language other than English at home.';astats();key();aread();paint()}
   else setLang(L)}
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 // Census year switch: reloads the map with that year's areas and counts, keeping the view, the language and the kind of area.
@@ -612,3 +623,9 @@ Promise.all([dataP,mapP]).then(([d])=>{
   map.on('moveend',()=>{detail();mid()});map.on('zoom',hint);detail();mid();
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
 })();
+
+// The places switches live in the Services tab when it is showing, and in the panel otherwise.
+function placePl(){const b=$('plbox');if(!b)return;const slot=$('plslot'),home=$('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
+new MutationObserver(placePl).observe($('read'),{childList:true,subtree:true});placePl();
+
+document.querySelectorAll('#kmet button').forEach(b=>b.onclick=()=>{metric=b.dataset.m;document.querySelectorAll('#kmet button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(mode==='area')astats();else stats();key();paint()});
