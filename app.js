@@ -82,6 +82,20 @@ function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
 function pad(){const o=$('panel').classList.contains('open');return {top:40,left:40,bottom:!wide()&&o?innerHeight*.52+20:40,right:wide()&&o?440:40}}
 function fly(b,minz){const cam=map.cameraForBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:13});if(!cam)return;if(minz&&cam.zoom<minz)cam.zoom=minz;map.flyTo({...cam,duration:900})}
+let rtab='sum';
+function ageChart(lines,lab){
+  const W=320,H=176,l=36,r=10,t=10,b=30,top=Math.max(...lines.flatMap(x=>x.v)),st=top>25?10:5,mx=Math.max(st,Math.ceil(top/st)*st);
+  const X=i=>l+i*(W-l-r)/8,Y=v=>t+(H-t-b)*(1-v/mx);let g='';
+  for(let y=0;y<=mx;y+=st)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}" class="ag-grid"/><text x="${l-6}" y="${(Y(y)+4).toFixed(1)}" text-anchor="end" class="ag-ax">${y}%</text>`;
+  D.age.bins.forEach((s,i)=>g+=`<text x="${X(i).toFixed(1)}" y="${H-12}" text-anchor="middle" class="ag-ax">${s.replace(/–.*/,'')}</text>`);
+  g+=`<text x="${(l+W-r)/2}" y="${H-1}" text-anchor="middle" class="ag-ax">Age</text>`;
+  lines.slice().reverse().forEach(x=>{g+=`<path d="M${x.v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join('L')}" fill="none" stroke="${x.c}" stroke-width="${x.w||2.5}" stroke-linejoin="round" stroke-linecap="round"${x.d?` stroke-dasharray="${x.d}"`:''}/>`;if(!x.d)x.v.forEach((y,i)=>g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3" fill="#fff" stroke="${x.c}" stroke-width="2"><title>${D.age.bins[i]}: ${y.toFixed(1)}%</title></circle>`)});
+  return `<svg viewBox="0 0 ${W} ${H}" class="agechart" role="img" aria-label="${esc(lab)}">${g}</svg><div class="ag-key">${lines.map(x=>`<span><i style="border-top:${x.d?'2px dashed':'3px solid'} ${x.c}"></i>${esc(x.label)}</span>`).join('')}</div>`}
+function agePeak(v){let k=0;v.forEach((y,i)=>{if(y>v[k])k=i});return `The largest age group is ${D.age.bins[k]}, with ${Math.round(v[k])}% of speakers.`}
+function rtabs(sum,dem){if(!dem)return sum;return `<div class="rtabs" role="tablist"><button type="button" role="tab" data-t="sum" aria-selected="${rtab==='sum'}">Overview</button><button type="button" role="tab" data-t="dem" aria-selected="${rtab==='dem'}">Demographics</button></div><div data-p="sum"${rtab==='sum'?'':' hidden'}>${sum}</div><div data-p="dem"${rtab==='dem'?'':' hidden'}>${dem}</div>`}
+function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('[data-p]').forEach(q=>q.hidden=q.dataset.p!==rtab)})}
+function ageNat(){const v=D.age&&D.age.g[L.g];if(!v)return '';const n=D.age.n[L.g];
+  return `<h3>Ages of ${esc(L.n)} speakers</h3><p class="sub">Share of the ${fmt(n)} ${esc(L.n)} speakers in Australia in each ten-year age group. ${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:esc(L.n)+' speakers'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`}
 function overview(){
   const rows=units().map(s=>{const [n,p]=val(s.c,L.g);return {s,n,p}}).filter(r=>r.n>0);
   // Small-area counts are lightly randomised by the ABS, so the national total comes from the suburb table.
@@ -89,11 +103,14 @@ function overview(){
   const byN=rows.slice().sort((a,b)=>b.n-a.n).slice(0,8),byS=rows.filter(r=>r.p>=300).sort((a,b)=>b.n/b.p-a.n/a.p).slice(0,8);
   const unit={sa1:'small areas of about 400 people',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates (Victoria\'s on the 2022 boundaries, estimated from small areas)'}[lay],top=byN[0];
   $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(tot)} people speak it at home. ${top?`The largest group lives in ${esc(top.s.n)}, ${STATES[top.s.s]||''}.`:''}</p>
-  ${L.s?`<p><a href="${esc(L.s)}" target="_blank" rel="noopener">SBS in ${esc(L.n)}</a></p>`:''}
+  ${rtabs(`${L.s?`<p><a href="${esc(L.s)}" target="_blank" rel="noopener">SBS in ${esc(L.n)}</a></p>`:''}
   <h3>Most speakers</h3><ul class="list">${byN.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${fmt(r.n)}</b><i class="bar" style="width:${100*r.n/byN[0].n}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
   <h3>Highest share of residents</h3><ul class="list">${byS.map(r=>`<li data-c="${esc(r.s.c)}"><span>${esc(r.s.n)}</span><b>${pct(r.n,r.p)}</b><i class="bar" style="width:${100*(r.n/r.p)/(byS[0].n/byS[0].p)}%;--fc:${FAM[L.f].c}"></i></li>`).join('')}</ul>
-  <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`;
+  <p class="sub">Counting ${unit}. ${lay==='sa1'?'Zoom in to see them on the map, then tap one':'Tap a place on the map'} for its readings.</p>`,ageNat())}`;wireTabs();
   $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const u=lay==='sa1'?unit1(li.dataset.c):(D.s[lay].features.find(x=>x.properties.c===li.dataset.c)||{}).properties;if(u){sel=u;fly(sel.b,lay==="sed"?10:DZ[lay]);show(sel)}})}
+function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const a=D.agea&&D.agea[lay]&&D.agea[lay][s.c]&&D.agea[lay][s.c][L.g];
+  if(!a)return `<h3>Ages of ${esc(L.n)} speakers across Australia</h3><p class="sub">${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:esc(L.n)+' speakers, all of Australia'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`;
+  return `<h3>Ages of ${esc(L.n)} speakers in ${esc(s.n)}</h3><p class="sub">${agePeak(a)}</p>${ageChart([{v:a,c:'#005C5D',label:esc(s.n)},{v,c:'#7fbfb4',d:'5 4',w:2,label:'All of Australia'}],'Ages of '+L.n+' speakers in '+s.n)}`}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
   const langsHere=D.g[lay].langs.filter((g,i)=>!/Oth$|^Oth$/.test(g)&&(r[6+2*i]||0)>=10).length;
@@ -102,7 +119,7 @@ function show(s){
   if(sk&&D.sup.langs[sk]){const c=D.sup.langs[sk].st[st];const need=stTot[st]?.[L.g+'nw']||0;sup=`<div class="row"><span>Listed ${esc(L.n)} interpreters in ${st}</span><b>${c??'–'}</b></div><div class="row"><span>${esc(L.n)} speakers in ${st} with little English, per listed interpreter</span><b>${c?fmt(need/c):'–'}</b></div>`}
   $('read').innerHTML=`<button class="ghost" id="back" type="button">‹ All of Australia</button>
   <h2 style="margin-top:14px">${esc(s.n)}</h2><p class="sub">${esc(s.s)}${s.e?' · '+esc(s.e):''}</p>
-  <div class="big"><div><b>${fmt(n)}</b><span>speak ${esc(L.n)} at home</span></div><div><b>${pct(n,p)}</b><span>of residents</span></div></div>
+  ${rtabs(`<div class="big"><div><b>${fmt(n)}</b><span>speak ${esc(L.n)} at home</span></div><div><b>${pct(n,p)}</b><span>of residents</span></div></div>
   <div class="row"><span>Of them, speak English not well or not at all</span><b>${pct(nw,n)}</b></div>
   <div class="row"><span>Residents who speak another language at home</span><b>${pct(lote,p)}</b></div>
   <div class="row"><span>Of those, English not well or not at all</span><b>${pct(lnw,lote)}</b></div>
@@ -110,7 +127,7 @@ function show(s){
   <div class="row"><span>Residents</span><b>${fmt(p)}</b></div>
   <div class="row"><span>Median age</span><b>${esc(r[2]||'–')}</b></div>
   ${sup}
-  <h3>Other languages here</h3><ul class="list">${D.g[lay].langs.map((g,i)=>({g,v:r[6+2*i]||0})).filter(o=>o.v>0&&!/Oth/.test(o.g)).sort((a,b)=>b.v-a.v).slice(0,6).map(o=>{const l=LANGS.find(x=>x.g===o.g);return l?`<li data-l="${esc(l.n)}"><span>${esc(l.n)}</span><b>${fmt(o.v)}</b></li>`:''}).join('')}</ul>`;
+  <h3>Other languages here</h3><ul class="list">${D.g[lay].langs.map((g,i)=>({g,v:r[6+2*i]||0})).filter(o=>o.v>0&&!/Oth/.test(o.g)).sort((a,b)=>b.v-a.v).slice(0,6).map(o=>{const l=LANGS.find(x=>x.g===o.g);return l?`<li data-l="${esc(l.n)}"><span>${esc(l.n)}</span><b>${fmt(o.v)}</b></li>`:''}).join('')}</ul>`,ageArea(s))}`;wireTabs();
   $('back').onclick=()=>{sel=null;overview();paint();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('li[data-l]').forEach(li=>li.onclick=()=>pick(LANGS.find(l=>l.n===li.dataset.l)));
   open(true);paint()}
@@ -467,13 +484,13 @@ function addData(){
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
-const dataP=loadAll({sa2:DP+'sa2.geojson',lga:DP+'lga.geojson',ced:DP+'ced.geojson',sed:DP+'sed.geojson',gsed:DP+'g13_sed.json',ste:DP+'ste.geojson',gsa2:DP+'g13_sa2.json',glga:DP+'g13_lga.json',gced:DP+'g13_ced.json',sup:'data/supply.json'},$('load'));
+const dataP=loadAll({sa2:DP+'sa2.geojson',lga:DP+'lga.geojson',ced:DP+'ced.geojson',sed:DP+'sed.geojson',gsed:DP+'g13_sed.json',ste:DP+'ste.geojson',gsa2:DP+'g13_sa2.json',glga:DP+'g13_lga.json',gced:DP+'g13_ced.json',sup:'data/supply.json',age:'data/age/nat.json'},$('load'));
 const mapP=new Promise(res=>map.on('load',res));
 open(true);
 Promise.all([dataP,mapP]).then(([d])=>{
   // Council names before 2021 carry a type mark such as (C) or (S); the 2021 names don't, so drop it.
   if(YEAR!==2021)for(const f of d.lga.features)f.properties.n=String(f.properties.n).replace(/ \((?:C|S|A|M|T|B|R|RC|DC|AC|SC|CGC|RegC|Sh|IS)\)/g,'');
-  D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed},sup:d.sup};
+  D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed},sup:d.sup,age:YEAR===2021?d.age:null};
   restyle();addData();ready=true;
   $('load').remove();chips();
   stateTotals();setLang(L);
