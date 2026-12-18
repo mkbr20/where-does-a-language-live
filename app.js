@@ -63,6 +63,7 @@ function paint(){
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash'))map.setLayoutProperty('wash','visibility',fade?'visible':'none');
+  alabel();
   hint();
 }
 function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
@@ -234,6 +235,20 @@ function aread(){
 function afly(){if(!asel.length)return;const bs=asel.map(abox).filter(Boolean);if(!bs.length)return;const cam=map.cameraForBounds([[Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1]))],[Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]],{padding:pad(),maxZoom:12});if(cam)map.flyTo({...cam,duration:900})}
 function aclear(){asel=[];if(apop)apop.remove();aread();paint();$('panel').scrollTop=0}
 function afocus(u){if(!u)return;if(apop)apop.remove();asel=[u];aread();paint();afly()}
+// A point well inside an area's largest piece, where its name can sit.
+function lpt(c,b){const fs=[DET[lay].fc,MID[lay].fc,lay==='sa1'?FAR1.fc:(D.s[lay]||{features:[]})];let g=null;
+  for(const fc of fs){const f=fc.features.find(f=>f.properties&&f.properties.c===c);if(f&&f.geometry){g=f.geometry;break}}
+  const mid=b?[(b[0]+b[2])/2,(b[1]+b[3])/2]:null;if(!g)return mid;
+  const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];if(!polys.length)return mid;
+  const bb=r=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of r){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y}return [x0,y0,x1,y1]};
+  let ring=null,box=null,ar=-1;for(const p of polys){const k=bb(p[0]),a=(k[2]-k[0])*(k[3]-k[1]);if(a>ar){ar=a;ring=p[0];box=k}}
+  const kx=Math.cos((box[1]+box[3])/2*Math.PI/180);
+  const inside=(x,y)=>{let o=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)o=!o}return o};
+  const dist=(x,y)=>{let m=1e9;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const ax=ring[j][0]*kx,ay=ring[j][1],bx=ring[i][0]*kx,by=ring[i][1],px=x*kx,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(y-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));const ex=px-ax-t*dx,ey=y-ay-t*dy,d=ex*ex+ey*ey;if(d<m)m=d}return m};
+  let best=null,bd=-1;const N=14;for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=box[0]+(box[2]-box[0])*i/N,y=box[1]+(box[3]-box[1])*j/N;if(!inside(x,y))continue;const d=dist(x,y);if(d>bd){bd=d;best=[x,y]}}
+  return best||mid}
+function alabel(){const src=map.getSource('alabel');if(!src)return;const one=mode==='area'?(asel.length===1?asel[0]:null):sel;
+  const pt=one?lpt(one.c,abox(one)):null;src.setData({type:'FeatureCollection',features:pt?[{type:'Feature',properties:{n:one.n},geometry:{type:'Point',coordinates:pt}}]:[]})}
 function aremove(c){asel=asel.filter(u=>u.c!==c);if(apop)apop.remove();aread();paint();if(asel.length)afly()}
 function aadd(u){if(!u)return;if(apop)apop.remove();if(!asel.some(x=>x.c===u.c))asel.push(u);aread();paint();afly()}
 function apin(u,ll){if(!u)return;if(apop)apop.remove();const [n,p]=[(arow(u.c)||[])[4]||0,(arow(u.c)||[])[0]||0],inSel=asel.some(x=>x.c===u.c);
@@ -388,6 +403,9 @@ function addData(){
   map.addSource('ste',{type:'geojson',data:D.s.ste,tolerance:0.3});
   // A white wash over the base map, shown only while areas are picked, so the picked ones stand forward.
   map.addLayer({id:'wash',type:'background',layout:{visibility:'none'},paint:{'background-color':'#ffffff','background-opacity':0.5}},below);
+  map.addSource('alabel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  {let tf=below&&map.getLayoutProperty(below,'text-font');if(!Array.isArray(tf)||typeof tf[0]!=='string')tf=['Noto Sans Bold'];else tf=tf.map(f=>f.replace(/Regular|Italic/,'Bold'));
+   map.addLayer({id:'alabel',type:'symbol',source:'alabel',layout:{'text-field':['get','n'],'text-font':tf,'text-size':['interpolate',['linear'],['zoom'],6,13,12,17],'text-max-width':9,'text-allow-overlap':true,'text-ignore-placement':true,'text-letter-spacing':0.02},paint:{'text-color':'#00393a','text-halo-color':'rgba(255,255,255,0.92)','text-halo-width':2,'text-halo-blur':0.5}})}
   for(const l of LAYS){
     const fo=['interpolate',['linear'],['zoom'],8,0.82,13,0.62],ew=l==='sa2'||l==='sa1'?['interpolate',['linear'],['zoom'],10,0.6,13,1.2]:['interpolate',['linear'],['zoom'],10,1,13,1.4];
     map.addSource('d-'+l,{type:'geojson',data:DET[l].fc,tolerance:0.2});
@@ -414,7 +432,7 @@ function addData(){
   for(const l of LAYS)map.addLayer({id:'ds-'+l,type:'line',source:'d-'+l,minzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
   for(const l of GEN)map.addLayer({id:'ms-'+l,type:'line',source:'m-'+l,minzoom:MZ,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
   for(const l of GEN)map.addLayer({id:'s-'+l,type:'line',source:l,maxzoom:DZ[l],filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':2}},below);
-  for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(10,35,33,0.4)','line-width':12,'line-blur':10,'line-translate':[2,4]}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
+  for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(0,0,0,0)','line-width':0}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
