@@ -1,10 +1,16 @@
 'use strict';
 (function(){
 const $=i=>document.getElementById(i);
+// Census year: 2021 by default, earlier years from ?year=, each with its own boundaries and counts.
+const QS=new URLSearchParams(location.search),YEARS=[2021,2016],YEAR=YEARS.includes(+QS.get('year'))?+QS.get('year'):2021,DP=YEAR===2021?'data/':`data/y${YEAR}/`;
+// Languages the Census counted separately differ by year.
+if(YEAR!==2021){const gone={2016:['IAL_Guj','IAL_Nepali','Khmer','Malayalam','Portuguese']}[YEAR]||[];for(let i=LANGS.length;i--;)if(gone.includes(LANGS[i].g))LANGS.splice(i,1);
+  LANGS.push({n:'Dutch',g:'Dutch',t:null,f:'eur',b:'ne',v:'nl-NL',h:'Hallo, dit is mijn taal.',s:null},{n:'Maltese',g:'Maltese',t:null,f:'eur',b:'se',v:'mt-MT',h:null,s:null})}
 const LAYS=['sa1','sa2','lga','ced','sed'],GEN=['sa2','lga','ced','sed'];
 // From zoom DZ up, boundaries come at full detail from the ABS boundary service.
-const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:24},ABS='https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/';
-const SVC={sa1:['SA1','sa1_code_2021'],sa2:['SA2','sa2_code_2021'],lga:['LGA','lga_code_2021'],ced:['CED','ced_code_2021'],sed:['SED','sed_code_2021']};
+const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:24},ABS=`https://geo.abs.gov.au/arcgis/rest/services/ASGS${YEAR}/`;
+const FX=YEAR===2021?{sa1:'sa1_code_2021',sa2:'sa2_code_2021',lga:'lga_code_2021',ced:'ced_code_2021',sed:'sed_code_2021',par:'sa2_code_2021',st:'state_name_2021'}:{sa1:`sa1_maincode_${YEAR}`,sa2:`sa2_maincode_${YEAR}`,lga:`lga_code_${YEAR}`,ced:`ced_code_${YEAR}`,sed:`sed_code_${YEAR}`,par:`sa2_maincode_${YEAR}`,st:null};
+const SVC={sa1:['SA1',FX.sa1],sa2:['SA2',FX.sa2],lga:['LGA',FX.lga],ced:['CED',FX.ced],sed:['SED',FX.sed]};
 // Between zoom MZ and DZ, finer outlines load state by state, so borders keep their curves when zoomed out.
 const MZ=6,MID={};LAYS.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[]},st:new Set(),on:false});
 // Small areas: lighter shapes from zoom SZ, one file per region, loaded only for the regions in view.
@@ -15,20 +21,20 @@ const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},h
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
 const SELC='#00393a',OCHRE=['#f4e8c8','#ead095','#ddae60','#c98a3e','#a86327'],ASELC='#6e3f17',SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff',NONE=mix(LAND,'#3d4f4a',0.1);
-let D=null,lay='sa2',L=LANGS.find(l=>l.n==='Punjabi'),sel=null,stTot={},br=[],cols=[],ready=false,below;
+let D=null,lay='sa2',L=LANGS.find(l=>l.n===QS.get('lang'))||LANGS.find(l=>l.n==='Punjabi'),sel=null,stTot={},br=[],cols=[],ready=false,below;
 const wide=()=>innerWidth>760;
 
 const map=new maplibregl.Map({container:'map',style:STYLE,bounds:[[112.5,-44],[154,-10]],
   fitBoundsOptions:{padding:{top:30,bottom:30,left:30,right:wide()?430:30}},
   minZoom:3,maxZoom:15,dragRotate:false,pitchWithRotate:false,touchPitch:false,attributionControl:false});
 map.touchZoomRotate.disableRotation();
-map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'Boundaries and Census 2021: <a href="https://www.abs.gov.au/" target="_blank" rel="noopener">ABS</a>'}),'bottom-left');
+map.addControl(new maplibregl.AttributionControl({compact:false,customAttribution:'Boundaries and Census '+YEAR+': <a href="https://www.abs.gov.au/" target="_blank" rel="noopener">ABS</a>'}),'bottom-left');
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
 
 // Every unit of the chosen layer as {c,n,s}: small areas come from the census rows, as they have no outline file.
 function units(){if(lay!=='sa1')return D.s[lay].features.map(f=>f.properties);return Object.keys(D.g.sa1.rows).map(unit1).filter(Boolean)}
 function unit1(c){const p=NAME.sa2[c.slice(0,9)];return p?{c,n:p.n+' (small area '+c.slice(9)+')',s:p.s,b:p.b}:null}
-function idx(g){return 6+2*D.g[lay].langs.indexOf(g)}
+function idx(g){const i=D.g[lay].langs.indexOf(g);return i<0?1e6:6+2*i}
 let who='all';
 // The four English tiles. Until the four-level TableBuilder figures are in, the Census tables give only two groups, so each half's tiles light together.
 const FOUR=false;const eng={vw:1,w:1,nw:1,na:1};
@@ -71,7 +77,7 @@ function afade(){const sc=mode==='area'?asel.map(u=>u.c):[],sf=['in',['get','c']
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash')){map.setLayoutProperty('wash','visibility',fade&&t>0.01?'visible':'none');map.setPaintProperty('wash','background-opacity',+(0.5*t).toFixed(3))}}
-function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home, from the '+YEAR+' Census.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -165,12 +171,12 @@ $('all').onclick=()=>browse($('browse').hidden);
 
 // Short notes on what each kind of area is.
 const AINFO={
-  sa1:['Small areas','The smallest areas the Census reports, each home to about 400 people (the ABS calls them SA1s), on its 2021 boundaries. With counts this small, the ABS adjusts the numbers slightly to protect people\'s privacy, so a figure of 1 or 2 may not be exact.'],
-  sa2:['Suburbs','Suburbs and country towns, on the ABS\'s 2021 boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
-  lga:['Councils','The area each local council looks after, on the ABS\'s 2021 boundaries. A few councils have merged or changed their borders since.'],
-  ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the 2021 Census. Some seats have been redrawn since.'],
+  sa1:['Small areas','The smallest areas the Census reports, each home to about 400 people (the ABS calls them SA1s), on its '+YEAR+' boundaries. With counts this small, the ABS adjusts the numbers slightly to protect people\'s privacy, so a figure of 1 or 2 may not be exact.'],
+  sa2:['Suburbs','Suburbs and country towns, on the ABS\'s '+YEAR+' boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
+  lga:['Councils','The area each local council looks after, on the ABS\'s '+YEAR+' boundaries. A few councils have merged or changed their borders since.'],
+  ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the '+YEAR+' Census. Some seats have been redrawn since.'],
   eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map and untick it to take the group off. All shows everyone who speaks the language. Little English shows those who speak English not at all or not well, and Good English those who speak it well or very well. The arrow opens the four levels, to tick or untick one at a time; one always stays ticked. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. For now the Census ready-made tables count very well together with well, and not well together with not at all, so with one box of a pair ticked the map shows the figure for the whole pair. Separate counts for each of the four are on their way from the ABS. People who did not say how well they speak English are counted with very well and well.'],
-  sed:['State electorates','The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
+  sed:['State electorates',YEAR!==2021?'The seats in each state and territory parliament, as they were at the '+YEAR+' Census. Some have been redrawn since.':'The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
   const show=b=>{const [t,x]=AINFO[b.dataset.i];box.innerHTML=`<b>${esc(t)}</b>${esc(x)}`;box.hidden=false;
     const r=b.getBoundingClientRect(),w=Math.min(300,innerWidth-16);box.style.maxWidth=w+'px';
@@ -200,7 +206,7 @@ const AINFO={
   draw()})();
 document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
-    try{sa1P=sa1P||getJSON('data/g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;$('read').innerHTML='<p class="sub">The small areas could not load. Please try again.</p>';return}}
+    try{sa1P=sa1P||getJSON(DP+'g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;$('read').innerHTML='<p class="sub">The small areas could not load. Please try again.</p>';return}}
   lay=b.dataset.l;document.querySelectorAll('#layers button[data-l]').forEach(x=>{x.classList.toggle('on',x===b);x.parentNode.classList.toggle('on',x===b)});sel=null;asel=[];if(apop)apop.remove();setLang(L);detail();mid()});
 // By area: each area shaded by the share of residents who speak a language other than English at home.
 let mode='lang',ashade='all',asel=[],apop=null;
@@ -278,9 +284,12 @@ function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=docu
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
 function setMode(m){if(m===mode)return;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
   $('panel').classList.toggle('areamode',m==='area');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  if(m==='area'){$('title').textContent='Where do people speak another language?';$('lede').textContent='Each area darkens with the share of its residents who speak a language other than English at home, from the 2021 Census.';astats();key();aread();paint()}
+  if(m==='area'){$('title').textContent='Where do people speak another language?';$('lede').textContent='Each area darkens with the share of its residents who speak a language other than English at home, from the '+YEAR+' Census.';astats();key();aread();paint()}
   else setLang(L)}
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+// Census year switch: reloads the map with that year's areas and counts, keeping the view, the language and the kind of area.
+document.querySelectorAll('#year button[data-y]').forEach(b=>{const on=+b.dataset.y===YEAR;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+  b.onclick=()=>{if(on)return;const q=new URLSearchParams();if(+b.dataset.y!==2021)q.set('year',b.dataset.y);if(mode==='area')q.set('mode','area');if(L)q.set('lang',L.n);if(lay!=='sa2')q.set('lay',lay);const c=map.getCenter();q.set('at',[c.lng.toFixed(3),c.lat.toFixed(3),map.getZoom().toFixed(2)].join(','));location.search=q.toString()}});
 document.querySelectorAll('#ashade button').forEach(b=>b.onclick=()=>{ashade=b.dataset.s;document.querySelectorAll('#ashade button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.parentNode.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});astats();key();if(!asel.length)aread();paint()});
 (()=>{const q=$('aq'),ul=$('asug');let list=[],ix=-1;
   const find=s=>{s=fold(s).trim();if(!s)return[];const us=units(),out=[];for(const u of us){const n=fold(u.n),i=n.indexOf(s);if(i<0)continue;out.push([i===0?0:n[i-1]===' '?1:2,u]);}
@@ -305,7 +314,7 @@ const STO=['New South Wales','Victoria','Queensland','South Australia','Western 
 const AJUNK=/Migratory|No usual address|Outside Australia/;
 async function abrowse(o){const b=$('browse'),btn=$('afind');
   if(!o){browse(false);btn.setAttribute('aria-expanded','false');return}
-  if(!A2L){try{A2L=await getJSON('data/sa2_lga.json')}catch(e){A2L={}}}
+  if(!A2L){try{A2L=await getJSON(DP+'sa2_lga.json')}catch(e){A2L={}}}
   b.hidden=false;$('panel').classList.add('browsing');btn.setAttribute('aria-expanded','true');adraw();$('panel').scrollTop=0;$('bclose').focus()}
 function aitems(l,fs){return fs.filter(p=>!AJUNK.test(p.n)).sort((a,c)=>a.n.localeCompare(c.n)).map(p=>{const on=lay===l&&asel.some(u=>u.c===p.c);return `<li><button type="button" class="ao" data-l="${l}" data-c="${esc(p.c)}">${esc(p.n)}</button><button type="button" class="aa" data-l="${l}" data-c="${esc(p.c)}" aria-label="${on?'Remove':'Add'} ${esc(p.n)}" aria-pressed="${on}"${on?' data-on="1"':''}>${on?'Remove':'+ Add'}</button></li>`}).join('')}
 function adraw(){const b=$('browse'),of=l=>D.s[l].features.map(f=>f.properties).filter(p=>p.s===aSt);
@@ -343,7 +352,7 @@ async function detail(){
   if(!ready)return;const l=lay,z=DZ[l];if(map.getZoom()<z)return;
   const todo=tileKeys(z).filter(t=>!DET[l].tiles.has(t.join('/'))).slice(0,16);if(!todo.length)return;
   todo.forEach(t=>DET[l].tiles.add(t.join('/')));busy++;
-  const [svc,cf]=SVC[l],fields=[cf,'state_name_2021',l==='sa1'?'sa2_code_2021':l+'_name_2021'].join(',');
+  const [svc,cf]=SVC[l],fields=[cf,FX.st,l==='sa1'?FX.par:l+'_name_'+YEAR].filter(Boolean).join(',');
   await Promise.all(todo.map(async t=>{
     const bb=tileBox(t).map(v=>v.toFixed(6)).join(',');
     const u=`${ABS}${svc}/MapServer/0/query?geometry=${bb}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${fields}&returnGeometry=true&outSR=4326&geometryPrecision=5&f=geojson`;
@@ -351,9 +360,9 @@ async function detail(){
       for(const f of (j.features||[])){const p=f.properties||{},raw=String(p[cf]||'');if(!/^\d{1,11}$/.test(raw))continue;
         const c=l==='lga'||l==='ced'||l==='sed'?l.toUpperCase()+raw:raw;if(DET[l].have.has(c))continue;
         if(!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
-        const g=l==='sa1'?NAME.sa2[String(p.sa2_code_2021)]:NAME[l][c];
-        const n=l==='sa1'?(g?g.n:'Area')+' (small area '+raw.slice(9)+')':(g?g.n:String(p[l+'_name_2021']||''));
-        DET[l].have.add(c);DET[l].fc.features.push({type:'Feature',geometry:f.geometry,properties:{c,n,s:g?g.s:String(p.state_name_2021||'')}})}
+        const g=l==='sa1'?NAME.sa2[String(p[FX.par])]:NAME[l][c];
+        const n=l==='sa1'?(g?g.n:'Area')+' (small area '+raw.slice(9)+')':(g?g.n:String(p[l+'_name_'+YEAR]||''));
+        DET[l].have.add(c);DET[l].fc.features.push({type:'Feature',geometry:f.geometry,properties:{c,n,s:g?g.s:String(FX.st&&p[FX.st]||'')}})}
     }catch(e){DET[l].tiles.delete(t.join('/'))}
   }));
   busy--;map.getSource('d-'+l).setData(DET[l].fc);if(l===lay)paint();
@@ -367,7 +376,7 @@ async function farSa1(){
   if(z<6.5)want=want.filter(f=>{const q=bb(f);return ctr.lng>=q[0]&&ctr.lng<=q[2]&&ctr.lat>=q[1]&&ctr.lat<=q[3]});
   want=want.map(f=>String(f.properties.c)).filter(s=>!F.st.has(s));
   if(!want.length)return;want.forEach(s=>F.st.add(s));
-  await Promise.all(want.map(async s=>{try{const j=await getJSON(`data/far/sa1/${s}.json`);
+  await Promise.all(want.map(async s=>{try{const j=await getJSON(`${DP}far/sa1/${s}.json`);
     for(const f of (j.features||[])){const c=f.properties&&f.properties.c;if(!c||F.have.has(c)||!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
       const p=unit1(c)||{c,n:'Small area '+c,s:''};F.have.add(c);F.fc.features.push({type:'Feature',geometry:f.geometry,properties:p})}
     map.getSource('f1-sa1').setData(F.fc);if(lay==='sa1')paint();
@@ -375,11 +384,11 @@ async function farSa1(){
 }
 async function midSa1(){
   farSa1();const M=MID.sa1;if(map.getZoom()<SZ-0.5)return;
-  if(!M.idx){try{M.idx=await getJSON('data/mid/sa1/index.json')}catch(e){return}}
+  if(!M.idx){try{M.idx=await getJSON(DP+'mid/sa1/index.json')}catch(e){return}}
   const b=map.getBounds();
   const want=M.idx.filter(i=>!M.st.has(i.k)&&i.b[0]<=b.getEast()&&i.b[2]>=b.getWest()&&i.b[1]<=b.getNorth()&&i.b[3]>=b.getSouth());
   if(!want.length||want.length>30)return;want.forEach(i=>M.st.add(i.k));
-  await Promise.all(want.map(async i=>{try{const j=await getJSON(`data/mid/sa1/${i.k}.json`);
+  await Promise.all(want.map(async i=>{try{const j=await getJSON(`${DP}mid/sa1/${i.k}.json`);
     for(const f of (j.features||[])){const c=f.properties&&f.properties.c;if(!c||M.have.has(c)||!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
       const p=unit1(c)||{c,n:'Small area '+c,s:''};M.have.add(c);M.fc.features.push({type:'Feature',geometry:f.geometry,properties:p})}
   }catch(e){M.st.delete(i.k)}}));
@@ -391,7 +400,7 @@ async function mid(){
   const b=map.getBounds(),M=MID[l];
   const want=D.s.ste.features.filter(f=>{let q=f.properties.b;if(typeof q==='string')q=JSON.parse(q);return q&&q[0]<=b.getEast()&&q[2]>=b.getWest()&&q[1]<=b.getNorth()&&q[3]>=b.getSouth()}).map(f=>String(f.properties.c)).filter(s=>/^\d$/.test(s)&&!M.st.has(s));
   if(!want.length)return;want.forEach(s=>M.st.add(s));
-  await Promise.all(want.map(async s=>{try{const j=await getJSON(`data/mid/${l}/${s}.json`);
+  await Promise.all(want.map(async s=>{try{const j=await getJSON(`${DP}mid/${l}/${s}.json`);
     for(const f of (j.features||[])){const p=NAME[l][f.properties&&f.properties.c];if(p&&f.geometry&&/Polygon$/.test(f.geometry.type))M.fc.features.push({type:'Feature',geometry:f.geometry,properties:p})}
   }catch(e){M.st.delete(s)}}));
   map.getSource('m-'+l).setData(M.fc);
@@ -458,14 +467,19 @@ function addData(){
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
-const dataP=loadAll({sa2:'data/sa2.geojson',lga:'data/lga.geojson',ced:'data/ced.geojson',sed:'data/sed.geojson',gsed:'data/g13_sed.json',ste:'data/ste.geojson',gsa2:'data/g13_sa2.json',glga:'data/g13_lga.json',gced:'data/g13_ced.json',sup:'data/supply.json'},$('load'));
+const dataP=loadAll({sa2:DP+'sa2.geojson',lga:DP+'lga.geojson',ced:DP+'ced.geojson',sed:DP+'sed.geojson',gsed:DP+'g13_sed.json',ste:DP+'ste.geojson',gsa2:DP+'g13_sa2.json',glga:DP+'g13_lga.json',gced:DP+'g13_ced.json',sup:'data/supply.json'},$('load'));
 const mapP=new Promise(res=>map.on('load',res));
 open(true);
 Promise.all([dataP,mapP]).then(([d])=>{
+  // Council names before 2021 carry a type mark such as (C) or (S); the 2021 names don't, so drop it.
+  if(YEAR!==2021)for(const f of d.lga.features)f.properties.n=String(f.properties.n).replace(/ \((?:C|S|A|M|T|B|R|RC|DC|AC|SC|CGC|RegC|Sh|IS)\)/g,'');
   D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed},sup:d.sup};
   restyle();addData();ready=true;
   $('load').remove();chips();
   stateTotals();setLang(L);
+  {const w=QS.get('lay');if(w&&w!=='sa2'&&LAYS.includes(w)){const b=document.querySelector(`#layers button[data-l="${w}"]`);if(b)b.click()}}
+  if(QS.get('mode')==='area')setMode('area');
+  {const a=(QS.get('at')||'').split(',').map(Number);if(a.length===3&&a.every(Number.isFinite)&&Math.abs(a[0])<=180&&Math.abs(a[1])<=90)map.jumpTo({center:[a[0],a[1]],zoom:Math.min(15,Math.max(3,a[2]))})}
   map.on('moveend',()=>{detail();mid()});map.on('zoom',hint);detail();mid();
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
 })();
