@@ -1,0 +1,141 @@
+name: Build the 2016 Census map
+on:
+  push:
+    paths: ['.github/workflows/build-2016.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download the ABS 2016 boundaries and Census DataPacks
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64)"
+          A="https://www.abs.gov.au/AUSSTATS/subscriber.nsf/log?openagent"
+          mkdir -p /tmp/b /tmp/dp
+          get(){ curl -fsSL --retry 3 -A "$UA" "$2" -o "/tmp/b/$1.zip"; unzip -o -q "/tmp/b/$1.zip" -d "/tmp/b/$1"; ls /tmp/b/$1; }
+          get sa1 "$A&1270055001_sa1_2016_aust_shape.zip&1270.0.55.001&Data%20Cubes&6F308688D810CEF3CA257FED0013C62D&0&July%202016&12.07.2016&Latest"
+          get sa2 "$A&1270055001_sa2_2016_aust_shape.zip&1270.0.55.001&Data%20Cubes&A09309ACB3FA50B8CA257FED0013D420&0&July%202016&12.07.2016&Latest"
+          get ste "$A&1270055001_ste_2016_aust_shape.zip&1270.0.55.001&Data%20Cubes&65819049BE2EB089CA257FED0013E865&0&July%202016&12.07.2016&Latest"
+          get lga "$A&1270055003_lga_2016_aust_shape.zip&1270.0.55.003&Data%20Cubes&7951843398FB3F4ECA25833D000EAE34&0&July%202016&07.11.2018&Previous"
+          get ced "$A&1270055003_ced_2016_aust_shape.zip&1270.0.55.003&Data%20Cubes&447BE1AE2E3E7A3ACA25802C00144C3C&0&July%202016&13.09.2016&Previous"
+          get sed "$A&1270055003_sed_2016_aust_shp.zip&1270.0.55.003&Data%20Cubes&0158A8AE4969AC0BCA25828300129E54&0&July%202016&07.05.2018&Previous"
+          D="https://www.abs.gov.au/census/find-census-data/datapacks/download"
+          for g in SA1 SA2 LGA CED SED; do
+            curl -fsSL --retry 3 -A "$UA" "$D/2016_GCP_${g}_for_AUS_short-header.zip" -o /tmp/dp/$g.zip
+            unzip -o -q /tmp/dp/$g.zip '*_G01_*' '*_G02_*' '*_G13*' -d /tmp/dp/$g
+            rm /tmp/dp/$g.zip
+          done
+          find /tmp/dp -name '*.csv' | sort
+      - name: Census language counts
+        run: |
+          set -euo pipefail
+          mkdir -p data/y2016
+          python3 - <<'PY'
+          import csv, glob, json, re
+          REN={'CL_Cantones':'CL_Canton','IAL_Sinhalese':'IAL_Sinhal','Japanese':'Japan','Macedonian':'Macedon','SAL_Filipino':'SAL_Filipin','SAL_Indonesian':'SAL_Indon'}
+          for g in ['SA1','SA2','LGA','CED','SED']:
+            files=sorted(f for f in glob.glob(f'/tmp/dp/{g}/**/*.csv',recursive=True) if re.search(r'_(G01|G02|G13[A-Z]?)_AUS',f))
+            heads={}
+            data={}
+            for f in files:
+              with open(f,newline='',encoding='utf-8-sig') as h:
+                r=csv.reader(h); head=[x.strip() for x in next(r)]
+                for row in r:
+                  if not row: continue
+                  d=data.setdefault(row[0].strip(),{})
+                  for k,v in zip(head[1:],row[1:]): d[k]=v
+                for k in head[1:]: heads[k]=1
+            src=[k[4:-4] for k in heads if re.fullmatch(r'POL_.+_Tot',k) and not k.endswith('SOLSE_Tot') and not re.fullmatch(r'POL_(CL|IAL|SAL)?_?Tot_Tot',k)]
+            src=[s for s in src if s!='Tot' and not s.endswith('_Tot')]
+            langs=[REN.get(s,s) for s in src]
+            want=['Tot_P_P','Indigenous_P_Tot_P','Median_age_persons','PSEO_Tot','P_Tot_SOLSE_Tot','P_Tot_SOLSE_NWorNAA']
+            miss=[w for w in want if w not in heads]
+            assert not miss, (g,miss)
+            def num(x):
+              try: return float(x) if '.' in x else int(x)
+              except (ValueError,TypeError): return 0
+            rows={}
+            for code,d in data.items():
+              v=[num(d.get(w)) for w in want]
+              for s in src: v+= [num(d.get(f'POL_{s}_Tot')), num(d.get(f'POL_{s}_SOLSE_NWorNAA'))]
+              if v[0]<=0: continue
+              c=code
+              if g=='LGA' and not c.startswith('LGA'): c='LGA'+c
+              if g=='CED' and not c.startswith('CED'): c='CED'+c
+              if g=='SED' and not c.startswith('SED'): c='SED'+c
+              while len(v)>6 and v[-1]==0: v.pop()
+              rows[c]=v
+            print(g,'langs',len(langs),langs,'rows',len(rows),'people',sum(v[0] for v in rows.values()),'example',next(iter(rows.items())))
+            json.dump({'year':2016,'cols':['pop','indig','medage','engonly','lote','lote_notwell'],'langs':langs,'rows':rows},open(f'data/y2016/g13_{g.lower()}.json','w'),separators=(',',':'))
+          PY
+          ls -l data/y2016
+      - name: Boundaries, keeping shared borders
+        run: |
+          set -euo pipefail
+          npm install -g mapshaper@0.6
+          shp(){ ls /tmp/b/$1/*.shp | head -1; }
+          for l in sa2 lga ced sed ste; do
+            mapshaper -i "$(shp $l)" -filter '!this.isNull' -simplify interval=$( case $l in sa2) echo 400;; lga) echo 250;; ced|sed) echo 150;; ste) echo 300;; esac ) keep-shapes -o /tmp/far_$l.json format=geojson precision=0.0001
+            if [ $l != ste ]; then
+              mapshaper -i "$(shp $l)" -filter '!this.isNull' -simplify interval=$( case $l in sa2) echo 90;; lga) echo 70;; *) echo 50;; esac ) keep-shapes -o /tmp/mid_$l.json format=geojson precision=0.0001
+            fi
+          done
+          mapshaper -i "$(shp sa2)" -filter '!this.isNull' -points inner -join "$(shp lga)" -o /tmp/sa2_lga.json format=json
+          NODE_OPTIONS=--max-old-space-size=6000 mapshaper -i "$(shp sa1)" -filter '!this.isNull' -simplify interval=30 keep-shapes -o /tmp/mid_sa1.json format=geojson precision=0.0001
+          NODE_OPTIONS=--max-old-space-size=6000 mapshaper -i "$(shp sa1)" -filter '!this.isNull' -simplify interval=400 keep-shapes -o /tmp/far_sa1.json format=geojson precision=0.001
+          ls -l /tmp/*.json
+      - name: Write the map files
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=6000 - <<'JS'
+          const fs=require('fs'),O='data/y2016';
+          const pick=(p,re)=>{for(const k of Object.keys(p))if(re.test(k))return p[k];return undefined};
+          const code={sa2:p=>String(pick(p,/^SA2_MAIN/i)),lga:p=>'LGA'+pick(p,/^LGA_CODE/i),ced:p=>'CED'+pick(p,/^CED_CODE/i),sed:p=>'SED'+pick(p,/^SED_CODE/i),ste:p=>String(pick(p,/^STE_CODE/i)),sa1:p=>String(pick(p,/^SA1_MAIN/i))};
+          const name={sa2:/^SA2_NAME/i,lga:/^LGA_NAME/i,ced:/^CED_NAME/i,sed:/^SED_NAME/i,ste:/^STE_NAME/i};
+          const bbox=g=>{let b=[180,90,-180,-90];const walk=a=>{if(typeof a[0]==='number'){if(a[0]<b[0])b[0]=a[0];if(a[1]<b[1])b[1]=a[1];if(a[0]>b[2])b[2]=a[0];if(a[1]>b[3])b[3]=a[1]}else a.forEach(walk)};walk(g.coordinates);return b.map(v=>+v.toFixed(3))};
+          const G={};for(const l of ['sa1','sa2','lga','ced','sed'])G[l]=JSON.parse(fs.readFileSync(`${O}/g13_${l}.json`,'utf8')).rows;
+          for(const l of ['sa2','lga','ced','sed','ste']){
+            const far=JSON.parse(fs.readFileSync(`/tmp/far_${l}.json`,'utf8'));const seen=new Set(),feats=[];
+            for(const f of far.features){if(!f.geometry)continue;const p=f.properties,c=code[l](p);if(seen.has(c))continue;if(l!=='ste'&&!G[l][c])continue;seen.add(c);
+              feats.push({type:'Feature',properties:{c,n:String(pick(p,name[l])||''),s:String(pick(p,/^STE_NAME/i)||''),b:bbox(f.geometry)},geometry:f.geometry})}
+            fs.writeFileSync(`${O}/${l}.geojson`,JSON.stringify({type:'FeatureCollection',features:feats}));
+            console.log(l,'far',feats.length,'of',far.features.length,'with data',l==='ste'?'-':Object.keys(G[l]).length,fs.statSync(`${O}/${l}.geojson`).size);
+            if(l==='ste')continue;
+            const mid=JSON.parse(fs.readFileSync(`/tmp/mid_${l}.json`,'utf8')),by={};
+            for(const f of mid.features){if(!f.geometry)continue;const p=f.properties,c=code[l](p);if(!G[l][c])continue;const st=String(pick(p,/^STE_CODE/i));(by[st]||(by[st]=[])).push({type:'Feature',properties:{c},geometry:f.geometry})}
+            fs.mkdirSync(`${O}/mid/${l}`,{recursive:true});
+            for(const s in by){const p=`${O}/mid/${l}/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:by[s]}));console.log(' ',p,by[s].length,fs.statSync(p).size)}
+          }
+          // Suburb to council, by the point inside each suburb
+          const j=JSON.parse(fs.readFileSync('/tmp/sa2_lga.json','utf8')),m={};
+          for(const r of j){const s=String(pick(r,/^SA2_MAIN/i)),lc=pick(r,/^LGA_CODE/i);if(G.sa2[s]&&lc!=null&&G.lga['LGA'+lc])m[s]='LGA'+lc}
+          fs.writeFileSync(`${O}/sa2_lga.json`,JSON.stringify(m));console.log('sa2_lga',Object.keys(m).length);
+          // Small areas: the DataPack keys them by the 7-digit code, the map by the 11-digit one
+          const mid=JSON.parse(fs.readFileSync('/tmp/mid_sa1.json','utf8'));const s7={},byk={};
+          for(const f of mid.features){const p=f.properties,c=code.sa1(p),d7=String(pick(p,/^SA1_7DIG/i));s7[d7]=c;if(!f.geometry)continue;(byk[String(pick(p,/^SA4_CODE/i))]||(byk[String(pick(p,/^SA4_CODE/i))]=[])).push({type:'Feature',properties:{c},geometry:f.geometry})}
+          const g1=JSON.parse(fs.readFileSync(`${O}/g13_sa1.json`,'utf8')),rows={};let miss=0;
+          for(const k in g1.rows){const c=/^\d{11}$/.test(k)?k:s7[k];if(c)rows[c]=g1.rows[k];else miss++}
+          g1.rows=rows;fs.writeFileSync(`${O}/g13_sa1.json`,JSON.stringify(g1));console.log('sa1 rows',Object.keys(rows).length,'unmatched',miss);
+          const idx=[];fs.rmSync(`${O}/mid/sa1`,{recursive:true,force:true});fs.mkdirSync(`${O}/mid/sa1`,{recursive:true});
+          for(const k of Object.keys(byk).sort()){const fsx=byk[k].filter(f=>rows[f.properties.c]);if(!fsx.length)continue;fs.writeFileSync(`${O}/mid/sa1/${k}.json`,JSON.stringify({type:'FeatureCollection',features:fsx}));
+            let b=[180,90,-180,-90];for(const f of fsx){const q=bbox(f.geometry);b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[2]),Math.max(b[3],q[3])]}idx.push({k,b,n:fsx.length})}
+          fs.writeFileSync(`${O}/mid/sa1/index.json`,JSON.stringify(idx));console.log('sa1 mid regions',idx.length);
+          const far=JSON.parse(fs.readFileSync('/tmp/far_sa1.json','utf8')),bys={};
+          for(const f of far.features){if(!f.geometry)continue;const p=f.properties,c=code.sa1(p);if(!rows[c])continue;const st=String(pick(p,/^STE_CODE/i));(bys[st]||(bys[st]=[])).push({type:'Feature',properties:{c},geometry:f.geometry})}
+          fs.rmSync(`${O}/far/sa1`,{recursive:true,force:true});fs.mkdirSync(`${O}/far/sa1`,{recursive:true});
+          for(const s of Object.keys(bys).sort()){const p=`${O}/far/sa1/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:bys[s]}));console.log('far sa1',s,bys[s].length,fs.statSync(p).size)}
+          JS
+          du -sh data/y2016
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/y2016
+          git commit -m "2016 Census map data and boundaries" || echo "nothing new"
+          git pull --rebase
+          git push
