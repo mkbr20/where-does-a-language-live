@@ -116,3 +116,11 @@ a{color:var(--hd)}
 #who .hb{min-height:40px;font:600 14px "Open Sans",sans-serif;color:var(--ink);padding:0 10px;border-radius:20px}
 #who .hb.on{color:var(--teal)}
 #wmore{width:40px;height:40px;border-radius:20px}
+#who{display:grid;grid-template-columns:auto minmax(0,1fr) 40px;column-gap:3px;row-gap:3px;align-items:center}
+#who .half{display:contents}
+#who .half[data-half="lo"] .hb{grid-area:1/1}
+#who .half[data-half="hi"] .hb{grid-area:1/2}
+#who #wmore{grid-area:1/3;margin:0}
+#who.open .half[data-half="lo"] .row{grid-area:2/1;margin:0}
+#who.open .half[data-half="hi"] .row{grid-area:2/2/3/4;margin:0}
+#who label{padding:0 7px}
