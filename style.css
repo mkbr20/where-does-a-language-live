@@ -314,3 +314,5 @@ a.sbs:hover{outline:2px solid var(--teal)}
 /* Hear it is set aside for now; remove this line to bring it back. */
 #hear{display:none!important}
 #pick{flex-wrap:nowrap}#q{min-width:0}
+
+.hdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#1f5fa8;border:2px solid #fff;box-shadow:0 0 0 1px #c9d2d0;vertical-align:-1px;margin:0 2px 0 4px}
