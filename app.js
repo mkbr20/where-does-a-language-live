@@ -57,7 +57,7 @@ function paint(){
   for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,['==',['get','c'],sel?sel.c:'']);
   hint();
 }
-function setLang(l){L=l;stats();$('title').textContent=who==='nw'?(L.n==='First Nations languages'?'Where do First Nations language speakers with little English live?':'Where do '+L.n+' speakers with little English live?'):(L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?');$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;stats();$('lede').textContent=who==='nw'?'Pick a language. Each area darkens with the share of its residents who speak it at home and speak English not well or not at all, from the 2021 Census.':'Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=who==='nw'?(L.n==='First Nations languages'?'Where do First Nations language speakers with little English live?':'Where do '+L.n+' speakers with little English live?'):(L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?');$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.textContent===L.n));
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -250,7 +250,7 @@ function addData(){
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
-    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents. '+(n?fmt(nw)+' of them speak English not well or not at all, and '+fmt(Math.max(0,n-nw))+' well, very well or not stated.':'')});
+    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+(s.e?' (estimate)':'')+': '+(who==='nw'?fmt(nw)+' speak '+L.n+' and speak English not well or not at all, '+pct(nw,p)+' of residents. '+(n?'Another '+fmt(Math.max(0,n-nw))+' speak '+L.n+' and English well, very well or not stated.':''):fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents. '+(n?fmt(nw)+' of them speak English not well or not at all, and '+fmt(Math.max(0,n-nw))+' well, very well or not stated.':''))});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
