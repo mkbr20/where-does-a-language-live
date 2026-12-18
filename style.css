@@ -104,3 +104,15 @@ a{color:var(--hd)}
 #browse li button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;min-height:0;padding:4px 0;font-size:14px;font-weight:400;color:var(--ink)}
 #browse li button:hover{color:var(--teal);text-decoration:underline}
 #browse li button.on{color:var(--teal);font-weight:700}
+
+#who{align-items:flex-start}
+#who .row{display:none}
+#who.open .row{display:flex;margin-top:3px}
+#who .hb{min-height:32px;font-size:13px}
+#wmore{flex:0 0 auto;align-self:flex-start;min-height:0;width:32px;height:32px;padding:0;margin-left:3px;border-radius:16px;background:transparent;color:var(--teal);display:flex;align-items:center;justify-content:center}
+#wmore:hover{background:#dfe9e6}
+#wmore svg{transition:transform .15s}
+#who.open #wmore svg{transform:rotate(180deg)}
+#who .hb{min-height:40px;font:600 14px "Open Sans",sans-serif;color:var(--ink);padding:0 10px;border-radius:20px}
+#who .hb.on{color:var(--teal)}
+#wmore{width:40px;height:40px;border-radius:20px}

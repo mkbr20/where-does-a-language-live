@@ -4,7 +4,7 @@
 <meta name="description" content="A map of Australia where you pick a language and every small area, suburb, council or federal or state electorate fills with colour by the share of its residents who speak it at home, from the 2021 Census.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@500;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=49">
 </head><body>
 <div id="map" role="region" aria-label="Map of Australia with each area shaded by the share of residents who speak the chosen language at home"></div>
 <div id="load">Loading the map</div>
@@ -16,7 +16,7 @@
   <div id="chips" aria-label="Your recent languages"></div>
   <div id="browse" hidden></div>
   <div class="lbl lblai">Speakers, by how well they speak English<button class="ai" data-i="eng" type="button" aria-label="About the English boxes" aria-expanded="false" aria-controls="ainfo">i</button></div>
-  <div id="who" role="group" aria-label="Speakers, by how well they speak English"><div class="half" data-half="lo"><button type="button" class="hb on" data-h="lo" aria-pressed="true">Little English</button><div class="row"><label><input type="checkbox" data-e="na" checked><span>Not at all</span></label><label><input type="checkbox" data-e="nw" checked><span>Not well</span></label></div></div><div class="half" data-half="hi"><button type="button" class="hb on" data-h="hi" aria-pressed="true">Good English</button><div class="row"><label><input type="checkbox" data-e="w" checked><span>Well</span></label><label><input type="checkbox" data-e="vw" checked><span>Very well</span></label></div></div></div>
+  <div id="who" role="group" aria-label="Speakers, by how well they speak English"><div class="half" data-half="lo"><button type="button" class="hb on" data-h="lo" aria-pressed="true">Little English</button><div class="row"><label><input type="checkbox" data-e="na" checked><span>Not at all</span></label><label><input type="checkbox" data-e="nw" checked><span>Not well</span></label></div></div><div class="half" data-half="hi"><button type="button" class="hb on" data-h="hi" aria-pressed="true">Good English</button><div class="row"><label><input type="checkbox" data-e="w" checked><span>Well</span></label><label><input type="checkbox" data-e="vw" checked><span>Very well</span></label></div></div><button type="button" id="wmore" aria-expanded="false" aria-controls="who" aria-label="Show the four levels of English"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div class="lbl">Areas</div>
   <nav id="layers" aria-label="Areas"><span class="lay"><button data-l="sa1" type="button">Small areas</button><button class="ai" data-i="sa1" type="button" aria-label="About small areas" aria-expanded="false" aria-controls="ainfo">i</button></span><span class="lay on"><button data-l="sa2" class="on" type="button">Suburbs</button><button class="ai" data-i="sa2" type="button" aria-label="About suburbs" aria-expanded="false" aria-controls="ainfo">i</button></span><span class="lay"><button data-l="lga" type="button">Councils</button><button class="ai" data-i="lga" type="button" aria-label="About councils" aria-expanded="false" aria-controls="ainfo">i</button></span><span class="lay"><button data-l="ced" type="button">Federal electorates</button><button class="ai" data-i="ced" type="button" aria-label="About federal electorates" aria-expanded="false" aria-controls="ainfo">i</button></span><span class="lay"><button data-l="sed" type="button">State electorates</button><button class="ai" data-i="sed" type="button" aria-label="About state electorates" aria-expanded="false" aria-controls="ainfo">i</button></span></nav><div id="ainfo" role="note" hidden></div>
   <div class="lbl" id="klbl">Share of residents</div>
@@ -28,7 +28,7 @@
 <div id="tip"></div>
 <button id="zin" type="button" hidden>Zoom in to see small areas</button>
 <script src="lib/maplibre-gl.js"></script>
-<script src="common/langs.js?v=47"></script>
-<script src="common/map.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="common/langs.js?v=49"></script>
+<script src="common/map.js?v=49"></script>
+<script src="app.js?v=49"></script>
 </body></html>

@@ -177,6 +177,7 @@ const AINFO={
   const draw=()=>{document.querySelectorAll('#who input[data-e]').forEach(c=>c.checked=!!eng[c.dataset.e]);document.querySelectorAll('#who .hb').forEach(b=>{const on=HALF[b.dataset.h].every(k=>eng[k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});setWho();if(ready)setLang(L)};
   document.querySelectorAll('#who .hb').forEach(b=>b.onclick=()=>{const ks=HALF[b.dataset.h],on=!ks.every(k=>eng[k]);ks.forEach(k=>eng[k]=on?1:0);draw()});
   document.querySelectorAll('#who input[data-e]').forEach(c=>c.onchange=()=>{const k=c.dataset.e;eng[k]=c.checked?1:0;draw()});
+  $('wmore').onclick=()=>{const w=$('who'),o=!w.classList.contains('open');w.classList.toggle('open',o);$('wmore').setAttribute('aria-expanded',o);$('wmore').setAttribute('aria-label',o?'Hide the four levels of English':'Show the four levels of English')};
   draw()})();
 document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
