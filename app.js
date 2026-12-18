@@ -153,7 +153,7 @@ const AINFO={
   sa2:['Suburbs','Suburbs and country towns, on the ABS\'s 2021 boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
   lga:['Councils','The area each local council looks after, on the ABS\'s 2021 boundaries. A few councils have merged or changed their borders since.'],
   ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the 2021 Census. Some seats have been redrawn since.'],
-  eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map and untick it to take the group off. Little English ticks or unticks Not at all and Not well together, and Good English does the same for Well and Very well. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. For now the Census ready-made tables count very well together with well, and not well together with not at all, so with one box of a pair ticked the map shows the figure for the whole pair. Separate counts for each of the four are on their way from the ABS. People who did not say how well they speak English are counted with very well and well.'],
+  eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map and untick it to take the group off. All shows everyone who speaks the language. Little English shows those who speak English not at all or not well, and Good English those who speak it well or very well. The arrow opens the four levels, to tick or untick one at a time; one always stays ticked. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. For now the Census ready-made tables count very well together with well, and not well together with not at all, so with one box of a pair ticked the map shows the figure for the whole pair. Separate counts for each of the four are on their way from the ABS. People who did not say how well they speak English are counted with very well and well.'],
   sed:['State electorates','The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
   const show=b=>{const [t,x]=AINFO[b.dataset.i];box.innerHTML=`<b>${esc(t)}</b>${esc(x)}`;box.hidden=false;
@@ -173,10 +173,13 @@ const AINFO={
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){const b=open;hide();b.focus()}});
   $('panel').addEventListener('scroll',()=>{if(open)hide()},{passive:true});
 })();
-(()=>{const HALF={hi:['vw','w'],lo:['nw','na']},halfOf=k=>HALF.hi.includes(k)?'hi':'lo';
-  const draw=()=>{document.querySelectorAll('#who input[data-e]').forEach(c=>c.checked=!!eng[c.dataset.e]);document.querySelectorAll('#who .hb').forEach(b=>{const on=HALF[b.dataset.h].every(k=>eng[k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});setWho();if(ready)setLang(L)};
-  document.querySelectorAll('#who .hb').forEach(b=>b.onclick=()=>{const ks=HALF[b.dataset.h],on=!ks.every(k=>eng[k]);ks.forEach(k=>eng[k]=on?1:0);draw()});
-  document.querySelectorAll('#who input[data-e]').forEach(c=>c.onchange=()=>{const k=c.dataset.e;eng[k]=c.checked?1:0;draw()});
+(()=>{const SET={all:['na','nw','w','vw'],lo:['na','nw'],hi:['w','vw']};
+  // One segment is always lit: the smallest group that holds every ticked level.
+  const seg=()=>{const on=SET.all.filter(k=>eng[k]);return on.every(k=>SET.lo.includes(k))?'lo':on.every(k=>SET.hi.includes(k))?'hi':'all'};
+  const draw=()=>{document.querySelectorAll('#who input[data-e]').forEach(c=>c.checked=!!eng[c.dataset.e]);const g=seg();document.querySelectorAll('#wseg button').forEach(b=>{const on=b.dataset.h===g;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});setWho();if(ready)setLang(L)};
+  document.querySelectorAll('#wseg button').forEach(b=>b.onclick=()=>{SET.all.forEach(k=>eng[k]=SET[b.dataset.h].includes(k)?1:0);draw()});
+  // The last ticked level can't be unticked, so the map never goes blank.
+  document.querySelectorAll('#who input[data-e]').forEach(c=>c.onchange=()=>{const k=c.dataset.e;if(!c.checked&&SET.all.filter(x=>eng[x]).length===1){c.checked=true;return}eng[k]=c.checked?1:0;draw()});
   $('wmore').onclick=()=>{const w=$('who'),o=!w.classList.contains('open');w.classList.toggle('open',o);$('wmore').setAttribute('aria-expanded',o);$('wmore').setAttribute('aria-label',o?'Hide the four levels of English':'Show the four levels of English')};
   draw()})();
 document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()=>{
