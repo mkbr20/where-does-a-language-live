@@ -80,7 +80,7 @@ function afade(){const sc=mode==='area'?asel.map(u=>u.c):[],sf=['in',['get','c']
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash')){map.setLayoutProperty('wash','visibility',fade&&t>0.01?'visible':'none');map.setPaintProperty('wash','background-opacity',+(0.5*t).toFixed(3))}}
-function setLang(l){L=l;pupd();if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;pupd();if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'First Nations language speakers':L.n+' speakers';$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -625,7 +625,7 @@ Promise.all([dataP,mapP]).then(([d])=>{
 })();
 
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
-function placePl(){const b=$('plbox');if(!b)return;const slot=$('plslot'),home=$('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
-new MutationObserver(placePl).observe($('read'),{childList:true,subtree:true});placePl();
+function placePl(){const g=i=>document.getElementById(i),b=g('plbox');if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
+new MutationObserver(placePl).observe(document.getElementById('read'),{childList:true,subtree:true});placePl();
 
 document.querySelectorAll('#kmet button').forEach(b=>b.onclick=()=>{metric=b.dataset.m;document.querySelectorAll('#kmet button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(mode==='area')astats();else stats();key();paint()});
