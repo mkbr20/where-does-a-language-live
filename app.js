@@ -32,9 +32,9 @@ function idx(g){return 6+2*D.g[lay].langs.indexOf(g)}
 let who='all';
 // The four English tiles. Until the four-level TableBuilder figures are in, the Census tables give only two groups, so each half's tiles light together.
 const FOUR=false;const eng={vw:1,w:1,nw:1,na:1};
-function setWho(){const hi=eng.vw||eng.w,lo=eng.nw||eng.na;who=hi&&lo?'all':lo?'nw':'hi'}
+function setWho(){const hi=eng.vw||eng.w,lo=eng.nw||eng.na;who=hi&&lo?'all':lo?'nw':hi?'hi':'none'}
 // The figure the map shades: everyone who speaks the language, or only those who speak English not well or not at all.
-function num(code,g){const [n,p,nw]=val(code,g);return [who==='nw'?nw:who==='hi'?Math.max(0,n-nw):n,p]}
+function num(code,g){const [n,p,nw]=val(code,g);return [who==='none'?0:who==='nw'?nw:who==='hi'?Math.max(0,n-nw):n,p]}
 function val(code,g){const r=D.g[lay].rows[code];if(!r)return [0,0,0];const i=idx(g);return [r[i]||0,r[0]||0,r[i+1]||0]}
 function nice(v){if(v<=0)return 0;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<1.5?1:m<2.25?2:m<3.5?2.5:m<7.5?5:10)*e}
 function stats(){
@@ -45,7 +45,7 @@ function stats(){
   const r=ramp([lo,fam,hi]),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
 function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
 function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
-function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
+function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=who==='none'?'Tick at least one box above to shade the map':who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
 
 function paint(){
   if(!ready)return;
@@ -141,9 +141,10 @@ function matches(q){q=fold(q).trim();if(!q)return[];const out=[];
   q.addEventListener('blur',()=>setTimeout(close,120));
 })();
 function browse(o){const b=$('browse'),btn=$('all');if(o){
-    b.innerHTML=BROAD.map(([k,t])=>{const ls=LANGS.filter(l=>broad(l)===k).sort((a,c)=>a.n.localeCompare(c.n));return ls.length?`<h3>${esc(t)}</h3><div class="grp">${ls.map(l=>`<button type="button" data-l="${esc(l.n)}"${l===L?' class="on"':''}>${esc(l.n)}</button>`).join('')}</div>`:''}).join('');
-    b.querySelectorAll('button[data-l]').forEach(x=>x.onclick=()=>pick(LANGS.find(l=>l.n===x.dataset.l)))}
-  b.hidden=!o;$('panel').classList.toggle('browsing',o);btn.setAttribute('aria-expanded',o);btn.textContent=o?'Close the list':'Show all languages';if(o)b.scrollIntoView({block:'nearest'})}
+    b.innerHTML=`<div class="bhead"><b>All ${LANGS.length} languages on the map</b><button type="button" id="bclose">Close</button></div>`+BROAD.map(([k,t])=>{const ls=LANGS.filter(l=>broad(l)===k).sort((a,c)=>a.n.localeCompare(c.n));return ls.length?`<details><summary><span>${esc(t)}</span><small>${ls.length}</small></summary><ul>${ls.map(l=>`<li><button type="button" data-l="${esc(l.n)}"${l===L?' class="on"':''}>${esc(l.n)}</button></li>`).join('')}</ul></details>`:''}).join('');
+    b.querySelectorAll('button[data-l]').forEach(x=>x.onclick=()=>pick(LANGS.find(l=>l.n===x.dataset.l)));
+    $('bclose').onclick=()=>{browse(false);btn.focus()}}
+  b.hidden=!o;$('panel').classList.toggle('browsing',o);btn.setAttribute('aria-expanded',o);if(o){$('panel').scrollTop=0;$('bclose').focus()}}
 $('all').onclick=()=>browse($('browse').hidden);
 
 // Short notes on what each kind of area is.
@@ -152,7 +153,7 @@ const AINFO={
   sa2:['Suburbs','Suburbs and country towns, on the ABS\'s 2021 boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
   lga:['Councils','The area each local council looks after, on the ABS\'s 2021 boundaries. A few councils have merged or changed their borders since.'],
   ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the 2021 Census. Some seats have been redrawn since.'],
-  eng:['How well they speak English','Each tile is a group of people who speak the language at home, by how well they told the Census they speak English. Tap a tile to light it up or turn it off. The map shades each area by the share of all its residents who are in the lit groups, so with all four lit it shows everyone who speaks the language. Tap Good English or Little English to light or turn off both tiles under it. For now the two tiles in each half are joined and light together, because the Census ready-made tables count very well with well, and not well with not at all. People who did not say how well they speak English are counted with very well and well for now.'],
+  eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map, and untick it to take the group off. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. For now ticking one box ticks both boxes in its half, because the Census ready-made tables count very well together with well, and not well together with not at all. Separate counts for each of the four are on their way from the ABS, and then each box will work on its own. People who did not say how well they speak English are counted with very well and well.'],
   sed:['State electorates','The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
   const show=b=>{const [t,x]=AINFO[b.dataset.i];box.innerHTML=`<b>${esc(t)}</b>${esc(x)}`;box.hidden=false;
@@ -173,12 +174,8 @@ const AINFO={
   $('panel').addEventListener('scroll',()=>{if(open)hide()},{passive:true});
 })();
 (()=>{const HALF={hi:['vw','w'],lo:['nw','na']},halfOf=k=>HALF.hi.includes(k)?'hi':'lo';
-  const draw=()=>{document.querySelectorAll('#who button[data-e]').forEach(b=>{const on=!!eng[b.dataset.e];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-    document.querySelectorAll('#who .half').forEach(h=>{h.classList.toggle('paired',!FOUR);h.classList.toggle('on',HALF[h.dataset.half].every(k=>eng[k]))});
-    document.querySelectorAll('#whoh button[data-h]').forEach(b=>{const on=HALF[b.dataset.h].every(k=>eng[k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});setWho();if(ready)setLang(L)};
-  const set=(keys,on)=>{const next={...eng};keys.forEach(k=>next[k]=on?1:0);if(!Object.values(next).some(Boolean))return;Object.assign(eng,next);draw()};
-  document.querySelectorAll('#who button[data-e]').forEach(b=>b.onclick=()=>{const k=b.dataset.e;set(FOUR?[k]:HALF[halfOf(k)],!eng[k])});
-  document.querySelectorAll('#whoh button[data-h]').forEach(b=>b.onclick=()=>{const ks=HALF[b.dataset.h];set(ks,!ks.every(k=>eng[k]))});
+  const draw=()=>{document.querySelectorAll('#who input[data-e]').forEach(c=>c.checked=!!eng[c.dataset.e]);setWho();if(ready)setLang(L)};
+  document.querySelectorAll('#who input[data-e]').forEach(c=>c.onchange=()=>{const k=c.dataset.e;(FOUR?[k]:HALF[halfOf(k)]).forEach(x=>eng[x]=c.checked?1:0);draw()});
   draw()})();
 document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
