@@ -194,3 +194,5 @@ a{color:var(--hd)}
 .apop .maplibregl-popup-close-button{width:26px;height:26px;top:6px;right:6px;border-radius:13px;font-size:18px;line-height:24px;color:var(--soft);background:none;border:0}
 .apop .maplibregl-popup-close-button:hover{background:#eef2f0;color:var(--teal)}
 #chips button[hidden]{display:none}
+
+.apill{pointer-events:none;font:600 13px "Open Sans",sans-serif;color:#3d4645;background:#fff;border:1px solid #d8dedb;border-radius:999px;padding:4px 12px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 4px rgba(16,32,31,.18);line-height:1.3}

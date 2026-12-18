@@ -264,9 +264,9 @@ function lpt(c,b){const fs=[DET[lay].fc,MID[lay].fc,lay==='sa1'?FAR1.fc:(D.s[lay
   let best=null,bd=-1;const N=14;for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=box[0]+(box[2]-box[0])*i/N,y=box[1]+(box[3]-box[1])*j/N;if(!inside(x,y))continue;const d=dist(x,y);if(d>bd){bd=d;best=[x,y]}}
   return best||mid}
 function alabel(){const src=map.getSource('alabel');if(!src)return;const one=mode==='area'?(asel.length===1?asel[0]:null):sel;
-  const pt=one?lpt(one.c,abox(one)):null;src.setData({type:'FeatureCollection',features:pt?[{type:'Feature',properties:{n:one.n},geometry:{type:'Point',coordinates:pt}}]:[]});alabel.one=pt?one:null;afit()}
+  const pt=one?lpt(one.c,abox(one)):null;src.setData({type:'FeatureCollection',features:pt?[{type:'Feature',properties:{n:one.n},geometry:{type:'Point',coordinates:pt}}]:[]});alabel.one=pt?one:null;if(pt){if(!alabel.m){const el=document.createElement('div');el.className='apill';alabel.m=new maplibregl.Marker({element:el,anchor:'center'})}alabel.m.getElement().textContent=one.n;alabel.m.setLngLat(pt).addTo(map)}else if(alabel.m)alabel.m.remove();afit()}
 function abig(b,n){if(!b)return false;const a=map.project([b[0],b[3]]),z=map.project([b[2],b[1]]);return Math.abs(z.x-a.x)>Math.min(n,14)*9*1.4&&Math.abs(z.y-a.y)>48}
-function afit(){if(!map.getLayer('alabel'))return;const one=alabel.one;map.setLayoutProperty('alabel','visibility',one&&abig(abox(one),one.n.length)?'visible':'none');
+function afit(){if(!map.getLayer('alabel'))return;const one=alabel.one;map.setLayoutProperty('alabel','visibility','none');if(alabel.m)alabel.m.getElement().style.visibility=one&&abig(abox(one),one.n.length)?'visible':'hidden';
   let t=1;if(mode==='area'&&asel.length){const bs=asel.map(abox).filter(Boolean);if(bs.length){const a=map.project([Math.min(...bs.map(b=>b[0])),Math.max(...bs.map(b=>b[3]))]),z=map.project([Math.max(...bs.map(b=>b[2])),Math.min(...bs.map(b=>b[1]))]),m=Math.max(Math.abs(z.x-a.x),Math.abs(z.y-a.y));t=Math.max(0,Math.min(1,(m-12)/(220-12)))}}
   if(Math.abs(t-afar)>0.02||(t!==afar&&(t===0||t===1))){afar=t;afade()}}
 function aremove(c){asel=asel.filter(u=>u.c!==c);if(apop)apop.remove();aread();paint();if(asel.length)afly()}
