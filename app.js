@@ -95,7 +95,7 @@ function agePeak(v){let k=0;v.forEach((y,i)=>{if(y>v[k])k=i});return `The larges
 function rtabs(sum,dem){if(!dem)return sum;return `<div class="rtabs" role="tablist"><button type="button" role="tab" data-t="sum" aria-selected="${rtab==='sum'}">Overview</button><button type="button" role="tab" data-t="dem" aria-selected="${rtab==='dem'}">Demographics</button></div><div data-p="sum"${rtab==='sum'?'':' hidden'}>${sum}</div><div data-p="dem"${rtab==='dem'?'':' hidden'}>${dem}</div>`}
 function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('[data-p]').forEach(q=>q.hidden=q.dataset.p!==rtab)})}
 function ageNat(){const v=D.age&&D.age.g[L.g];if(!v)return '';const n=D.age.n[L.g];
-  return `<h3>Ages of ${esc(L.n)} speakers</h3><p class="sub">Share of ${esc(L.n)} speakers in Australia in each ten-year age group. ${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:L.n+' speakers'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`}
+  return `<h3>Ages of ${esc(L.n)} speakers</h3><p class="sub">Share of ${esc(L.n)} speakers in Australia in each ten-year age group. ${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:L.n+' speakers'},{v:D.age.all,c:'#e8a66a',d:'5 4',w:2.5,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`}
 function overview(){
   const rows=units().map(s=>{const [n,p]=val(s.c,L.g);return {s,n,p}}).filter(r=>r.n>0);
   // Small-area counts are lightly randomised by the ABS, so the national total comes from the suburb table.
@@ -111,15 +111,19 @@ function overview(){
 const AGEL={lga:'data/age/lga.json',ced:'data/age/ced.json',sed:'data/age/sed.json'},ageLd={};for(let i=1;i<=9;i++)AGEL['sa2_'+i]='data/age/sa2_'+i+'.json';
 function ageKey(s){if(lay==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['sa2_'+s.c[0],p.n]:null}if(lay==='sa2')return ['sa2_'+s.c[0],s.n];if(lay==='sed'){const d=D.s.sed.features.filter(f=>f.properties.n===s.n).length>1;return ['sed',d?s.n+'|'+s.s:s.n]}return [lay,s.n]}
 function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s);
-  const nat=[{v,c:'#005C5D',d:'5 4',w:2,label:L.n+' speakers, all of Australia'},{v:D.age.all,c:'#9aa8a5',d:'5 4',w:2,label:'Everyone in Australia'}];
+  const nat=[{v,c:'#4fb3a9',d:'5 4',w:2.5,label:L.n+' speakers, all of Australia'},{v:D.age.all,c:'#e8a66a',d:'5 4',w:2.5,label:'Everyone in Australia'}];
   if(!k||!AGEL[k[0]])return `<h3>Ages of ${esc(L.n)} speakers across Australia</h3><p class="sub">${agePeak(v)}</p>${ageChart([Object.assign({},nat[0],{d:'',w:0}),nat[1]],'Ages of '+L.n+' speakers')}`;
   const ly=k[0];if(!(D.agea&&D.agea[ly])&&!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;if(sel===s&&mode!=='area')show(s)}).catch(()=>{(D.agea||(D.agea={}))[ly]={};if(sel===s&&mode!=='area')show(s)})}
   if(!(D.agea&&D.agea[ly]))return `<p class="sub">Loading the ages for ${esc(s.n)}…</p>`;
   const rec=D.agea[ly][k[1]],sh=x=>{const t=x.reduce((p,q)=>p+q,0);return t?x.map(y=>100*y/t):null},a=rec&&rec[L.g]&&sh(rec[L.g]),e=rec&&rec._all&&sh(rec._all),nm=lay==='sa1'?k[1]:s.n;
-  const lines=[];if(a)lines.push({v:a,c:'#005C5D',label:L.n+' speakers in '+nm});lines.push(nat[0]);if(e)lines.push({v:e,c:'#6b7674',w:2,np:1,label:'Everyone in '+nm});lines.push(nat[1]);
+  const lines=[];if(a)lines.push({v:a,c:'#005C5D',label:L.n+' speakers in '+nm});lines.push(nat[0]);if(e)lines.push({v:e,c:'#b4561f',w:2.5,np:1,label:'Everyone in '+nm});lines.push(nat[1]);
   const pre=lay==='sa1'?`<p class="sub">Small areas are too small for age figures, so these are for the suburb around it, ${esc(nm)}.</p>`:'';
   const msg=a?agePeak(a):`Fewer than 50 ${esc(L.n)} speakers live in ${esc(nm)}, so their line is left out.`;
   return `<h3>Ages of ${esc(L.n)} speakers in ${esc(nm)}</h3>${pre}<p class="sub">${msg}</p>${ageChart(lines,'Ages of '+L.n+' speakers in '+nm)}`}
+const OLC=['#005C5D','#b4561f','#6b4e8f','#2f6fb0','#a2364f','#6f7d22','#8a5a2b','#1f8a8a'];
+function olangChart(r){const ls=D.g[lay].langs.map((g,i)=>({g,v:r[6+2*i]||0,w:r[7+2*i]||0})).filter(o=>o.v>0&&!/Oth/.test(o.g)).sort((a,b)=>b.v-a.v).slice(0,8).map(o=>Object.assign(o,{l:LANGS.find(x=>x.g===o.g)})).filter(o=>o.l);
+  if(!ls.length)return '';const mx=ls[0].v;
+  return `<h3>Languages spoken here</h3><p class="sub">Each bar is everyone who speaks the language at home. The darker part is those who speak English not well or not at all.</p><ul class="list olang">${ls.map((o,i)=>`<li data-l="${esc(o.l.n)}" style="--oc:${OLC[i%OLC.length]}"><span>${esc(o.l.n)}</span><b>${fmt(o.v)}</b><div class="ob" role="img" aria-label="${esc(o.l.n)}: ${fmt(o.v)} speakers, ${fmt(o.w)} with little English"><i class="ob-all" style="width:${(100*o.v/mx).toFixed(1)}%"><i class="ob-nw" style="width:${o.v?(100*o.w/o.v).toFixed(1):0}%"></i></i></div><small>${pct(o.w,o.v,0)} little English</small></li>`).join('')}</ul><div class="ob-key"><span><i class="k-nw"></i>English not well or not at all</span><span><i class="k-all"></i>English well or very well</span></div>`}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
   const langsHere=D.g[lay].langs.filter((g,i)=>!/Oth$|^Oth$/.test(g)&&(r[6+2*i]||0)>=10).length;
@@ -136,7 +140,7 @@ function show(s){
   <div class="row"><span>Residents</span><b>${fmt(p)}</b></div>
   <div class="row"><span>Median age</span><b>${esc(r[2]||'–')}</b></div>
   ${sup}
-  <h3>Other languages here</h3><ul class="list">${D.g[lay].langs.map((g,i)=>({g,v:r[6+2*i]||0})).filter(o=>o.v>0&&!/Oth/.test(o.g)).sort((a,b)=>b.v-a.v).slice(0,6).map(o=>{const l=LANGS.find(x=>x.g===o.g);return l?`<li data-l="${esc(l.n)}"><span>${esc(l.n)}</span><b>${fmt(o.v)}</b></li>`:''}).join('')}</ul>`,ageArea(s))}`;wireTabs();
+  ${olangChart(r)}`,ageArea(s))}`;wireTabs();
   $('back').onclick=()=>{sel=null;overview();paint();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('li[data-l]').forEach(li=>li.onclick=()=>pick(LANGS.find(l=>l.n===li.dataset.l)));
   open(true);paint()}
