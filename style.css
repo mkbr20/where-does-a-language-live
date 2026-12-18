@@ -77,11 +77,15 @@ a{color:var(--hd)}
 #panel.browsing #browse{margin-top:6px}
 #panel.browsing #ctl{border-bottom:0}
 
-#who{display:flex;border-radius:20px;padding:3px;gap:0}
+#who{display:flex;border-radius:18px;padding:3px;gap:0}
 #who::after{display:none}
-#who .half{display:flex;flex:1 1 auto;gap:2px;margin:0}
+#who .half{display:flex;flex-direction:column;flex:1 1 0;gap:2px;margin:0}
 #who .half+.half{border-left:1px solid #cfd8d5;margin-left:3px;padding-left:3px}
-#who label{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:0 6px;border-radius:18px;font-size:12.5px;white-space:nowrap;color:var(--ink);cursor:pointer;user-select:none;transition:background .15s,color .15s}
+#who .row{display:flex;gap:2px}
+#who .hb{min-height:26px;padding:0 8px;border-radius:13px;font-size:12px;font-weight:600;background:transparent;color:var(--soft);border:1px solid transparent}
+#who .hb:hover{color:var(--teal);background:#dfe9e6}
+#who .hb.on{color:var(--teal);border-color:var(--teal);background:#fff}
+#who label{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:0 6px;border-radius:16px;font-size:12.5px;white-space:nowrap;color:var(--ink);cursor:pointer;user-select:none;transition:background .15s,color .15s}
 #who label:hover{background:#dfe9e6}
 #who label:has(input:checked){background:var(--teal);color:#fff}
 #who input{appearance:none;-webkit-appearance:none;width:13px;height:13px;margin:0;flex:none;border:1.5px solid #6d8f8b;border-radius:4px;background:#fff;cursor:pointer;display:grid;place-content:center}
