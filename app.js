@@ -77,7 +77,7 @@ function afade(){const sc=mode==='area'?asel.map(u=>u.c):[],sf=['in',['get','c']
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash')){map.setLayoutProperty('wash','visibility',fade&&t>0.01?'visible':'none');map.setPaintProperty('wash','background-opacity',+(0.5*t).toFixed(3))}}
-function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home, from the '+YEAR+' Census.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -285,12 +285,12 @@ function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=docu
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
 function setMode(m){if(m===mode)return;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
   $('panel').classList.toggle('areamode',m==='area');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  if(m==='area'){$('title').textContent='Where do people speak another language?';$('lede').textContent='Each area darkens with the share of its residents who speak a language other than English at home, from the '+YEAR+' Census.';astats();key();aread();paint()}
+  if(m==='area'){$('title').textContent='Where do people speak another language?';$('lede').textContent='Each area darkens with the share of its residents who speak a language other than English at home.';astats();key();aread();paint()}
   else setLang(L)}
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 // Census year switch: reloads the map with that year's areas and counts, keeping the view, the language and the kind of area.
-document.querySelectorAll('#year button[data-y]').forEach(b=>{const on=+b.dataset.y===YEAR;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
-  b.onclick=()=>{if(on)return;const q=new URLSearchParams();if(+b.dataset.y!==2021)q.set('year',b.dataset.y);if(mode==='area')q.set('mode','area');if(L)q.set('lang',L.n);if(lay!=='sa2')q.set('lay',lay);const c=map.getCenter();q.set('at',[c.lng.toFixed(3),c.lat.toFixed(3),map.getZoom().toFixed(2)].join(','));location.search=q.toString()}});
+{const ys=$('ysel');ys.value=String(YEAR);
+  ys.onchange=()=>{const y=+ys.value;if(y===YEAR)return;const q=new URLSearchParams();if(y!==2021)q.set('year',y);if(mode==='area')q.set('mode','area');if(L)q.set('lang',L.n);if(lay!=='sa2')q.set('lay',lay);const c=map.getCenter();q.set('at',[c.lng.toFixed(3),c.lat.toFixed(3),map.getZoom().toFixed(2)].join(','));location.search=q.toString()}}
 document.querySelectorAll('#ashade button').forEach(b=>b.onclick=()=>{ashade=b.dataset.s;document.querySelectorAll('#ashade button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.parentNode.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});astats();key();if(!asel.length)aread();paint()});
 (()=>{const q=$('aq'),ul=$('asug');let list=[],ix=-1;
   const find=s=>{s=fold(s).trim();if(!s)return[];const us=units(),out=[];for(const u of us){const n=fold(u.n),i=n.indexOf(s);if(i<0)continue;out.push([i===0?0:n[i-1]===' '?1:2,u]);}
@@ -433,7 +433,7 @@ function addData(){
   map.addLayer({id:'wash',type:'background',layout:{visibility:'none'},paint:{'background-color':'#ffffff','background-opacity':0.5}},below);
   map.on('zoom',afit);map.addSource('alabel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   {let tf=below&&map.getLayoutProperty(below,'text-font');if(!Array.isArray(tf)||typeof tf[0]!=='string')tf=['Noto Sans Regular'];else tf=tf.map(f=>f.replace(/Bold|Italic/,'Regular'));
-   map.addLayer({id:'alabel',type:'symbol',source:'alabel',layout:{'text-field':['get','n'],'text-font':tf,'text-size':['interpolate',['linear'],['zoom'],6,12.5,12,16],'text-max-width':9,'text-allow-overlap':true,'text-ignore-placement':true,'text-letter-spacing':0.04},paint:{'text-color':'#003f40','text-halo-color':'rgba(245,243,235,0.7)','text-halo-width':1,'text-halo-blur':1}})}
+   map.addLayer({id:'alabel',type:'symbol',source:'alabel',layout:{'text-field':['get','n'],'text-font':tf,'text-size':['interpolate',['linear'],['zoom'],6,12.5,12,16],'text-max-width':9,'text-allow-overlap':true,'text-ignore-placement':true,'text-letter-spacing':0.04},paint:{'text-color':'#fbfaf6','text-halo-color':'rgba(0,48,49,0.6)','text-halo-width':1.2,'text-halo-blur':1.2}})}
   for(const l of LAYS){
     const fo=['interpolate',['linear'],['zoom'],8,0.82,13,0.62],ew=l==='sa2'||l==='sa1'?['interpolate',['linear'],['zoom'],10,0.6,13,1.2]:['interpolate',['linear'],['zoom'],10,1,13,1.4];
     map.addSource('d-'+l,{type:'geojson',data:DET[l].fc,tolerance:0.2});
