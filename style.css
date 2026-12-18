@@ -187,3 +187,6 @@ a{color:var(--hd)}
 #browse .aul li button.aa[data-on]:hover{background:#fff;border-color:var(--teal)}
 #browse .aul li:has(.aa[data-on]) .ao{font-weight:700;color:var(--teal)}
 .apin button.rm{background:var(--mint);border-color:var(--mint);color:var(--teal)}
+.apop .maplibregl-popup-content{padding-right:30px}
+.apop .maplibregl-popup-close-button{width:26px;height:26px;top:6px;right:6px;border-radius:13px;font-size:18px;line-height:24px;color:var(--soft);background:none;border:0}
+.apop .maplibregl-popup-close-button:hover{background:#eef2f0;color:var(--teal)}
