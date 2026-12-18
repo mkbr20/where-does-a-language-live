@@ -30,8 +30,11 @@ function units(){if(lay!=='sa1')return D.s[lay].features.map(f=>f.properties);re
 function unit1(c){const p=NAME.sa2[c.slice(0,9)];return p?{c,n:p.n+' (small area '+c.slice(9)+')',s:p.s,b:p.b}:null}
 function idx(g){return 6+2*D.g[lay].langs.indexOf(g)}
 let who='all';
+// The four English tiles. Until the four-level TableBuilder figures are in, the Census tables give only two groups, so each half's tiles light together.
+const FOUR=false;const eng={vw:1,w:1,nw:1,na:1};
+function setWho(){const hi=eng.vw||eng.w,lo=eng.nw||eng.na;who=hi&&lo?'all':lo?'nw':'hi'}
 // The figure the map shades: everyone who speaks the language, or only those who speak English not well or not at all.
-function num(code,g){const [n,p,nw]=val(code,g);return [who==='nw'?nw:n,p]}
+function num(code,g){const [n,p,nw]=val(code,g);return [who==='nw'?nw:who==='hi'?Math.max(0,n-nw):n,p]}
 function val(code,g){const r=D.g[lay].rows[code];if(!r)return [0,0,0];const i=idx(g);return [r[i]||0,r[0]||0,r[i+1]||0]}
 function nice(v){if(v<=0)return 0;const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;return (m<1.5?1:m<2.25?2:m<3.5?2.5:m<7.5?5:10)*e}
 function stats(){
@@ -42,7 +45,7 @@ function stats(){
   const r=ramp([lo,fam,hi]),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
 function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
 function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
-function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=who==='nw'?'Share of residents who speak '+L.n+' and little English':'Share of residents who speak '+L.n+' at home'}
+function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+pctL(br[0]||0):pctL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
 
 function paint(){
   if(!ready)return;
@@ -57,7 +60,7 @@ function paint(){
   for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,['==',['get','c'],sel?sel.c:'']);
   hint();
 }
-function setLang(l){L=l;stats();$('lede').textContent=who==='nw'?'Pick a language. Each area darkens with the share of its residents who speak it at home and speak English not well or not at all, from the 2021 Census.':'Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=who==='nw'?(L.n==='First Nations languages'?'Where do First Nations language speakers with little English live?':'Where do '+L.n+' speakers with little English live?'):(L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?');$('q').value='';$('hear').hidden=!L.h;
+function setLang(l){L=l;stats();$('lede').textContent=who==='nw'?'Pick a language. Each area darkens with the share of its residents who speak it at home and speak English not well or not at all, from the 2021 Census.':who==='hi'?'Pick a language. Each area darkens with the share of its residents who speak it at home and speak English very well or well, from the 2021 Census.':'Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=who==='nw'?(L.n==='First Nations languages'?'Where do First Nations language speakers with little English live?':'Where do '+L.n+' speakers with little English live?'):who==='hi'?(L.n==='First Nations languages'?'Where do First Nations language speakers with good English live?':'Where do '+L.n+' speakers with good English live?'):(L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?');$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.textContent===L.n));
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
@@ -107,8 +110,7 @@ const AINFO={
   sa2:['Suburbs','Suburbs and country towns, on the ABS\'s 2021 boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
   lga:['Councils','The area each local council looks after, on the ABS\'s 2021 boundaries. A few councils have merged or changed their borders since.'],
   ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the 2021 Census. Some seats have been redrawn since.'],
-  all:['All speakers','Everyone who speaks the language at home, whatever their English. Each area is shaded by their share of all its residents.'],
-  nw:['Little English','People who speak the language at home and told the Census they speak English not well or not at all, the usual measure of who is likely to need an interpreter. Each area is shaded by their share of all its residents. Census tables group the four English levels into two, so very well and well are counted together, as are not well and not at all.'],
+  eng:['How well they speak English','Each tile is a group of people who speak the language at home, by how well they told the Census they speak English. Tap a tile to light it up or turn it off. The map shades each area by the share of all its residents who are in the lit groups, so with all four lit it shows everyone who speaks the language. Tap Good English or Little English to light or turn off both tiles under it. For now the two tiles in each half light together, because the Census ready-made tables count very well with well, and not well with not at all. People who did not say how well they speak English are counted with very well and well for now.'],
   sed:['State electorates','The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
   const show=b=>{const [t,x]=AINFO[b.dataset.i];box.innerHTML=`<b>${esc(t)}</b>${esc(x)}`;box.hidden=false;
@@ -128,7 +130,13 @@ const AINFO={
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){const b=open;hide();b.focus()}});
   $('panel').addEventListener('scroll',()=>{if(open)hide()},{passive:true});
 })();
-document.querySelectorAll('#who button[data-w]').forEach(b=>b.onclick=()=>{who=b.dataset.w;document.querySelectorAll('#who button[data-w]').forEach(x=>{x.classList.toggle('on',x===b);x.parentNode.classList.toggle('on',x===b)});if(ready)setLang(L)});
+(()=>{const HALF={hi:['vw','w'],lo:['nw','na']},half=k=>eng.vw!==undefined&&HALF.hi.includes(k)?'hi':'lo';
+  const draw=()=>{document.querySelectorAll('#who button[data-e]').forEach(b=>{const on=!!eng[b.dataset.e];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    document.querySelectorAll('#who button[data-h]').forEach(b=>{const on=HALF[b.dataset.h].every(k=>eng[k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});setWho();if(ready)setLang(L)};
+  const set=(keys,on)=>{const next={...eng};keys.forEach(k=>next[k]=on?1:0);if(!Object.values(next).some(Boolean))return;Object.assign(eng,next);draw()};
+  document.querySelectorAll('#who button[data-e]').forEach(b=>b.onclick=()=>{const k=b.dataset.e;set(FOUR?[k]:HALF[half(k)],!eng[k])});
+  document.querySelectorAll('#who button[data-h]').forEach(b=>b.onclick=()=>{const ks=HALF[b.dataset.h];set(ks,!ks.every(k=>eng[k]))});
+  draw()})();
 document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
     try{sa1P=sa1P||getJSON('data/g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;$('read').innerHTML='<p class="sub">The small areas could not load. Please try again.</p>';return}}
@@ -250,7 +258,7 @@ function addData(){
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
-    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+(s.e?' (estimate)':'')+': '+(who==='nw'?fmt(nw)+' speak '+L.n+' and speak English not well or not at all, '+pct(nw,p)+' of residents. '+(n?'Another '+fmt(Math.max(0,n-nw))+' speak '+L.n+' and English well, very well or not stated.':''):fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents. '+(n?fmt(nw)+' of them speak English not well or not at all, and '+fmt(Math.max(0,n-nw))+' well, very well or not stated.':''))});
+    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=s.n+(s.e?' (estimate)':'')+': '+(who==='nw'?fmt(nw)+' speak '+L.n+' and speak English not well or not at all, '+pct(nw,p)+' of residents. '+(n?'Another '+fmt(Math.max(0,n-nw))+' speak '+L.n+' and English very well, well or did not say.':''):who==='hi'?fmt(Math.max(0,n-nw))+' speak '+L.n+' and speak English very well, well or did not say, '+pct(Math.max(0,n-nw),p)+' of residents. '+(n?'Another '+fmt(nw)+' speak '+L.n+' and English not well or not at all.':''):fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents. '+(n?fmt(nw)+' of them speak English not well or not at all, and '+fmt(Math.max(0,n-nw))+' very well, well or did not say.':''))});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
