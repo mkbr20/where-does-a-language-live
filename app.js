@@ -61,7 +61,7 @@ function paint(){
   hint();
 }
 function setLang(l){L=l;stats();$('lede').textContent=who==='nw'?'Pick a language. Each area darkens with the share of its residents who speak it at home and speak English not well or not at all, from the 2021 Census.':who==='hi'?'Pick a language. Each area darkens with the share of its residents who speak it at home and speak English very well or well, from the 2021 Census.':'Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=who==='nw'?(L.n==='First Nations languages'?'Where do First Nations language speakers with little English live?':'Where do '+L.n+' speakers with little English live?'):who==='hi'?(L.n==='First Nations languages'?'Where do First Nations language speakers with good English live?':'Where do '+L.n+' speakers with good English live?'):(L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?');$('q').value='';$('hear').hidden=!L.h;
-  document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.textContent===L.n));
+  document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));
   key();sel?show(sel):overview();paint()}
 function stateTotals(){stTot={};for(const f of D.s.sa2.features){const s=f.properties,st=STATES[s.s]||'OT',r=D.g.sa2.rows[s.c];if(!r)continue;const t=stTot[st]||(stTot[st]={});for(const l of LANGS){const i=6+2*D.g.sa2.langs.indexOf(l.g);t[l.g]=(t[l.g]||0)+(r[i]||0);t[l.g+'nw']=(t[l.g+'nw']||0)+(r[i+1]||0)}}}
 function pad(){const o=$('panel').classList.contains('open');return {top:40,left:40,bottom:!wide()&&o?innerHeight*.52+20:40,right:wide()&&o?440:40}}
@@ -96,13 +96,55 @@ function show(s){
   ${sup}
   <h3>Other languages here</h3><ul class="list">${D.g[lay].langs.map((g,i)=>({g,v:r[6+2*i]||0})).filter(o=>o.v>0&&!/Oth/.test(o.g)).sort((a,b)=>b.v-a.v).slice(0,6).map(o=>{const l=LANGS.find(x=>x.g===o.g);return l?`<li data-l="${esc(l.n)}"><span>${esc(l.n)}</span><b>${fmt(o.v)}</b></li>`:''}).join('')}</ul>`;
   $('back').onclick=()=>{sel=null;overview();paint();fly([112.5,-44,154,-10])};
-  $('read').querySelectorAll('li[data-l]').forEach(li=>li.onclick=()=>setLang(LANGS.find(l=>l.n===li.dataset.l)));
+  $('read').querySelectorAll('li[data-l]').forEach(li=>li.onclick=()=>pick(LANGS.find(l=>l.n===li.dataset.l)));
   open(true);paint()}
 function open(o){$('panel').classList.toggle('open',o);$('tab').textContent=o?'›':'‹'}
 $('tab').onclick=()=>open(!$('panel').classList.contains('open'));
 $('hear').onclick=()=>speak(L);
-$('surprise').onclick=()=>{const c=LANGS.filter(l=>l!==L&&l.h);setLang(c[Math.floor(Math.random()*c.length)]);speak(L)};
-$('q').onchange=()=>{const l=LANGS.find(l=>l.n.toLowerCase()===$('q').value.trim().toLowerCase());if(l)setLang(l)};
+// Recent picks, autocomplete and the full list of languages.
+const BROAD=[['ne','Northern European'],['se','Southern European'],['ee','Eastern European'],['sw','Southwest and Central Asian'],['sa','Southern Asian'],['sea','Southeast Asian'],['ea','Eastern Asian'],['ai','Australian Indigenous languages'],['ot','Other languages']];
+const BOF={German:'ne',Afrikaans:'ne',Greek:'se',Italian:'se',Spanish:'se',French:'se',Portuguese:'se',Macedonian:'ee',Croatian:'ee',Serbian:'ee',Russian:'ee',Polish:'ee',Arabic:'sw','Persian (excl. Dari)':'sw',Turkish:'sw',Punjabi:'sa',Hindi:'sa',Nepali:'sa',Urdu:'sa',Tamil:'sa',Gujarati:'sa',Bengali:'sa',Malayalam:'sa',Sinhalese:'sa',Vietnamese:'sea',Tagalog:'sea',Filipino:'sea',Thai:'sea',Khmer:'sea',Indonesian:'sea',Mandarin:'ea',Cantonese:'ea',Korean:'ea',Japanese:'ea','First Nations languages':'ai',Samoan:'ot'};
+const broad=l=>l.b||BOF[l.n]||'ot';
+const START=['Punjabi','Greek','Mandarin','Arabic','Vietnamese','Italian','Nepali','First Nations languages'];
+let recent=START.slice();try{const r=JSON.parse(localStorage.getItem('langmap_recent')||'null');if(Array.isArray(r))recent=r.filter(n=>LANGS.some(l=>l.n===n)).slice(0,8)}catch(e){}
+if(!recent.length)recent=START.slice();
+function chips(){$('chips').innerHTML=recent.map(n=>`<button type="button" data-l="${esc(n)}"${n===L.n?' class="on"':''}>${esc(n)}</button>`).join('')+'<button type="button" class="sur" id="surprise">Surprise me</button>';
+  $('chips').querySelectorAll('button[data-l]').forEach(b=>b.onclick=()=>pick(LANGS.find(l=>l.n===b.dataset.l),false));
+  $('surprise').onclick=()=>{const c=LANGS.filter(l=>l!==L&&l.h);pick(c[Math.floor(Math.random()*c.length)]);speak(L)}}
+function pick(l,move=true){if(!l)return;browse(false);setLang(l);
+  if(move||!recent.includes(l.n)){recent=[l.n,...recent.filter(n=>n!==l.n)].slice(0,8);try{localStorage.setItem('langmap_recent',JSON.stringify(recent))}catch(e){}}
+  chips()}
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const fold=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]/g,'');
+function matches(q){q=fold(q).trim();if(!q)return[];const out=[];
+  LANGS.forEach(l=>{const n=fold(l.n),i=n.indexOf(q);let sc;
+    if(i===0)sc=0;else if(i>0)sc=n[i-1]===' '?1:2;else{const tol=q.length<3?0:q.length<6?1:2;let best=9;
+      for(const w of [q.length-1,q.length,q.length+1])if(w>0)for(let k=0;k+w<=n.length;k++)best=Math.min(best,lev(q,n.slice(k,k+w)));
+      if(best<=tol)sc=3+best}
+    if(sc!=null)out.push([sc,l])});
+  return out.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n)).slice(0,8).map(x=>x[1])}
+(()=>{const q=$('q'),ul=$('sug');let list=[],ix=-1;
+  const close=()=>{ul.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant');ix=-1};
+  const mark=()=>{ul.querySelectorAll('li[data-i]').forEach(li=>li.setAttribute('aria-selected',+li.dataset.i===ix?'true':'false'));if(ix>=0){q.setAttribute('aria-activedescendant','sug'+ix);ul.children[ix].scrollIntoView({block:'nearest'})}};
+  const show=()=>{list=matches(q.value);ix=list.length?0:-1;
+    if(!q.value.trim()){close();return}
+    ul.innerHTML=list.length?list.map((l,i)=>`<li id="sug${i}" role="option" data-i="${i}">${esc(l.n)}<small>${esc(BROAD.find(b=>b[0]===broad(l))[1])}</small></li>`).join(''):'<li class="none">No language matches. Try Show all languages.</li>';
+    ul.hidden=false;q.setAttribute('aria-expanded','true');mark()};
+  const choose=i=>{const l=list[i];if(!l)return;q.value='';close();pick(l);q.blur()};
+  q.addEventListener('input',show);q.addEventListener('focus',()=>{if(q.value.trim())show()});
+  q.addEventListener('keydown',e=>{if(ul.hidden&&e.key==='ArrowDown'){show();e.preventDefault();return}
+    if(e.key==='ArrowDown'&&list.length){ix=(ix+1)%list.length;mark();e.preventDefault()}
+    else if(e.key==='ArrowUp'&&list.length){ix=(ix-1+list.length)%list.length;mark();e.preventDefault()}
+    else if(e.key==='Enter'){if(ix>=0)choose(ix);e.preventDefault()}
+    else if(e.key==='Escape'){close()}});
+  ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();choose(+li.dataset.i)}});
+  q.addEventListener('blur',()=>setTimeout(close,120));
+})();
+function browse(o){const b=$('browse'),btn=$('all');if(o){
+    b.innerHTML=BROAD.map(([k,t])=>{const ls=LANGS.filter(l=>broad(l)===k).sort((a,c)=>a.n.localeCompare(c.n));return ls.length?`<h3>${esc(t)}</h3><div class="grp">${ls.map(l=>`<button type="button" data-l="${esc(l.n)}"${l===L?' class="on"':''}>${esc(l.n)}</button>`).join('')}</div>`:''}).join('');
+    b.querySelectorAll('button[data-l]').forEach(x=>x.onclick=()=>pick(LANGS.find(l=>l.n===x.dataset.l)))}
+  b.hidden=!o;$('panel').classList.toggle('browsing',o);btn.setAttribute('aria-expanded',o);btn.textContent=o?'Close the list':'Show all languages';if(o)b.scrollIntoView({block:'nearest'})}
+$('all').onclick=()=>browse($('browse').hidden);
 
 // Short notes on what each kind of area is.
 const AINFO={
@@ -110,7 +152,7 @@ const AINFO={
   sa2:['Suburbs','Suburbs and country towns, on the ABS\'s 2021 boundaries (Statistical Area 2). Each is home to roughly 3,000 to 25,000 people and is close to what most people think of as their suburb or town.'],
   lga:['Councils','The area each local council looks after, on the ABS\'s 2021 boundaries. A few councils have merged or changed their borders since.'],
   ced:['Federal electorates','The seats in the House of Representatives in Canberra, on the boundaries used at the 2021 Census. Some seats have been redrawn since.'],
-  eng:['How well they speak English','Each tile is a group of people who speak the language at home, by how well they told the Census they speak English. Tap a tile to light it up or turn it off. The map shades each area by the share of all its residents who are in the lit groups, so with all four lit it shows everyone who speaks the language. Tap Good English or Little English to light or turn off both tiles under it. For now the two tiles in each half light together, because the Census ready-made tables count very well with well, and not well with not at all. People who did not say how well they speak English are counted with very well and well for now.'],
+  eng:['How well they speak English','Each tile is a group of people who speak the language at home, by how well they told the Census they speak English. Tap a tile to light it up or turn it off. The map shades each area by the share of all its residents who are in the lit groups, so with all four lit it shows everyone who speaks the language. Tap Good English or Little English to light or turn off both tiles under it. For now the two tiles in each half are joined and light together, because the Census ready-made tables count very well with well, and not well with not at all. People who did not say how well they speak English are counted with very well and well for now.'],
   sed:['State electorates','The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
   const show=b=>{const [t,x]=AINFO[b.dataset.i];box.innerHTML=`<b>${esc(t)}</b>${esc(x)}`;box.hidden=false;
@@ -130,12 +172,13 @@ const AINFO={
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){const b=open;hide();b.focus()}});
   $('panel').addEventListener('scroll',()=>{if(open)hide()},{passive:true});
 })();
-(()=>{const HALF={hi:['vw','w'],lo:['nw','na']},half=k=>eng.vw!==undefined&&HALF.hi.includes(k)?'hi':'lo';
+(()=>{const HALF={hi:['vw','w'],lo:['nw','na']},halfOf=k=>HALF.hi.includes(k)?'hi':'lo';
   const draw=()=>{document.querySelectorAll('#who button[data-e]').forEach(b=>{const on=!!eng[b.dataset.e];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-    document.querySelectorAll('#who button[data-h]').forEach(b=>{const on=HALF[b.dataset.h].every(k=>eng[k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});setWho();if(ready)setLang(L)};
+    document.querySelectorAll('#who .half').forEach(h=>{h.classList.toggle('paired',!FOUR);h.classList.toggle('on',HALF[h.dataset.half].every(k=>eng[k]))});
+    document.querySelectorAll('#whoh button[data-h]').forEach(b=>{const on=HALF[b.dataset.h].every(k=>eng[k]);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});setWho();if(ready)setLang(L)};
   const set=(keys,on)=>{const next={...eng};keys.forEach(k=>next[k]=on?1:0);if(!Object.values(next).some(Boolean))return;Object.assign(eng,next);draw()};
-  document.querySelectorAll('#who button[data-e]').forEach(b=>b.onclick=()=>{const k=b.dataset.e;set(FOUR?[k]:HALF[half(k)],!eng[k])});
-  document.querySelectorAll('#who button[data-h]').forEach(b=>b.onclick=()=>{const ks=HALF[b.dataset.h];set(ks,!ks.every(k=>eng[k]))});
+  document.querySelectorAll('#who button[data-e]').forEach(b=>b.onclick=()=>{const k=b.dataset.e;set(FOUR?[k]:HALF[halfOf(k)],!eng[k])});
+  document.querySelectorAll('#whoh button[data-h]').forEach(b=>b.onclick=()=>{const ks=HALF[b.dataset.h];set(ks,!ks.every(k=>eng[k]))});
   draw()})();
 document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()=>{
   if(b.dataset.l==='sa1'&&!D.g.sa1){$('read').innerHTML='<p class="sub">Loading the small areas</p>';
@@ -268,9 +311,7 @@ open(true);
 Promise.all([dataP,mapP]).then(([d])=>{
   D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed},sup:d.sup};
   restyle();addData();ready=true;
-  $('load').remove();$('ll').innerHTML=LANGS.map(l=>`<option value="${esc(l.n)}">`).join('');
-  $('chips').innerHTML=['Punjabi','Greek','Mandarin','Arabic','Vietnamese','Italian','Nepali','First Nations languages'].map(n=>`<button type="button">${esc(n)}</button>`).join('');
-  $('chips').querySelectorAll('button').forEach(b=>b.onclick=()=>setLang(LANGS.find(l=>l.n===b.textContent)));
+  $('load').remove();chips();
   stateTotals();setLang(L);
   map.on('moveend',()=>{detail();mid()});map.on('zoom',hint);detail();mid();
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
