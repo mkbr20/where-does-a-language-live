@@ -59,15 +59,18 @@ function paint(){
   for(const k of ['f-','ff-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
   const sc=mode==='area'?asel.map(u=>u.c):sel?[sel.c]:[],sf=['in',['get','c'],['literal',sc]];
   for(const k of ['s-','fs-','ms-','ds-','hs-','hfs-','hms-','hds-'])if(map.getLayer(k+lay))map.setFilter(k+lay,sf);
-  const fade=mode==='area'&&asel.length,op=(hi,lo)=>fade?['case',sf,hi,lo]:hi;
-  for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
-  if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
-  if(map.getLayer('wash'))map.setLayoutProperty('wash','visibility',fade?'visible':'none');
+  afade();
   const ec=mode==='area'?ASELC:SELC;for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'line-color',ec);
   if(map.getLayer('alabel'))map.setPaintProperty('alabel','text-color',ec);
   alabel();
   hint();
 }
+let afar=1;
+function afade(){const sc=mode==='area'?asel.map(u=>u.c):[],sf=['in',['get','c'],['literal',sc]],t=afar;
+  const fade=mode==='area'&&asel.length,lo=(hi,l)=>+(hi-(hi-l)*t).toFixed(3),op=(hi,l)=>fade?['case',sf,hi,lo(hi,l)]:hi;
+  for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
+  if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
+  if(map.getLayer('wash')){map.setLayoutProperty('wash','visibility',fade&&t>0.01?'visible':'none');map.setPaintProperty('wash','background-opacity',+(0.5*t).toFixed(3))}}
 function setLang(l){L=l;if(mode==='area'){astats();key();aread();paint();return}stats();$('lede').textContent='Pick a language. Each area darkens with the share of its residents who speak it at home, from the 2021 Census.';$('title').textContent=L.n==='First Nations languages'?'Where are First Nations languages spoken?':'Where does '+L.n+' live?';$('q').value='';$('hear').hidden=!L.h;
   document.querySelectorAll('#chips button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===L.n));requestAnimationFrame(fit2);
   key();sel?show(sel):overview();paint()}
@@ -256,8 +259,10 @@ function lpt(c,b){const fs=[DET[lay].fc,MID[lay].fc,lay==='sa1'?FAR1.fc:(D.s[lay
   return best||mid}
 function alabel(){const src=map.getSource('alabel');if(!src)return;const one=mode==='area'?(asel.length===1?asel[0]:null):sel;
   const pt=one?lpt(one.c,abox(one)):null;src.setData({type:'FeatureCollection',features:pt?[{type:'Feature',properties:{n:one.n},geometry:{type:'Point',coordinates:pt}}]:[]});alabel.one=pt?one:null;afit()}
-function afit(){if(!map.getLayer('alabel'))return;const one=alabel.one;let v=false;if(one){const b=abox(one),a=map.project([b[0],b[3]]),z=map.project([b[2],b[1]]),w=Math.abs(z.x-a.x),h=Math.abs(z.y-a.y),t=Math.min(one.n.length,14)*9;v=w>t*1.4&&h>48}
-  map.setLayoutProperty('alabel','visibility',v?'visible':'none')}
+function abig(b,n){if(!b)return false;const a=map.project([b[0],b[3]]),z=map.project([b[2],b[1]]);return Math.abs(z.x-a.x)>Math.min(n,14)*9*1.4&&Math.abs(z.y-a.y)>48}
+function afit(){if(!map.getLayer('alabel'))return;const one=alabel.one;map.setLayoutProperty('alabel','visibility',one&&abig(abox(one),one.n.length)?'visible':'none');
+  let t=1;if(mode==='area'&&asel.length){const bs=asel.map(abox).filter(Boolean);if(bs.length){const a=map.project([Math.min(...bs.map(b=>b[0])),Math.max(...bs.map(b=>b[3]))]),z=map.project([Math.max(...bs.map(b=>b[2])),Math.min(...bs.map(b=>b[1]))]),m=Math.max(Math.abs(z.x-a.x),Math.abs(z.y-a.y));t=Math.max(0,Math.min(1,(m-12)/(220-12)))}}
+  if(Math.abs(t-afar)>0.02||(t!==afar&&(t===0||t===1))){afar=t;afade()}}
 function aremove(c){asel=asel.filter(u=>u.c!==c);if(apop)apop.remove();aread();paint();if(asel.length)afly()}
 function aadd(u){if(!u)return;if(apop)apop.remove();if(!asel.some(x=>x.c===u.c))asel.push(u);aread();paint();afly()}
 function apin(u,ll){if(!u)return;if(apop)apop.remove();const [n,p]=[(arow(u.c)||[])[4]||0,(arow(u.c)||[])[0]||0],inSel=asel.some(x=>x.c===u.c);
