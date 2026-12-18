@@ -55,7 +55,7 @@ function cls(v){let i=0;while(i<br.length&&v>=br[i])i++;return i}
 function pctL(v){const x=100*v;return (x>=10?Math.round(x):x>=1?+x.toFixed(1):+x.toPrecision(1))+'%'}
 function kL(v){return metric==='n'?fmt(v):pctL(v)}
 function key(){const edges=[0,...br];$('key').innerHTML=`<div><i style="background:${NONE}"></i>none</div>`+cols.map((c,i)=>`<div><i style="background:${c}"></i>${i===0?'under '+kL(br[0]||0):kL(edges[i])+'+'}</div>`).join('');$('klbl').textContent=mode==='area'?(ashade==='nw'?'Share of residents who speak another language and English not well or not at all':'Share of residents who speak a language other than English at home'):who==='none'?'Tick at least one box above to shade the map':who==='nw'?'Share of residents who speak '+L.n+' and little English':who==='hi'?'Share of residents who speak '+L.n+' and good English':'Share of residents who speak '+L.n+' at home'}
-const _key=key;key=function(){_key();const k=$('klbl');k.hidden=mode!=='area';if(metric==='n')k.textContent=k.textContent.replace(/^Share of residents who speak/,'Number of residents who speak');const e=$('lede');e.textContent=metric==='n'?e.textContent.replace('the share of its residents','the number of its residents'):e.textContent.replace('the number of its residents','the share of its residents')};
+const _key=key;key=function(){_key();const k=$('klbl');k.hidden=true;if(metric==='n')k.textContent=k.textContent.replace(/^Share of residents who speak/,'Number of residents who speak');const e=$('lede');e.textContent=metric==='n'?e.textContent.replace('the share of its residents','the number of its residents'):e.textContent.replace('the number of its residents','the share of its residents')};
 
 function paint(){
   if(!ready)return;
@@ -386,7 +386,7 @@ function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=docu
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
 function setMode(m){if(m===mode)return;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
   $('panel').classList.toggle('areamode',m==='area');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-  if(m==='area'){$('title').textContent='Where do people speak another language?';$('lede').textContent='Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak a language other than English at home.';astats();key();aread();paint()}
+  if(m==='area'){$('title').textContent='Languages at home';$('lede').textContent='Each area darkens with the '+(metric==='n'?'number':'share')+' of its residents who speak a language other than English at home.';astats();key();aread();paint()}
   else setLang(L)}
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 // Census year switch: reloads the map with that year's areas and counts, keeping the view, the language and the kind of area.
