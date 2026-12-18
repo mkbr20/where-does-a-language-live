@@ -252,7 +252,7 @@ function matches(q){q=fold(q).trim();if(!q)return[];const out=[];
   const mark=()=>{ul.querySelectorAll('li[data-i]').forEach(li=>li.setAttribute('aria-selected',+li.dataset.i===ix?'true':'false'));if(ix>=0){q.setAttribute('aria-activedescendant','sug'+ix);ul.children[ix].scrollIntoView({block:'nearest'})}};
   const show=()=>{list=matches(q.value);ix=list.length?0:-1;
     if(!q.value.trim()){close();return}
-    ul.innerHTML=list.length?list.map((l,i)=>`<li id="sug${i}" role="option" data-i="${i}">${esc(l.n)}<small>${esc(BROAD.find(b=>b[0]===broad(l))[1])}</small></li>`).join(''):'<li class="none">No language matches. Try Show all languages.</li>';
+    ul.innerHTML=list.length?list.map((l,i)=>`<li id="sug${i}" role="option" data-i="${i}">${esc(l.n)}<small>${esc(BROAD.find(b=>b[0]===broad(l))[1])}</small></li>`).join(''):'<li class="none">No language matches. Try Show all.</li>';
     ul.hidden=false;q.setAttribute('aria-expanded','true');mark()};
   const choose=i=>{const l=list[i];if(!l)return;q.value='';close();pick(l);q.blur()};
   q.addEventListener('input',show);q.addEventListener('focus',()=>{if(q.value.trim())show()});

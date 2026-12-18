@@ -311,3 +311,6 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .mb-bar{height:12px;background:#f1ece0;border-radius:3px;overflow:hidden}
 .mb-bar i{display:block;height:100%;background:#c98a3e}
 .mb-r.all .mb-bar i{background:#566563}.mb-r.all span{font-weight:600}
+/* Hear it is set aside for now; remove this line to bring it back. */
+#hear{display:none!important}
+#pick{flex-wrap:nowrap}#q{min-width:0}
