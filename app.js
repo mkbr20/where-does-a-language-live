@@ -255,15 +255,21 @@ function lpt(c,b){const fs=[DET[lay].fc,MID[lay].fc,lay==='sa1'?FAR1.fc:(D.s[lay
   let best=null,bd=-1;const N=14;for(let i=1;i<N;i++)for(let j=1;j<N;j++){const x=box[0]+(box[2]-box[0])*i/N,y=box[1]+(box[3]-box[1])*j/N;if(!inside(x,y))continue;const d=dist(x,y);if(d>bd){bd=d;best=[x,y]}}
   return best||mid}
 function alabel(){const src=map.getSource('alabel');if(!src)return;const one=mode==='area'?(asel.length===1?asel[0]:null):sel;
-  const pt=one?lpt(one.c,abox(one)):null;src.setData({type:'FeatureCollection',features:pt?[{type:'Feature',properties:{n:one.n},geometry:{type:'Point',coordinates:pt}}]:[]})}
+  const pt=one?lpt(one.c,abox(one)):null;src.setData({type:'FeatureCollection',features:pt?[{type:'Feature',properties:{n:one.n},geometry:{type:'Point',coordinates:pt}}]:[]});alabel.one=pt?one:null;afit()}
+function afit(){if(!map.getLayer('alabel'))return;const one=alabel.one;let v=false;if(one){const b=abox(one),a=map.project([b[0],b[3]]),z=map.project([b[2],b[1]]),w=Math.abs(z.x-a.x),h=Math.abs(z.y-a.y),t=Math.min(one.n.length,14)*9;v=w>t*1.4&&h>48}
+  map.setLayoutProperty('alabel','visibility',v?'visible':'none')}
 function aremove(c){asel=asel.filter(u=>u.c!==c);if(apop)apop.remove();aread();paint();if(asel.length)afly()}
 function aadd(u){if(!u)return;if(apop)apop.remove();if(!asel.some(x=>x.c===u.c))asel.push(u);aread();paint();afly()}
 function apin(u,ll){if(!u)return;if(apop)apop.remove();const [n,p]=[(arow(u.c)||[])[4]||0,(arow(u.c)||[])[0]||0],inSel=asel.some(x=>x.c===u.c);
   const el=document.createElement('div');el.className='apin';
   el.innerHTML=`<b>${esc(u.n)}</b><span>${pct(n,p,0)} speak another language</span><div><button type="button" class="go" aria-label="Open ${esc(u.n)}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Open</button>${inSel?`<button type="button" class="add rm" aria-label="Remove ${esc(u.n)} from the selection">Remove</button>`:`<button type="button" class="add" aria-label="Add ${esc(u.n)} to the selection">+ Add</button>`}</div>`;
   el.querySelector('.go').onclick=()=>afocus(u);const ad=el.querySelector('.add');if(ad)ad.onclick=()=>inSel?aremove(u.c):aadd(u);
-  apop=new maplibregl.Popup({closeButton:true,closeOnMove:false,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(ll).setDOMContent(el).addTo(map);
-  if(!apin.w){apin.w=1;const shut=()=>{if(apop)apop.remove()};for(const ev of ['wheel','dragstart','dblclick','pitchstart','rotatestart'])map.on(ev,shut);map.on('movestart',e=>{if(e.originalEvent)shut()});map.on('touchstart',e=>{if(e.originalEvent&&e.originalEvent.touches&&e.originalEvent.touches.length>1)shut()});map.getContainer().querySelectorAll('.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out').forEach(b=>b.addEventListener('click',shut))}}
+  apop=new maplibregl.Popup({closeButton:true,closeOnMove:false,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(ll).setDOMContent(el).addTo(map);apin.hook()}
+apin.hook=()=>{if(!apin.w){apin.w=1;const shut=()=>{if(apop)apop.remove()};for(const ev of ['wheel','dragstart','dblclick','pitchstart','rotatestart'])map.on(ev,shut);map.on('movestart',e=>{if(e.originalEvent)shut()});map.on('touchstart',e=>{if(e.originalEvent&&e.originalEvent.touches&&e.originalEvent.touches.length>1)shut()});map.getContainer().querySelectorAll('.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out').forEach(b=>b.addEventListener('click',shut))}}
+function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=document.createElement('div');el.className='apin';
+  el.innerHTML=`<b>${esc(u.n)}</b><span>${pct(n,p,0)} speak ${esc(L.n)}</span><div><button type="button" class="go" aria-label="Open ${esc(u.n)}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 10.4 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Open</button></div>`;
+  el.querySelector('.go').onclick=()=>{if(apop)apop.remove();sel=u;show(sel)};
+  apop=new maplibregl.Popup({closeButton:true,closeOnMove:false,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(ll).setDOMContent(el).addTo(map);apin.hook()}
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
 function setMode(m){if(m===mode)return;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
   $('panel').classList.toggle('areamode',m==='area');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
@@ -410,7 +416,7 @@ function addData(){
   map.addSource('ste',{type:'geojson',data:D.s.ste,tolerance:0.3});
   // A white wash over the base map, shown only while areas are picked, so the picked ones stand forward.
   map.addLayer({id:'wash',type:'background',layout:{visibility:'none'},paint:{'background-color':'#ffffff','background-opacity':0.5}},below);
-  map.addSource('alabel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.on('zoom',afit);map.addSource('alabel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   {let tf=below&&map.getLayoutProperty(below,'text-font');if(!Array.isArray(tf)||typeof tf[0]!=='string')tf=['Noto Sans Bold'];else tf=tf.map(f=>f.replace(/Regular|Italic/,'Bold'));
    map.addLayer({id:'alabel',type:'symbol',source:'alabel',layout:{'text-field':['get','n'],'text-font':tf,'text-size':['interpolate',['linear'],['zoom'],6,13,12,17],'text-max-width':9,'text-allow-overlap':true,'text-ignore-placement':true,'text-letter-spacing':0.02},paint:{'text-color':'#00393a','text-halo-color':'rgba(255,255,255,0.92)','text-halo-width':2,'text-halo-blur':0.5}})}
   for(const l of LAYS){
@@ -442,7 +448,7 @@ function addData(){
   for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(0,0,0,0)','line-width':0}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
-    map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}sel=f.properties;if(typeof sel.b==='string')sel.b=JSON.parse(sel.b);show(sel)});
+    map.on('click',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);lpin(u,e.lngLat)});
     map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';tip.textContent=mode==='area'?atip(s):s.n+(s.e?' (estimate)':'')+': '+(who==='nw'?fmt(nw)+' speak '+L.n+' and speak English not well or not at all, '+pct(nw,p)+' of residents. '+(n?'Another '+fmt(Math.max(0,n-nw))+' speak '+L.n+' and English very well, well or did not say.':''):who==='hi'?fmt(Math.max(0,n-nw))+' speak '+L.n+' and speak English very well, well or did not say, '+pct(Math.max(0,n-nw),p)+' of residents. '+(n?'Another '+fmt(nw)+' speak '+L.n+' and English not well or not at all.':''):fmt(n)+' speak '+L.n+', '+pct(n,p)+' of residents. '+(n?fmt(nw)+' of them speak English not well or not at all, and '+fmt(Math.max(0,n-nw))+' very well, well or did not say.':''))});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
