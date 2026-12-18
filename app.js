@@ -509,12 +509,12 @@ function pnote(){const n=$('pnote');if(!PL.on.sch||!PL.d){n.hidden=true;return}
   const t=document.createElement('span');t.textContent=PL.all?`All ${PL.d.sch.length} campuses, every language.`:c.length?`${sc} ${sc===1?'school teaches':'schools teach'} ${L.n} at ${c.length} ${c.length===1?'campus':'campuses'} in Victoria.`:`No accredited school in Victoria teaches ${L.n}.`;n.appendChild(t);
   const lb=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=PL.all;cb.onchange=()=>{PL.all=cb.checked;pupd()};lb.appendChild(cb);lb.appendChild(document.createTextNode('Show schools for every language'));n.appendChild(lb)}
 function pupd(){if(!PL.d||!map.getSource('pl-sch'))return;map.getSource('pl-sch').setData(pfc('sch'));pnote();if(PL.pop)PL.pop.remove()}
-async function pload(){if(PL.d)return PL.d;PL.ld=PL.ld||Promise.all([getJSON('data/campaign/places.json'),getJSON('data/campaign/amep.json').catch(()=>({eng:[]}))]).then(([a,b])=>{a.eng=b.eng;return a});PL.d=await PL.ld;
-  for(const k of ['eng','svc','sch']){map.addSource('pl-'+k,{type:'geojson',data:pfc(k)});
+function pload(){if(PL.d)return Promise.resolve(PL.d);PL.ld=PL.ld||(async()=>{const [a,b]=await Promise.all([getJSON('data/campaign/places.json'),getJSON('data/campaign/amep.json').catch(()=>({eng:[]}))]);a.eng=b.eng;PL.d=a;
+  for(const k of ['eng','svc','sch']){if(map.getSource('pl-'+k))continue;map.addSource('pl-'+k,{type:'geojson',data:pfc(k)});
     map.addLayer({id:'pl-'+k,type:'circle',source:'pl-'+k,layout:{visibility:'none'},paint:{'circle-color':PCOL[k],'circle-radius':['interpolate',['linear'],['zoom'],4,3.5,10,6,14,8],'circle-stroke-color':'#ffffff','circle-stroke-width':['interpolate',['linear'],['zoom'],4,1,10,2]}});
     map.on('mouseenter','pl-'+k,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','pl-'+k,()=>map.getCanvas().style.cursor='');
     map.on('click','pl-'+k,e=>{e.preventDefault();const f=e.features&&e.features[0];if(!f)return;ppop(f.properties.k,f.geometry.coordinates)})}
-  return PL.d}
+  return a})().catch(e=>{PL.ld=null;PL.d=null;throw e});return PL.ld}
 function pHit(pt){const ids=['pl-sch','pl-svc','pl-eng'].filter(i=>map.getLayer(i)&&map.getLayoutProperty(i,'visibility')==='visible');return ids.length&&map.queryRenderedFeatures(pt,{layers:ids}).length>0}
 function safeUrl(u){try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}}
 function ppop(k,ll){const el=document.createElement('div'),ls=PL.d[k],at=ls.filter(r=>Math.abs(r.p[1]-ll[0])<1e-6&&Math.abs(r.p[0]-ll[1])<1e-6).filter(r=>k!=='sch'||PL.all||r.l.includes(L.n));
