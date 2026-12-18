@@ -135,6 +135,24 @@ jobs:
           fs.rmSync(`${O}/far/sa1`,{recursive:true,force:true});fs.mkdirSync(`${O}/far/sa1`,{recursive:true});
           for(const s of Object.keys(bys).sort()){const p=`${O}/far/sa1/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:bys[s]}));console.log('far sa1',s,bys[s].length,fs.statSync(p).size)}
           JS
+          node - <<'JS'
+          // Seats the shapefile left without a shape: take them from the ABS boundary service.
+          const fs=require('fs'),O='data/y2016',B='https://geo.abs.gov.au/arcgis/rest/services/ASGS2016/SED/MapServer/0/query';
+          const STN={1:'New South Wales',2:'Victoria',3:'Queensland',4:'South Australia',5:'Western Australia',6:'Tasmania',7:'Northern Territory',8:'Australian Capital Territory',9:'Other Territories'};
+          const bbox=g=>{let b=[180,90,-180,-90];const walk=a=>{if(typeof a[0]==='number'){if(a[0]<b[0])b[0]=a[0];if(a[1]<b[1])b[1]=a[1];if(a[0]>b[2])b[2]=a[0];if(a[1]>b[3])b[3]=a[1]}else a.forEach(walk)};walk(g.coordinates);return b.map(v=>+v.toFixed(3))};
+          const G=JSON.parse(fs.readFileSync(`${O}/g13_sed.json`,'utf8')).rows,far=JSON.parse(fs.readFileSync(`${O}/sed.geojson`,'utf8'));
+          const have=new Set(far.features.map(f=>f.properties.c)),miss=Object.keys(G).filter(c=>!have.has(c)&&!/(9494|9797)$/.test(c));
+          console.log('missing seats',miss.length,miss.join(' '));
+          const get=async(code,off)=>{const u=`${B}?where=${encodeURIComponent(`sed_code_2016='${code}'`)}&outFields=sed_code_2016,sed_name_2016&returnGeometry=true&outSR=4326&maxAllowableOffset=${off}&geometryPrecision=4&f=geojson`;
+            for(let k=0;k<4;k++){try{const r=await fetch(u);if(r.ok){const j=await r.json();if(j.features&&j.features[0]&&j.features[0].geometry)return j.features[0]}}catch(e){}await new Promise(r=>setTimeout(r,2000))}return null};
+          (async()=>{const mid={};let ok=0;
+            for(const c of miss){const raw=c.slice(3),st=raw[0];const f=await get(raw,0.0015),m=await get(raw,0.0005);if(!f||!m){console.log('no shape for',c);continue}ok++;
+              far.features.push({type:'Feature',properties:{c,n:String(f.properties.sed_name_2016),s:STN[st]||'',b:bbox(f.geometry)},geometry:f.geometry});
+              (mid[st]||(mid[st]=[])).push({type:'Feature',properties:{c},geometry:m.geometry})}
+            fs.writeFileSync(`${O}/sed.geojson`,JSON.stringify(far));
+            for(const st in mid){const p=`${O}/mid/sed/${st}.json`;const j=fs.existsSync(p)?JSON.parse(fs.readFileSync(p,'utf8')):{type:'FeatureCollection',features:[]};j.features.push(...mid[st]);fs.writeFileSync(p,JSON.stringify(j))}
+            console.log('filled',ok,'of',miss.length,'seats now',far.features.length);if(ok<miss.length)process.exit(1)})();
+          JS
           du -sh data/y2016
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
