@@ -14,7 +14,7 @@ const SF=4.5;const FAR1={fc:{type:'FeatureCollection',features:[]},st:new Set(),
 const DET={};LAYS.forEach(l=>DET[l]={fc:{type:'FeatureCollection',features:[]},have:new Set(),tiles:new Set()});
 let NAME={},sa1P=null;
 const STYLE='https://tiles.openfreemap.org/styles/positron';
-const SELC='#00393a',SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff',NONE=mix(LAND,'#3d4f4a',0.1);
+const SELC='#00393a',OCHRE=['#f4e8c8','#ead095','#ddae60','#c98a3e','#a86327'],ASELC='#6e3f17',SEA='#d9ebe7',LAND='#f5f3eb',EDGE='#ffffff',NONE=mix(LAND,'#3d4f4a',0.1);
 let D=null,lay='sa2',L=LANGS.find(l=>l.n==='Punjabi'),sel=null,stTot={},br=[],cols=[],ready=false,below;
 const wide=()=>innerWidth>760;
 
@@ -63,6 +63,8 @@ function paint(){
   for(const k of ['f-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-opacity',['interpolate',['linear'],['zoom'],8,op(0.88,0.14),13,op(0.8,0.1)]);
   if(map.getLayer('ff-'+lay))map.setPaintProperty('ff-'+lay,'fill-opacity',op(0.9,0.14));
   if(map.getLayer('wash'))map.setLayoutProperty('wash','visibility',fade?'visible':'none');
+  const ec=mode==='area'?ASELC:SELC;for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'line-color',ec);
+  if(map.getLayer('alabel'))map.setPaintProperty('alabel','text-color',ec);
   alabel();
   hint();
 }
@@ -202,14 +204,14 @@ function abox(u){let b=u&&u.b;if(typeof b==='string')b=JSON.parse(b);return b}
 function astats(){const sh=[];for(const c of Object.keys(D.g[lay].rows)){const [n,p]=ametric(c);if(n>0&&p>=100)sh.push(n/p)}sh.sort((a,b)=>a-b);
   const q=f=>sh.length?sh[Math.min(sh.length-1,Math.floor(f*sh.length))]:0;
   br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
-  const t='#005C5D',r=ramp([mix(LAND,t,.18),mix(LAND,t,.6),t,mix(t,'#000000',.4)]),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
+  const r=ramp(OCHRE),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
 function aread(){
   if(!asel.length){
     const rows=units().map(u=>{const r=arow(u.c)||[];return {u,p:r[0]||0,n:r[4]||0,w:r[5]||0}}).filter(x=>x.p>=300);
     const src=Object.values(D.g.sa2.rows),P=src.reduce((a,r)=>a+(r[0]||0),0),N=src.reduce((a,r)=>a+(r[4]||0),0),W=src.reduce((a,r)=>a+(r[5]||0),0);
     const k=ashade==='nw'?'w':'n',top=rows.slice().sort((a,b)=>b[k]/b.p-a[k]/a.p).slice(0,8);
     $('read').innerHTML=`<h2>Australia</h2><p class="sub">${fmt(N)} people, ${pct(N,P)} of residents, speak a language other than English at home. ${fmt(W)} of them speak English not well or not at all.</p>
-    <h3>${ashade==='nw'?'Highest share with another language and little English':'Highest share speaking another language'}</h3><ul class="list">${top.map(x=>`<li data-c="${esc(x.u.c)}"><span>${esc(x.u.n)}</span><b>${pct(x[k],x.p)}</b><i class="bar" style="width:${100*(x[k]/x.p)/(top[0][k]/top[0].p)}%;--fc:#005C5D"></i></li>`).join('')}</ul>
+    <h3>${ashade==='nw'?'Highest share with another language and little English':'Highest share speaking another language'}</h3><ul class="list">${top.map(x=>`<li data-c="${esc(x.u.c)}"><span>${esc(x.u.n)}</span><b>${pct(x[k],x.p)}</b><i class="bar" style="width:${100*(x[k]/x.p)/(top[0][k]/top[0].p)}%;--fc:#c98a3e"></i></li>`).join('')}</ul>
     <p class="sub">Tap an area on the map, or type its name above, to see its languages. Add more than one to count them together.</p>`;
     $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>afocus(aunit(li.dataset.c)));return}
   const ls=D.g[lay].langs,t={p:0,n:0,w:0,a:0,L:ls.map(()=>[0,0])};
