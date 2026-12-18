@@ -430,7 +430,8 @@ function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button
   $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
   if(!PL.on.hosp){C.hosOn=true;const b=document.querySelector('#places button[data-p="hosp"]');if(b)b.click()}
   csrc();chsLoad();astats();key();if(C.pts)ccomp();cread();paint();if(C.pts)cfly()}
-function cend(){C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
+let CPIN=null;function cpin(){const p=mode==='catch'&&C.pts&&C.pts.length===1?C.pts[0]:null;if(!p){if(CPIN){CPIN.remove();CPIN=null}return}if(!CPIN){const el=document.createElement('div');el.className='cpin';el.setAttribute('aria-hidden','true');CPIN=new maplibregl.Marker({element:el,anchor:'bottom'})}CPIN.setLngLat(p).addTo(map)}
+function cend(){if(CPIN){CPIN.remove();CPIN=null}C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
 function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'hcat-f',type:'fill',source:'hcat',filter:['==',['get','k'],'w'],paint:{'fill-color':'#1f5fa8','fill-opacity':0.10}});
   map.addLayer({id:'hcat-l',type:'line',source:'hcat',filter:['==',['get','k'],'w'],paint:{'line-color':'#1f5fa8','line-width':2.4}});
@@ -451,7 +452,7 @@ function ccomp(){hcatDraw();if(C.ca&&C.cm==='area'&&A2L){const w=new Set(C.ca.w)
     for(const [px,py] of C.pts){const dx=(x-px)*KX(py),dy=(y-py)*110.57;if(dx*dx+dy*dy<=r*r||(px>=b[0]&&px<=b[2]&&py>=b[1]&&py<=b[3]&&cinGeom([px,py],f.geometry))){out.push(u);break}}}
   asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}},{type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}])})}
 function cfly(){if(!C.pts)return;if(C.ca&&C.cm==='area'){const bs=C.ca.w.map(c=>(NAME.lga[c]||{}).b).filter(Boolean);if(bs.length){fly([Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1])),Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]);return}}const xs=C.pts.map(p=>p[0]),ys=C.pts.map(p=>p[1]),dy=C.r/110.57,dx=C.r/KX(ys[0]);fly([Math.min(...xs)-dx,Math.min(...ys)-dy,Math.max(...xs)+dx,Math.max(...ys)+dy])}
-function cset(pts,name,sub){C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;C.ca=CA_NEXT;CA_NEXT=null;if(C.ca)C.cm='area';ccomp();cread();paint();cfly()}
+function cset(pts,name,sub){C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;C.ca=CA_NEXT;CA_NEXT=null;if(C.ca)C.cm='area';ccomp();cread();paint();cpin();cfly()}
 function cread(){
   if(!C.pts){$('read').innerHTML=`<h2>Pick a centre</h2><p class="sub">Type a suburb, town or hospital above, tap anywhere on the map, or tap a hospital on it. You can also pick a Victorian health service. The panel then counts the languages of everyone who lives within ${C.r} km.</p>`;return}
   const ls=D.g.sa2.langs,t={p:0,n:0,w:0,L:ls.map(()=>[0,0])};
@@ -467,7 +468,7 @@ function cread(){
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
   ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
   <div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
-  $('cclear').onclick=()=>{C.pts=null;C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
+  $('cclear').onclick=()=>{C.pts=null;cpin();C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
   $('read').querySelectorAll('.cmode button').forEach(b=>b.onclick=()=>{C.cm=b.dataset.m;ccomp();cread();paint();cfly()});
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
   open(true)}
@@ -485,17 +486,21 @@ $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,n
   const find=s=>{s=fold(s).trim();if(!s)return[];const out=[];
     for(const u of D.s.sa2.features.map(f=>f.properties)){if(!D.g.sa2.rows[u.c])continue;const n=fold(u.n),i=n.indexOf(s);if(i>=0)out.push([i===0?0:2,{k:'s',u,n:u.n,t:STATES[u.s]||u.s||''}])}
     if(PL.d)PL.d.hosp.forEach(r=>{const n=fold(r.n),i=n.indexOf(s);if(i>=0)out.push([i===0?1:3,{k:'h',r,n:r.n,t:r.pr?'Private hospital':'Public hospital'}])});
-    return out.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n)).slice(0,8).map(x=>x[1])};
+    const r=out.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n)).slice(0,7).map(x=>x[1]);if(s.length>=3)r.push({k:'a',n:'Find the address “'+q.value.trim()+'”',t:'Street address'});return r};
+  let GL=0;const geo=txt=>{const now=Date.now();if(now-GL<1200)return;GL=now;ul.innerHTML='<li class="none">Looking up the address…</li>';ul.hidden=false;
+    fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=au&limit=5&q='+encodeURIComponent(txt),{headers:{'Accept-Language':'en'}}).then(r=>r.ok?r.json():[]).then(js=>{list=js.map(j=>({k:'g',p:[+j.lon,+j.lat],n:j.display_name.split(', ').slice(0,3).join(', '),t:''}));ix=list.length?0:-1;
+      ul.innerHTML=(list.length?list.map((x,i)=>`<li id="csug${i}" role="option" data-i="${i}">${esc(x.n)}</li>`).join(''):'<li class="none">No address matches.</li>')+'<li class="none osm">Address search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</li>';ul.hidden=false;q.setAttribute('aria-expanded','true');mark();q.focus()}).catch(()=>{ul.innerHTML='<li class="none">The address search is not answering just now.</li>'})};
   const close=()=>{ul.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant');ix=-1};
   const mark=()=>{ul.querySelectorAll('li[data-i]').forEach(li=>li.setAttribute('aria-selected',+li.dataset.i===ix?'true':'false'));if(ix>=0)q.setAttribute('aria-activedescendant','csug'+ix)};
   const show=()=>{if(!ready)return;list=find(q.value);ix=list.length?0:-1;if(!q.value.trim()){close();return}
     ul.innerHTML=list.length?list.map((x,i)=>`<li id="csug${i}" role="option" data-i="${i}">${esc(x.n)}<small>${esc(x.t)}</small></li>`).join(''):'<li class="none">No suburb, town or hospital matches.</li>';ul.hidden=false;q.setAttribute('aria-expanded','true');mark()};
-  const choose=i=>{const x=list[i];if(!x)return;q.value='';close();q.blur();$('chs').value='';
+  const choose=i=>{const x=list[i];if(!x)return;if(x.k==='a'){geo(q.value.trim());return}q.value='';close();q.blur();$('chs').value='';
+    if(x.k==='g'){cset([x.p],x.n);return}
     if(x.k==='h')cset([[x.r.p[1],x.r.p[0]]],x.r.n);else{const b=abox(x.u);cset([lpt(x.u.c,b)||[(b[0]+b[2])/2,(b[1]+b[3])/2]],x.u.n)}};
   q.addEventListener('input',show);q.addEventListener('focus',()=>{if(q.value.trim())show()});
   q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&list.length){ix=(ix+1)%list.length;mark();e.preventDefault()}else if(e.key==='ArrowUp'&&list.length){ix=(ix-1+list.length)%list.length;mark();e.preventDefault()}else if(e.key==='Enter'){if(ix>=0)choose(ix);e.preventDefault()}else if(e.key==='Escape')close()});
   ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();choose(+li.dataset.i)}});
-  q.addEventListener('blur',()=>setTimeout(close,120))})();
+  q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q&&!ul.matches(':hover'))close()},150))})();
 // Tap the map to centre the circle there, or on the hospital tapped.
 map.on('click',e=>{if(mode!=='catch'||!ready)return;
   const hl=map.getLayer('pl-hosp')&&map.getLayoutProperty('pl-hosp','visibility')==='visible'?map.queryRenderedFeatures(e.point,{layers:['pl-hosp']}):[];

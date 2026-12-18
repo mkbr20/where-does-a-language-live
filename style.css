@@ -329,3 +329,7 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .agchip.on i{border-color:#fff}
 .agchip:hover{opacity:1}
 .agchip:focus-visible{outline:2px solid #005C5D;outline-offset:2px}
+
+.cpin{width:26px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 34'%3E%3Cpath d='M13 33C13 33 2 20 2 12.5a11 11 0 0 1 22 0C24 20 13 33 13 33z' fill='%23005C5D' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='13' cy='12.5' r='4' fill='%23fff'/%3E%3C/svg%3E") no-repeat center/contain;pointer-events:none}
+#csug li.osm{font-size:12px;justify-content:flex-start}
+#csug li.osm a{color:var(--teal)}
