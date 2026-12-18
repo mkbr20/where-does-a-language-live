@@ -99,18 +99,21 @@ jobs:
           const pick=(p,re)=>{for(const k of Object.keys(p))if(re.test(k))return p[k];return undefined};
           const code={sa2:p=>String(pick(p,/^SA2_MAIN/i)),lga:p=>'LGA'+pick(p,/^LGA_CODE/i),ced:p=>'CED'+pick(p,/^CED_CODE/i),sed:p=>'SED'+pick(p,/^SED_CODE/i),ste:p=>String(pick(p,/^STE_CODE/i)),sa1:p=>String(pick(p,/^SA1_MAIN/i))};
           const name={sa2:/^SA2_NAME/i,lga:/^LGA_NAME/i,ced:/^CED_NAME/i,sed:/^SED_NAME/i,ste:/^STE_NAME/i};
+          const STN={1:'New South Wales',2:'Victoria',3:'Queensland',4:'South Australia',5:'Western Australia',6:'Tasmania',7:'Northern Territory',8:'Australian Capital Territory',9:'Other Territories'};
+          // Electorate shapes carry no state field: the first digit of the code is the state.
+          const stc=(p,c)=>{const v=pick(p,/^STE_CODE/i);return v!=null?String(v):String(c).replace(/^\D+/,'')[0]};
           const bbox=g=>{let b=[180,90,-180,-90];const walk=a=>{if(typeof a[0]==='number'){if(a[0]<b[0])b[0]=a[0];if(a[1]<b[1])b[1]=a[1];if(a[0]>b[2])b[2]=a[0];if(a[1]>b[3])b[3]=a[1]}else a.forEach(walk)};walk(g.coordinates);return b.map(v=>+v.toFixed(3))};
           const G={};for(const l of ['sa1','sa2','lga','ced','sed'])G[l]=JSON.parse(fs.readFileSync(`${O}/g13_${l}.json`,'utf8')).rows;
           for(const l of ['sa2','lga','ced','sed','ste']){
             const far=JSON.parse(fs.readFileSync(`/tmp/far_${l}.json`,'utf8'));const seen=new Set(),feats=[];
             for(const f of far.features){if(!f.geometry)continue;const p=f.properties,c=code[l](p);if(seen.has(c))continue;if(l!=='ste'&&!G[l][c])continue;seen.add(c);
-              feats.push({type:'Feature',properties:{c,n:String(pick(p,name[l])||''),s:String(pick(p,/^STE_NAME/i)||''),b:bbox(f.geometry)},geometry:f.geometry})}
+              feats.push({type:'Feature',properties:{c,n:String(pick(p,name[l])||''),s:String(pick(p,/^STE_NAME/i)||STN[stc(p,c)]||''),b:bbox(f.geometry)},geometry:f.geometry})}
             fs.writeFileSync(`${O}/${l}.geojson`,JSON.stringify({type:'FeatureCollection',features:feats}));
             console.log(l,'far',feats.length,'of',far.features.length,'with data',l==='ste'?'-':Object.keys(G[l]).length,fs.statSync(`${O}/${l}.geojson`).size);
             if(l==='ste')continue;
             const mid=JSON.parse(fs.readFileSync(`/tmp/mid_${l}.json`,'utf8')),by={};
-            for(const f of mid.features){if(!f.geometry)continue;const p=f.properties,c=code[l](p);if(!G[l][c])continue;const st=String(pick(p,/^STE_CODE/i));(by[st]||(by[st]=[])).push({type:'Feature',properties:{c},geometry:f.geometry})}
-            fs.mkdirSync(`${O}/mid/${l}`,{recursive:true});
+            for(const f of mid.features){if(!f.geometry)continue;const p=f.properties,c=code[l](p);if(!G[l][c])continue;const st=stc(p,c);(by[st]||(by[st]=[])).push({type:'Feature',properties:{c},geometry:f.geometry})}
+            fs.rmSync(`${O}/mid/${l}`,{recursive:true,force:true});fs.mkdirSync(`${O}/mid/${l}`,{recursive:true});
             for(const s in by){const p=`${O}/mid/${l}/${s}.json`;fs.writeFileSync(p,JSON.stringify({type:'FeatureCollection',features:by[s]}));console.log(' ',p,by[s].length,fs.statSync(p).size)}
           }
           // Suburb to council, by the point inside each suburb
