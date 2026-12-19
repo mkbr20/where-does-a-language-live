@@ -449,7 +449,7 @@ function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',
     map.addLayer({id:'cadd-l',type:'line',source:'cadd',paint:{'line-color':['case',['==',['get','k'],'d'],'#7d8786','#b4561f'],'line-width':2,'line-dasharray':[2,1.5]}})}
   if(map.getSource('ccirc'))return;map.addSource('ccirc',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'ccirc-f',type:'fill',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#005C5D','fill-opacity':0.05}});
-  map.addLayer({id:'ccirc-l',type:'line',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'line-color':'#005C5D','line-width':2.2,'line-dasharray':[3,2]}});
+  map.addLayer({id:'ccirc-c',type:'line',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'line-color':'#ffffff','line-width':4.5,'line-opacity':0.75}});map.addLayer({id:'ccirc-l',type:'line',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'line-color':'#003f40','line-width':2.2,'line-dasharray':[3,2]}});
   map.addLayer({id:'ccirc-p',type:'circle',source:'ccirc',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':'#005C5D','circle-radius':6,'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
 const KX=lat=>111.32*Math.cos(lat*Math.PI/180);
 function caddSA2(){const out=[];for(const a of C.add){if(a.k==='sa1')continue;if(a.k==='sa2')out.push(a.c);else if(A2L)for(const [s2,l] of Object.entries(A2L))if(l===a.c)out.push(s2)}return out}
@@ -523,7 +523,7 @@ function ccomp0(){hcatDraw();if(C.ca&&C.cm==='area'&&A2L){const w=new Set(C.ca.w
     const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.map((p,i)=>({type:'Feature',properties:{n:(C.hn||[])[i]||''},geometry:{type:'Point',coordinates:p}}))});return}
   const r=C.r,out=[];if(C.circOn)for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
     for(const [px,py] of C.pts){const dx=(x-px)*KX(py),dy=(y-py)*110.57;if(dx*dx+dy*dy<=r*r||(px>=b[0]&&px<=b[2]&&py>=b[1]&&py<=b[3]&&cinGeom([px,py],f.geometry))){out.push(u);break}}}
-  asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[...(C.circOn&&!C.build?[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}}]:[]),{type:'Feature',properties:{n:(C.hn||[])[C.pts.indexOf(p)]||''},geometry:{type:'Point',coordinates:p}}])})}
+  asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[...(C.circOn?[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}}]:[]),{type:'Feature',properties:{n:(C.hn||[])[C.pts.indexOf(p)]||''},geometry:{type:'Point',coordinates:p}}])})}
 function cfly(){if(!C.pts)return;if(C.ca&&C.cm==='area'){const bs=C.ca.w.map(c=>(NAME.lga[c]||{}).b).filter(Boolean);if(bs.length){fly([Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1])),Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]);return}}const xs=C.pts.map(p=>p[0]),ys=C.pts.map(p=>p[1]),dy=C.r/110.57,dx=C.r/KX(ys[0]);fly([Math.min(...xs)-dx,Math.min(...ys)-dy,Math.max(...xs)+dx,Math.max(...ys)+dy])}
 function cset(pts,name,sub){C.hn=C.hnNext||null;C.hnNext=null;if(!CA_NEXT&&HSHADE)hshade('');C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;C.ca=CA_NEXT;CA_NEXT=null;if(C.ca)C.cm='area';ccomp();cread();paint();cpin();cfly()}
 function cread(){
