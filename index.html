@@ -4,7 +4,7 @@
 <meta name="description" content="A map of Australia where you pick a language and every small area, suburb, council or federal or state electorate fills with colour by the share of its residents who speak it at home, from the 2021 Census.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@500;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=137">
+<link rel="stylesheet" href="style.css?v=138">
 </head><body>
 <div id="map" role="region" aria-label="Map of Australia with each area shaded by the share of residents who speak the chosen language at home"></div>
 <div id="load">Loading the map</div>
@@ -18,13 +18,9 @@
   <div id="cpick" class="catchonly"><div id="cqw"><input id="cq" placeholder="Type a suburb, hospital or address" aria-label="Find a catchment: a suburb, hospital, street address or health service" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="csug" autocomplete="off" spellcheck="false"><ul id="csug" role="listbox" aria-label="Matching places" hidden></ul></div><button id="cfind" class="ghost" type="button" aria-expanded="false" aria-controls="browse">Find a catchment</button></div>
   <div id="ckey" class="catchonly" hidden></div>
   <p class="chint catchonly">Or tap the map to drop a pin, then shape the catchment below.</p>
-  <section id="cbuild" class="catchonly" aria-label="Build your catchment">
-    <div class="cbh"><b>Your catchment</b><button type="button" id="cbgo" class="cbgo">Build catchment</button><button type="button" id="cbdone" class="cbgo" hidden>Done</button></div>
-    <div class="cbrow"><span class="cbl">Area</span><nav id="cbase" aria-label="Set the area by"><button type="button" data-m="circ" class="on" aria-pressed="true">Circle</button><button type="button" data-m="draw" aria-pressed="false">Draw</button></nav><button type="button" id="ccirc" class="cswitch on" aria-pressed="true" hidden>Shown</button><div id="crad"><button type="button" id="crm" class="ghost" aria-label="Smaller circle">−</button><input id="crng" type="range" min="0.5" max="50" step="0.5" value="10" aria-label="Distance from the centre in kilometres"><button type="button" id="crp" class="ghost" aria-label="Bigger circle">+</button><b id="crv">10 km</b></div><button type="button" id="caddc" class="caddc">Add another circle</button><div id="cdrawt" hidden><button type="button" id="cdrawb" class="ghost">Draw a shape</button><button type="button" id="cdrawx" class="ghost" hidden>Clear drawing</button></div></div>
-    <div class="cbrow"><span class="cbl">Each tap adds</span><nav id="cby" aria-label="Each tap adds"><button type="button" data-b="auto" class="on" aria-pressed="true">Automatic</button><button type="button" data-b="sa1" aria-pressed="false">Small area</button><button type="button" data-b="sa2" aria-pressed="false">Suburb</button><button type="button" data-b="lga" aria-pressed="false">Council</button></nav></div>
-    <div id="clist" hidden></div>
-    <p class="sub cbhint" id="cbhint"></p>
-    <div class="cbfoot"><button type="button" id="cwipe" class="cwipe">Clear catchment</button></div>
+  <section id="cbuild" class="catchonly" aria-label="Your catchment">
+    <div class="cbh"><b>Your catchment</b><button type="button" id="cbgo" class="cbgo">Build catchment</button></div>
+    <p class="sub" id="cbnote">Build it on the map with circles, shapes and taps. The toolbar sits at the bottom of the map.</p>
   </section>
   <select id="chs" hidden aria-hidden="true" tabindex="-1"><option value="">Pick a health service</option></select>
   <div class="lbl areaonly">Speakers, by how well they speak English</div>
@@ -51,7 +47,24 @@
 <div id="tip"></div>
 <button id="zin" type="button" hidden>Zoom in to see small areas</button>
 <script src="lib/maplibre-gl.js"></script>
+<div id="ctool" hidden role="toolbar" aria-label="Build your catchment">
+  <div id="ctray"><div id="crad"><button type="button" id="crm" class="ghost" aria-label="Smaller circle">−</button><input id="crng" type="range" min="0.5" max="50" step="0.5" value="10" aria-label="Distance from the centre in kilometres"><button type="button" id="crp" class="ghost" aria-label="Bigger circle">+</button><b id="crv">10 km</b></div><button type="button" id="caddc" class="caddc">+ Add a circle</button><div id="cdrawt" hidden><button type="button" id="cdrawb" class="caddc">Draw a shape</button><button type="button" id="cdrawx" hidden>Clear drawing</button></div><button type="button" id="ccirc" hidden>Shown</button></div>
+  <div id="clist" hidden></div>
+  <p id="cbhint"></p>
+  <div id="cset" hidden><span>Each tap adds</span><nav id="cby" aria-label="Each tap adds"><button type="button" data-b="auto" class="on" aria-pressed="true">Automatic</button><button type="button" data-b="sa1" aria-pressed="false">Small area</button><button type="button" data-b="sa2" aria-pressed="false">Suburb</button><button type="button" data-b="lga" aria-pressed="false">Council</button></nav><small>Changing this keeps your catchment.</small></div>
+  <div class="ctbar">
+    <nav id="cbase" aria-label="Set the area by"><button type="button" data-m="circ" class="on" aria-pressed="true" title="Circle"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg><span>Circle</span></button><button type="button" data-m="draw" aria-pressed="false" title="Draw a shape"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 17l3-10 7 2 4 8-9 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Draw</span></button></nav>
+    <i class="ctsep"></i>
+    <button type="button" class="ctb" id="ctadd" aria-pressed="false" title="Tap areas to add them"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Add</span></button>
+    <button type="button" class="ctb" id="ctrem" aria-pressed="false" title="Tap areas to remove them"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Remove</span></button>
+    <i class="ctsep"></i>
+    <button type="button" class="ctb" id="ctundo" title="Undo"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7L5 11l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11h9a5 5 0 010 10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Undo</span></button>
+    <button type="button" class="ctb" id="cwipe" title="Clear the catchment"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Clear</span></button>
+    <button type="button" class="ctb" id="ctset" aria-pressed="false" title="What each tap adds"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Units</span></button>
+    <button type="button" id="cbdone" class="ctdone">Done</button>
+  </div>
+</div>
 <script src="common/langs.js?v=83"></script>
 <script src="common/map.js?v=83"></script>
-<script src="app.js?v=137"></script>
+<script src="app.js?v=138"></script>
 </body></html>
