@@ -425,7 +425,7 @@ function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(ap
   else setLang(L)}
 // By catchment: a circle round a place, a tapped point, a hospital or a Victorian health service's hospitals;
 // every suburb whose centre falls inside is counted together.
-const C={pts:null,name:'',sub:'',r:25,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'sa2',drop:[],back:null,hn:null};let CA_NEXT=null;
+const C={pts:null,name:'',sub:'',r:10,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'auto',drop:[],back:null,hn:null};let CA_NEXT=null;
 function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button[data-l="sa2"]');if(b)b.click()}
   $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
   map.doubleClickZoom.disable();hosBtn();fineLoad();
@@ -441,6 +441,7 @@ function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',
   if(!map.getSource('hall')){map.addSource('hall',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('hcat-f')?'hcat-f':undefined;
     map.addLayer({id:'hall-f',type:'fill',source:'hall',filter:['==',['get','t'],'f'],paint:{'fill-color':['get','col'],'fill-opacity':0.32}},bf);
     map.addLayer({id:'hall-l',type:'line',source:'hall',paint:{'line-color':['get','col'],'line-width':['case',['==',['get','t'],'f'],0,2.6],'line-opacity':['case',['==',['get','t'],'f'],0.9,1]}},bf)}
+  if(!map.getSource('chov')){map.addSource('chov',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'chov-f',type:'fill',source:'chov',paint:{'fill-color':'#f2c14e','fill-opacity':0.35}});map.addLayer({id:'chov-l',type:'line',source:'chov',paint:{'line-color':'#c98a3e','line-width':2}})}
   if(!map.getSource('cadd')){map.addSource('cadd',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'cadd-f',type:'fill',source:'cadd',paint:{'fill-color':['case',['==',['get','k'],'d'],'#ffffff','#b4561f'],'fill-opacity':['case',['==',['get','k'],'d'],0.75,0.16]}});
     map.addLayer({id:'cadd-l',type:'line',source:'cadd',paint:{'line-color':['case',['==',['get','k'],'d'],'#7d8786','#b4561f'],'line-width':2,'line-dasharray':[2,1.5]}})}
@@ -449,11 +450,19 @@ function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',
   map.addLayer({id:'ccirc-l',type:'line',source:'ccirc',filter:['==',['geometry-type'],'Polygon'],paint:{'line-color':'#005C5D','line-width':2.2,'line-dasharray':[3,2]}});
   map.addLayer({id:'ccirc-p',type:'circle',source:'ccirc',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':'#005C5D','circle-radius':6,'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
 const KX=lat=>111.32*Math.cos(lat*Math.PI/180);
-function caddSA2(){const out=[];for(const a of C.add){if(a.k==='sa2')out.push(a.c);else if(A2L)for(const [s2,l] of Object.entries(A2L))if(l===a.c)out.push(s2)}return out}
-function caddDraw(){const s=map.getSource('cadd');if(!s)return;const fs=[];for(const a of C.add){const f=(D.s[a.k]||{features:[]}).features.find(x=>x.properties.c===a.c);if(f)fs.push({type:'Feature',properties:{k:'a'},geometry:f.geometry})}for(const a of C.drop){const f=D.s.sa2.features.find(x=>x.properties.c===a.c);if(f)fs.push({type:'Feature',properties:{k:'d'},geometry:f.geometry})}s.setData({type:'FeatureCollection',features:fs})}
-function cunitAt(ll){const p=[ll.lng,ll.lat];if(C.by==='lga'){const f=D.s.lga.features.find(x=>{const b=x.properties.b;return b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&cinGeom(p,x.geometry)});return f?{k:'lga',c:f.properties.c,n:f.properties.n.replace(/ \(Vic\.\)| \(.*\)$/,'')}:null}
+function caddSA2(){const out=[];for(const a of C.add){if(a.k==='sa1')continue;if(a.k==='sa2')out.push(a.c);else if(A2L)for(const [s2,l] of Object.entries(A2L))if(l===a.c)out.push(s2)}return out}
+function caddDraw(){const s=map.getSource('cadd');if(!s)return;const fs=[];for(const a of C.add){const g=a.g||((D.s[a.k]||{features:[]}).features.find(x=>x.properties.c===a.c)||{}).geometry;if(g)fs.push({type:'Feature',properties:{k:'a'},geometry:g})}for(const a of C.drop){const g=a.g||(D.s.sa2.features.find(x=>x.properties.c===a.c)||{}).geometry;if(g)fs.push({type:'Feature',properties:{k:'d'},geometry:g})}s.setData({type:'FeatureCollection',features:fs})}
+const S1C={};let sa1Rows=null;
+function sa1At(ll){const k=ll.lng.toFixed(5)+','+ll.lat.toFixed(5);if(S1C[k])return S1C[k];const u=ABS+"SA1/MapServer/0/query?geometry="+ll.lng.toFixed(6)+","+ll.lat.toFixed(6)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=sa1_code_2021,sa2_name_2021&returnGeometry=true&outSR=4326&geometryPrecision=6&f=geojson";
+  return S1C[k]=fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];return f?{k:'sa1',c:String(f.properties.sa1_code_2021),n:'small area in '+f.properties.sa2_name_2021,g:f.geometry}:null}).catch(()=>{delete S1C[k];return null})}
+function sa1Load(){if(D.g.sa1)return Promise.resolve(D.g.sa1);sa1P=sa1P||getJSON(DP+'g13_sa1.json');return sa1P.then(j=>D.g.sa1=j).catch(e=>{sa1P=null;throw e})}
+function sa2At(p){return D.s.sa2.features.find(x=>{const b=abox(x.properties);return b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&cinGeom(p,x.geometry)})}
+function autoBy(ll){const f=sa2At([ll.lng,ll.lat]);if(!f)return 'sa2';const c=f.properties.c,s4=+c.slice(0,3),b=abox(f.properties);if(s4>=206&&s4<=214)return 'sa2';return b&&(b[2]-b[0])*(b[3]-b[1])<0.004?'sa2':'sa1'}
+function cunitAt(ll,by){by=by||C.by;const p=[ll.lng,ll.lat];if(by==='lga'){const f=D.s.lga.features.find(x=>{const b=x.properties.b;return b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&cinGeom(p,x.geometry)});return f?{k:'lga',c:f.properties.c,n:f.properties.n.replace(/ \(Vic\.\)| \(.*\)$/,'')}:null}
   const f=D.s.sa2.features.find(x=>{const b=abox(x.properties);return b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&cinGeom(p,x.geometry)});return f?{k:'sa2',c:f.properties.c,n:f.properties.n}:null}
-function ctoggle(ll){const u=cunitAt(ll);if(!u)return;if(u.k==='lga'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;ctoggle(ll)}).catch(()=>{});return}const i=C.add.findIndex(a=>a.k===u.k&&a.c===u.c);if(i>=0)C.add.splice(i,1);else if(u.k==='sa2'&&C.drop.some(d=>d.c===u.c))C.drop=C.drop.filter(d=>d.c!==u.c);else if(u.k==='sa2'&&asel.some(x=>x.c===u.c))C.drop.push(u);else C.add.push(u);ccomp();cread();paint()}
+function ctoggle(ll){const by=C.by==='auto'?autoBy(ll):C.by;if(by==='sa1'){Promise.all([sa1At(ll),sa1Load()]).then(([u])=>{if(!u)return;const par=u.c.slice(0,9),inC=asel.some(x=>x.c===par&&!C.add.some(a=>a.k==='sa2'&&a.c===par));
+    const ai=C.add.findIndex(a=>a.k==='sa1'&&a.c===u.c),di=C.drop.findIndex(a=>a.k==='sa1'&&a.c===u.c);if(ai>=0)C.add.splice(ai,1);else if(di>=0)C.drop.splice(di,1);else if(inC)C.drop.push(u);else C.add.push(u);ccomp();cread();paint()}).catch(()=>{});return}
+  const u=cunitAt(ll,by);if(!u)return;if(u.k==='lga'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;ctoggle(ll)}).catch(()=>{});return}const i=C.add.findIndex(a=>a.k===u.k&&a.c===u.c);if(i>=0)C.add.splice(i,1);else if(u.k==='sa2'&&C.drop.some(d=>d.c===u.c))C.drop=C.drop.filter(d=>d.c!==u.c);else if(u.k==='sa2'&&asel.some(x=>x.c===u.c))C.drop.push(u);else C.add.push(u);ccomp();cread();paint()}
 function hosBtn(){const b=$('chos');if(!b)return;const on=!!PL.on.hosp;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.lastChild.textContent=on?'Hide hospitals':'Show hospitals'}
 const HCOL=['#e07a5f','#3d85c6','#8e7cc3','#6aa84f','#c27ba0','#f1c232','#e69138','#45818e','#cc4125','#76a5af','#a64d79','#38761d','#b45f06','#674ea7','#0b5394','#bf9000','#990000','#134f5c','#741b47','#4a86e8','#d5a6bd','#93c47d','#ff9900'];
 function hat(e){const p=[e.lngLat.lng,e.lngLat.lat];const f=D.s.lga.features.find(x=>{const b=x.properties.b;return b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&cinGeom(p,x.geometry)});if(!f||!HS)return [];const c=f.properties.c,out=[];
@@ -495,6 +504,9 @@ function hcatDraw(){if(map.getLayer('hall-f'))map.setPaintProperty('hall-f','fil
   const fs=[];if(g)fs.push({type:'Feature',properties:{k:'w'},geometry:g});else ca.w.forEach(c=>{const gg=lg(c);if(gg)fs.push({type:'Feature',properties:{k:'w'},geometry:gg})})
   const pk=new Set(ca.p||[]),uk=new Set(ca.net!=null?hunc(ca.ni):[]);D.s.lga.features.forEach(f=>{const c=f.properties.c;if(!pk.has(c)&&!uk.has(c))return;const gg=lg(c)||f.geometry;if(pk.has(c))fs.push({type:'Feature',properties:{k:'p'},geometry:gg});if(uk.has(c))fs.push({type:'Feature',properties:{k:'u'},geometry:gg})});
   s.setData({type:'FeatureCollection',features:fs})}
+let HOVT=null,HOVK='';function chovSet(g){const s=map.getSource('chov');if(s)s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
+function chov(e){if(mode!=='catch'||!C.pts||HSHADE){chovSet(null);return}const ll=e.lngLat;
+  const by=C.by==='auto'?autoBy(ll):C.by;if(by==='sa1'){HOVK='';clearTimeout(HOVT);HOVT=setTimeout(()=>sa1At(ll).then(u=>{if(u&&mode==='catch')chovSet(u.g)}),180);return}const u=cunitAt(ll,by);if(!u){chovSet(null);return}if(HOVK===u.k+u.c)return;HOVK=u.k+u.c;chovSet(u.k==='lga'?lg(u.c):(D.s.sa2.features.find(x=>x.properties.c===u.c)||{}).geometry)}
 let HSUBN=null,HSH=null,hshLd=1,FINE=null,fineLd=0,TURF=null;const UC={};
 function fineLoad(){if(FINE||fineLd||YEAR!==2021)return;fineLd=1;const u=ABS+"LGA/MapServer/0/query?where="+encodeURIComponent("state_name_2021='Victoria'")+"&outFields=lga_code_2021&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00001&f=geojson";
   fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{const o={};j.features.forEach(f=>{if(f.geometry)o['LGA'+f.properties.lga_code_2021]=f.geometry});FINE=o;if(mode==='catch'){hcatDraw();if(HSHADE)hshade(HSHADE)}}).catch(()=>{fineLd=0})}
@@ -504,7 +516,7 @@ function ugeom(key,cs,done){if(UC[key])return UC[key];if(!FINE)return null;if(UC
     let u;try{u=fs.length>1?t.union(t.featureCollection(fs)):fs[0]}catch(e){u=null}if(u){UC[key]=u.geometry;done&&done()}else delete UC[key]}).catch(()=>{delete UC[key]});return null}function hsubSet(n){const s=map.getSource('hsub');if(!s)return;const h=n&&HC[n];const g=h?ugeom('s'+h.w.join(','),h.w,()=>{if(HSUBN===n)hsubSet(n)}):null;HSUBN=n;s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
 function hsvcs(ni){return HS&&HS.nets[ni]?HS.nets[ni].s.map((sv,j)=>({sv,j,h:HC[sv.n]})):[]}
 function hunc(ni){if(!HN||!HN.nets[ni])return [];const cov=new Set();hsvcs(ni).forEach(x=>{if(x.h)x.h.w.forEach(c=>cov.add(c))});return HN.nets[ni].filter(c=>!cov.has(c))}
-function ccomp(){ccomp0();if(C.drop.length){const d=new Set(C.drop.map(x=>x.c));asel=asel.filter(u=>!d.has(u.c))}if(C.add.length){const have=new Set(asel.map(u=>u.c));for(const c of caddSA2())if(!have.has(c)&&NAME.sa2[c]&&D.g.sa2.rows[c]){asel.push(NAME.sa2[c]);have.add(c)}}caddDraw()}
+function ccomp(){ccomp0();if(C.drop.length){const d=new Set(C.drop.filter(x=>x.k!=='sa1').map(x=>x.c));asel=asel.filter(u=>!d.has(u.c))}if(C.add.length){const have=new Set(asel.map(u=>u.c));for(const c of caddSA2())if(!have.has(c)&&NAME.sa2[c]&&D.g.sa2.rows[c]){asel.push(NAME.sa2[c]);have.add(c)}}caddDraw()}
 function ccomp0(){hcatDraw();if(C.ca&&C.cm==='area'&&A2L){const w=new Set(C.ca.w),out=[];for(const f of D.s.sa2.features){const u=f.properties;if(D.g.sa2.rows[u.c]&&w.has(A2L[u.c]))out.push(u)}asel=out;
     const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.map((p,i)=>({type:'Feature',properties:{n:(C.hn||[])[i]||''},geometry:{type:'Point',coordinates:p}}))});return}
   const r=C.r,out=[];for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
@@ -515,7 +527,9 @@ function cset(pts,name,sub){C.hn=C.hnNext||null;C.hnNext=null;if(!CA_NEXT&&HSHAD
 function cread(){
   if(!C.pts){$('read').innerHTML=`<h2>Pick a centre</h2><p class="sub">Type a suburb, town or hospital above, tap anywhere on the map, or tap a hospital on it. You can also pick a Victorian health service. The panel then counts the languages of everyone who lives within ${C.r} km.</p>`;return}
   const ls=D.g.sa2.langs,t={p:0,n:0,w:0,L:ls.map(()=>[0,0])};
-  for(const u of asel){const r=D.g.sa2.rows[u.c]||[];t.p+=r[0]||0;t.n+=r[4]||0;t.w+=r[5]||0;ls.forEach((g,i)=>{t.L[i][0]+=r[6+2*i]||0;t.L[i][1]+=r[7+2*i]||0})}
+  const addR=(r,m)=>{t.p+=m*(r[0]||0);t.n+=m*(r[4]||0);t.w+=m*(r[5]||0);ls.forEach((g,i)=>{t.L[i][0]+=m*(r[6+2*i]||0);t.L[i][1]+=m*(r[7+2*i]||0)})};
+  for(const u of asel)addR(D.g.sa2.rows[u.c]||[],1);
+  if(D.g.sa1){for(const a of C.add)if(a.k==='sa1')addR(D.g.sa1.rows[a.c]||[],1);for(const a of C.drop)if(a.k==='sa1')addR(D.g.sa1.rows[a.c]||[],-1)}
   const oth=ls.indexOf('Oth'),items=ls.map((g,i)=>({g,v:t.L[i][0],w:t.L[i][1]})).filter(o=>o.v>0&&o.g!=='Oth').sort((a,b)=>b.v-a.v);
   const nm=o=>{const l=LANGS.find(x=>x.g===o.g);return l?l.n:OTHN[o.g]||o.g},li=lbar(nm,items.length?items[0].v:1),more=items.length>10;
   $('read').innerHTML=`<div class="abar"><button class="ghost" id="cclear" type="button">Start again</button></div>
@@ -539,7 +553,10 @@ function cread(){
   $('read').querySelectorAll('.hsb').forEach(b=>{b.onclick=()=>{hsubSet(null);hgo(b.dataset.v)};b.onmouseenter=b.onfocus=()=>hsubSet(b.dataset.n);b.onmouseleave=b.onblur=()=>hsubSet(null)});
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
   open(true)}
-document.querySelectorAll('#crad button').forEach(b=>b.onclick=()=>{C.r=+b.dataset.r;if(C.ca)C.cm='circ';document.querySelectorAll('#crad button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(C.pts){ccomp();paint();cfly()}cread()});
+function rset(r,fly){r=Math.max(0.5,Math.min(50,Math.round(r*2)/2));C.r=r;const sl=$('crng');if(sl)sl.value=r;const v=$('crv');if(v)v.textContent=(r%1?r.toFixed(1):r)+' km';if(C.ca)C.cm='circ';if(C.pts){ccomp();paint();if(fly)cfly()}cread()}
+const rstep=(r,d)=>d>0?(r<5?r+0.5:r+1):(r<=5?r-0.5:r-1);
+if($('crng')){let rt=null;$('crng').oninput=()=>{const r=+$('crng').value;$('crv').textContent=(r%1?r.toFixed(1):r)+' km';clearTimeout(rt);rt=setTimeout(()=>rset(r,false),60)};$('crng').onchange=()=>rset(+$('crng').value,true)}
+if($('crm'))$('crm').onclick=()=>rset(rstep(C.r,-1),true);if($('crp'))$('crp').onclick=()=>rset(rstep(C.r,1),true);
 // Victorian health services, grouped by the Department of Health's Local Health Service Networks.
 let HS=null;
 let HC={},HN=null;function chsLoad(){if(HS)return;HS=1;getJSON('data/hscatch.json').then(j=>HC=j.s||{}).catch(()=>{});getJSON('data/hsnet.json').then(j=>HN=j).catch(()=>{});if(!A2L)getJSON('data/sa2_lga.json').then(j=>{A2L=j}).catch(()=>{});Promise.all([getJSON('data/hsvc.json'),pload()]).then(([h,pl])=>{HS=h;const by={};pl.hosp.forEach(r=>by[r.c]=r);h.by=by;
@@ -572,7 +589,7 @@ $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,n
   q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q&&!ul.matches(':hover'))close()},150))})();
 // Tap the map to centre the circle there, or on the hospital tapped.
 function hstart(f){const n=f.properties.n,p=f.geometry.coordinates,v=C.hs,pn=C.ca?(C.ca.net?'the '+C.ca.net+' network':C.ca.sn):C.name;
-  if(HSHADE)hshade('');C.add=[];C.drop=[];CA_NEXT=null;C.r=10;document.querySelectorAll('#crad button').forEach(b=>{const on=+b.dataset.r===10;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  if(HSHADE)hshade('');C.add=[];C.drop=[];CA_NEXT=null;C.r=10;if($('crng'))$('crng').value=10;if($('crv'))$('crv').textContent='10 km';cbySet('auto');
   C.hnNext=[n];cset([p],n,'Started with a 10 km circle round '+n+'.');C.hs=null;C.back={v,n:pn};C.hosp=n;cread()}
 let CT=null;function cpinAt(e){const fs=map.queryRenderedFeatures(e.point,{layers:['f-sa2','mf-sa2','df-sa2'].filter(i=>map.getLayer(i))}),u=fs.length?NAME.sa2[fs[0].properties.c]:null;
   $('chs').value='';cset([[e.lngLat.lng,e.lngLat.lat]],u?'a point in '+u.n:'the point you tapped')}
@@ -587,9 +604,11 @@ map.on('click',e=>{if(mode!=='catch'||!ready)return;
   if(!C.pts){CT={at:Date.now(),x:e.point.x,y:e.point.y,t:null};cpinAt(e);return}
   const ll=e.lngLat;CT={at:Date.now(),x:e.point.x,y:e.point.y,t:setTimeout(()=>{CT=null;ctoggle(ll)},330)}});
 map.on('mousemove','pl-hosp',e=>{if(mode!=='catch')return;const f=e.features&&e.features[0];if(!f||!PL.d)return;const r=PL.d.hosp[+f.properties.i];if(!r)return;const t=$('tip');t.textContent=r.n+(r.pr?' (private hospital)':' (public hospital)');t.style.display='block';t.style.left=e.point.x+12+'px';t.style.top=e.point.y+12+'px'});
+map.on('mousemove',e=>{if(mode==='catch')chov(e)});map.getCanvas().addEventListener('mouseleave',()=>{chovSet(null);HOVK='';$('tip').style.display='none'});
 map.on('mouseleave','pl-hosp',()=>{if(mode==='catch')$('tip').style.display='none'});
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-document.querySelectorAll('#cby button').forEach(b=>b.onclick=()=>{C.by=b.dataset.b;document.querySelectorAll('#cby button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
+function cbySet(k){const had=C.add.length||C.drop.length;C.by=k;document.querySelectorAll('#cby button').forEach(x=>{const on=x.dataset.b===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(had){C.add=[];C.drop=[];if(C.pts){ccomp();paint()}cread()}chovSet(null)}
+document.querySelectorAll('#cby button').forEach(b=>b.onclick=()=>{if(C.by!==b.dataset.b)cbySet(b.dataset.b)});
 if($('chos'))$('chos').onclick=()=>{const b=document.querySelector('#places button[data-p="hosp"]');if(b)b.click();setTimeout(()=>{C.hosOn=!!PL.on.hosp;hosBtn()},50)};
 document.querySelectorAll('#cmaps button[data-k]').forEach(b=>b.onclick=()=>hshade(HSHADE===b.dataset.k?'':b.dataset.k));
 $('cfind').onclick=()=>cbrowse($('browse').hidden||!$('panel').classList.contains('browsing'));

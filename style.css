@@ -294,7 +294,7 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #csug li[aria-selected="true"],#csug li:hover{background:var(--mint);color:var(--teal)}
 #csug li.none{cursor:default;color:var(--soft)}
 .chint{margin:6px 2px 4px;font-size:13.5px;color:var(--soft)}
-#crad{display:flex;gap:2px;background:#eef2f0;border-radius:22px;padding:4px}
+#crad{display:flex;gap:8px;align-items:center;background:#eef2f0;border-radius:22px;padding:6px 10px}
 #crad button{flex:1 1 0;min-height:40px;font:600 14px "Open Sans",sans-serif;background:transparent;color:var(--ink);border-radius:20px}
 #crad button.on{background:var(--teal);color:#fff}
 #chs{width:100%;font:15px "Open Sans",sans-serif;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -370,3 +370,8 @@ a.sbs:hover{outline:2px solid var(--teal)}
 
 .cback{margin:10px 0 0}
 .cback button{font-size:14px}
+
+#crad #crng{flex:1 1 auto;accent-color:var(--teal);min-width:80px}
+#crad #crm,#crad #crp{min-width:40px;min-height:40px;font:600 18px "Open Sans",sans-serif;padding:0}
+#crad #crv{min-width:58px;text-align:right;font:600 14px "Open Sans",sans-serif;color:var(--teal)}
+#cby button{font-size:13px}
