@@ -454,7 +454,14 @@ function cunitAt(ll){const p=[ll.lng,ll.lat];if(C.by==='lga'){const f=D.s.lga.fe
 function ctoggle(ll){const u=cunitAt(ll);if(!u)return;if(u.k==='lga'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;ctoggle(ll)}).catch(()=>{});return}const i=C.add.findIndex(a=>a.k===u.k&&a.c===u.c);if(i>=0)C.add.splice(i,1);else C.add.push(u);ccomp();cread();paint()}
 function hosBtn(){const b=$('chos');if(!b)return;const on=!!PL.on.hosp;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.lastChild.textContent=on?'Hide hospitals':'Show hospitals'}
 const HCOL=['#e07a5f','#3d85c6','#8e7cc3','#6aa84f','#c27ba0','#f1c232','#e69138','#45818e','#cc4125','#76a5af','#a64d79','#38761d','#b45f06','#674ea7','#0b5394','#bf9000','#990000','#134f5c','#741b47','#4a86e8','#d5a6bd','#93c47d','#ff9900'];
-let HSM=[],HSHADE='';function hlabZ(){const z=map.getZoom();HSM.forEach(m=>{m.getElement().style.visibility=z>=m.minz?'visible':'hidden'})}map.on('zoom',()=>{if(HSM.length)hlabZ()});function hshade(k){HSHADE=k;HSM.forEach(m=>m.remove());HSM=[];const s=map.getSource('hall');const key=$('ckey');if($('cshade'))$('cshade').value=k;
+function hat(e){const p=[e.lngLat.lng,e.lngLat.lat];const f=D.s.lga.features.find(x=>{const b=x.properties.b;return b&&p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]&&cinGeom(p,x.geometry)});if(!f||!HS)return [];const c=f.properties.c,out=[];
+  if(HSHADE==='net'){if(HN)HN.nets.forEach((cs,i)=>{if(cs.includes(c))out.push({v:'n'+i,n:HS.nets[i].n+' network'})})}else HS.nets.forEach((n,a)=>n.s.forEach((sv,b)=>{const h=HC[sv.n];if(h&&h.w.includes(c))out.push({v:'s'+a+'_'+b,n:sv.n})}));return out}
+function hgo(v){if(HPOP){HPOP.remove();HPOP=null}const c=$('chs');c.value=v;c.dispatchEvent(new Event('change'))}
+let HPOP=null;function hpick(e){const hs=hat(e);if(HPOP){HPOP.remove();HPOP=null}if(!hs.length)return;if(hs.length===1){hgo(hs[0].v);return}
+  const el=document.createElement('div');el.innerHTML='<p class="sub" style="margin:0 0 6px">This spot is in more than one service’s catchment:</p>'+hs.map(h=>`<button type="button" class="ghost hpk" data-v="${h.v}">${esc(h.n)}</button>`).join('');el.querySelectorAll('.hpk').forEach(b=>b.onclick=()=>hgo(b.dataset.v));
+  HPOP=new maplibregl.Popup({closeButton:true,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(e.lngLat).setDOMContent(el).addTo(map)}
+function htip(e){const t=$('tip');const hs=hat(e);map.getCanvas().style.cursor=hs.length?'pointer':'';if(!hs.length){t.style.display='none';return}t.textContent=hs.map(h=>h.n).join(' · ');t.style.display='block';t.style.left=e.point.x+12+'px';t.style.top=e.point.y+12+'px'}
+let HSM=[],HSHADE='';function hlabZ(){const z=map.getZoom();HSM.forEach(m=>{m.getElement().style.visibility=z>=m.minz?'visible':'hidden'})}map.on('zoom',()=>{if(HSM.length)hlabZ()});function hshade(k){HSHADE=k;if(HPOP){HPOP.remove();HPOP=null}HSM.forEach(m=>m.remove());HSM=[];const s=map.getSource('hall');const key=$('ckey');document.querySelectorAll('#cmaps button[data-k]').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('panel').classList.toggle('hshading',!!k);
   if(!k||!s||!HS||!HS.nets){if(s)s.setData({type:'FeatureCollection',features:[]});if(key){key.hidden=true;key.innerHTML=''}return}
   const LG={};D.s.lga.features.forEach(f=>LG[f.properties.c]=f);const fs=[],items=[];const mid=cs=>{const bs=cs.map(c=>LG[c]&&LG[c].properties.b).filter(Boolean);if(!bs.length)return null;let x=0,y=0;bs.forEach(b=>{x+=(b[0]+b[2])/2;y+=(b[1]+b[3])/2});return [x/bs.length,y/bs.length]};
   if(k==='net'){if(!HN){getJSON('data/hsnet.json').then(j=>{HN=j;hshade(k)}).catch(()=>{});return}
@@ -463,7 +470,7 @@ let HSM=[],HSHADE='';function hlabZ(){const z=map.getZoom();HSM.forEach(m=>{m.ge
   s.setData({type:'FeatureCollection',features:fs});
   items.forEach(it=>{if(!it.p)return;const el=document.createElement('div');el.className='hlab';el.textContent=it.n;el.style.setProperty('--c',it.col);const m=new maplibregl.Marker({element:el}).setLngLat(it.p).addTo(map);m.minz=Math.hypot(it.p[0]-144.96,it.p[1]+37.81)<0.7?9:6;HSM.push(m)});hlabZ();
   if(!C.pts&&!C.ca)fly([140.9,-39.2,150,-33.9]);
-  if(key){key.hidden=false;key.innerHTML=`<p class="sub">${k==='net'?'Each colour is one of the Department of Health’s 12 network areas.':'Each outline is the councils a service names as its own catchment in its own reports. Services without one are left out.'} Pick one to count it.</p><div class="hkey">${items.map(it=>`<button type="button" data-v="${it.v}" style="--c:${it.col}"><i></i>${esc(it.n)}</button>`).join('')}</div>`;
+  if(key){key.hidden=false;key.innerHTML=`<p class="sub">${k==='net'?'Each colour is one of the Department of Health’s 12 network areas.':'Each outline is the councils a service names as its own catchment in its own reports. Services without one are left out.'} Tap an area on the map, or a name here, to see its languages. Turn the map off to drop pins again.</p><div class="hkey">${items.map(it=>`<button type="button" data-v="${it.v}" style="--c:${it.col}"><i></i>${esc(it.n)}</button>`).join('')}</div>`;
     key.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{const c=$('chs');c.value=b.dataset.v;c.dispatchEvent(new Event('change'))})}}
 function ccircle([x,y],r){const c=[];for(let i=0;i<=72;i++){const a=2*Math.PI*i/72;c.push([x+r*Math.cos(a)/KX(y),y+r*Math.sin(a)/110.57])}return c}
 function cinRing(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
@@ -510,6 +517,7 @@ $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,n
 // Type a suburb, town or hospital to centre the circle.
 (()=>{const q=$('cq'),ul=$('csug');let list=[],ix=-1;
   const find=s=>{s=fold(s).trim();if(!s)return[];const out=[];
+    if(HS&&HS.nets)HS.nets.forEach((n,i)=>{const f=fold(n.n),k=f.indexOf(s);if(k>=0)out.push([k===0?0:2,{k:'c',v:'n'+i,n:n.n+' network',t:'Health network'}]);n.s.forEach((sv,j)=>{const g=fold(sv.n),m=g.indexOf(s);if(m>=0)out.push([m===0?1:3,{k:'c',v:'s'+i+'_'+j,n:sv.n,t:'Health service'}])})});
     for(const u of D.s.sa2.features.map(f=>f.properties)){if(!D.g.sa2.rows[u.c])continue;const n=fold(u.n),i=n.indexOf(s);if(i>=0)out.push([i===0?0:2,{k:'s',u,n:u.n,t:STATES[u.s]||u.s||''}])}
     if(PL.d)PL.d.hosp.forEach(r=>{const n=fold(r.n),i=n.indexOf(s);if(i>=0)out.push([i===0?1:3,{k:'h',r,n:r.n,t:r.pr?'Private hospital':'Public hospital'}])});
     const r=out.sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n)).slice(0,7).map(x=>x[1]);if(s.length>=3)r.push({k:'a',n:'Find the address “'+q.value.trim()+'”',t:'Street address'});return r};
@@ -519,9 +527,10 @@ $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,n
   const close=()=>{ul.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant');ix=-1};
   const mark=()=>{ul.querySelectorAll('li[data-i]').forEach(li=>li.setAttribute('aria-selected',+li.dataset.i===ix?'true':'false'));if(ix>=0)q.setAttribute('aria-activedescendant','csug'+ix)};
   const show=()=>{if(!ready)return;list=find(q.value);ix=list.length?0:-1;if(!q.value.trim()){close();return}
-    ul.innerHTML=list.length?list.map((x,i)=>`<li id="csug${i}" role="option" data-i="${i}">${esc(x.n)}<small>${esc(x.t)}</small></li>`).join(''):'<li class="none">No suburb, town or hospital matches.</li>';ul.hidden=false;q.setAttribute('aria-expanded','true');mark()};
+    ul.innerHTML=list.length?list.map((x,i)=>`<li id="csug${i}" role="option" data-i="${i}">${esc(x.n)}<small>${esc(x.t)}</small></li>`).join(''):'<li class="none">No suburb, hospital or health service matches.</li>';ul.hidden=false;q.setAttribute('aria-expanded','true');mark()};
   const choose=i=>{const x=list[i];if(!x)return;if(x.k==='a'){geo(q.value.trim());return}q.value='';close();q.blur();$('chs').value='';
     if(x.k==='g'){cset([x.p],x.n);return}
+    if(x.k==='c'){const c=$('chs');c.value=x.v;c.dispatchEvent(new Event('change'));return}
     if(x.k==='h')cset([[x.r.p[1],x.r.p[0]]],x.r.n);else{const b=abox(x.u);cset([lpt(x.u.c,b)||[(b[0]+b[2])/2,(b[1]+b[3])/2]],x.u.n)}};
   q.addEventListener('input',show);q.addEventListener('focus',()=>{if(q.value.trim())show()});
   q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&list.length){ix=(ix+1)%list.length;mark();e.preventDefault()}else if(e.key==='ArrowUp'&&list.length){ix=(ix-1+list.length)%list.length;mark();e.preventDefault()}else if(e.key==='Enter'){if(ix>=0)choose(ix);e.preventDefault()}else if(e.key==='Escape')close()});
@@ -531,6 +540,7 @@ $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,n
 let CT=null;function cpinAt(e){const fs=map.queryRenderedFeatures(e.point,{layers:['f-sa2','mf-sa2','df-sa2'].filter(i=>map.getLayer(i))}),u=fs.length?NAME.sa2[fs[0].properties.c]:null;
   $('chs').value='';cset([[e.lngLat.lng,e.lngLat.lat]],u?'a point in '+u.n:'the point you tapped')}
 map.on('click',e=>{if(mode!=='catch'||!ready)return;
+  if(HSHADE){hpick(e);return}
   const hl=map.getLayer('pl-hosp')&&map.getLayoutProperty('pl-hosp','visibility')==='visible'?map.queryRenderedFeatures(e.point,{layers:['pl-hosp']}):[];
   if(hl.length&&PL.d){const r=PL.d.hosp[+hl[0].properties.i];if(r){clearTimeout(CT&&CT.t);CT=null;$('chs').value='';cset([[r.p[1],r.p[0]]],r.n);return}}
   if(pHit(e.point))return;
@@ -542,7 +552,7 @@ map.on('mouseleave','pl-hosp',()=>{if(mode==='catch')$('tip').style.display='non
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 document.querySelectorAll('#cby button').forEach(b=>b.onclick=()=>{C.by=b.dataset.b;document.querySelectorAll('#cby button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
 if($('chos'))$('chos').onclick=()=>{const b=document.querySelector('#places button[data-p="hosp"]');if(b)b.click();setTimeout(()=>{C.hosOn=!!PL.on.hosp;hosBtn()},50)};
-if($('cshade'))$('cshade').onchange=()=>hshade($('cshade').value);
+document.querySelectorAll('#cmaps button[data-k]').forEach(b=>b.onclick=()=>hshade(HSHADE===b.dataset.k?'':b.dataset.k));
 // Census year switch: reloads the map with that year's areas and counts, keeping the view, the language and the kind of area.
 {const ys=$('ysel');ys.value=String(YEAR);
   ys.onchange=()=>{const y=+ys.value;if(y===YEAR)return;const q=new URLSearchParams();if(y!==2021)q.set('year',y);if(mode!=='lang')q.set('mode',mode);if(L)q.set('lang',L.n);if(lay!=='sa2')q.set('lay',lay);const c=map.getCenter();q.set('at',[c.lng.toFixed(3),c.lat.toFixed(3),map.getZoom().toFixed(2)].join(','));location.search=q.toString()}}
@@ -719,7 +729,7 @@ function addData(){
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{if(pHit(e.point))return;const f=e.features&&e.features[0];if(!f)return;if(mode==='catch')return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
-    map.on('mousemove',k+l,e=>{const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';{const u=s.n?s:(lay==='sa1'?unit1(s.c):(NAME[lay]||{})[s.c])||{};tip.textContent=(u.n||'')+(s.e?' (estimate)':'');if(!u.n)tip.style.display='none'}});
+    map.on('mousemove',k+l,e=>{if(mode==='catch'&&HSHADE){htip(e);return}const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';{const u=s.n?s:(lay==='sa1'?unit1(s.c):(NAME[lay]||{})[s.c])||{};tip.textContent=(u.n||'')+(s.e?' (estimate)':'');if(!u.n)tip.style.display='none'}});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
