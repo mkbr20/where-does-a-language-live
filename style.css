@@ -333,3 +333,17 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .cpin{width:26px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 34'%3E%3Cpath d='M13 33C13 33 2 20 2 12.5a11 11 0 0 1 22 0C24 20 13 33 13 33z' fill='%23005C5D' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='13' cy='12.5' r='4' fill='%23fff'/%3E%3C/svg%3E") no-repeat center/contain;pointer-events:none}
 #csug li.osm{font-size:12px;justify-content:flex-start}
 #csug li.osm a{color:var(--teal)}
+
+#cby{display:flex;gap:2px;background:#eef2f0;border-radius:22px;padding:4px}
+#cby button{flex:1 1 0;min-height:40px;font:600 14px "Open Sans",sans-serif;background:transparent;color:var(--ink);border-radius:20px}
+#cby button.on{background:var(--teal);color:#fff}
+#chos{margin:10px 0 2px;display:inline-flex;align-items:center;gap:6px}
+#chos.on{background:var(--mint);color:var(--teal)}
+#cshade{width:100%;font:15px "Open Sans",sans-serif;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+#ckey .sub{margin:8px 0 6px}
+.hkey{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.hkey button{--c:#005C5D;display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:4px 11px 4px 8px;border:1px solid var(--line);border-radius:16px;background:#fff;color:#3d4a48;font:13px "Open Sans",sans-serif;cursor:pointer}
+.hkey button i{width:12px;height:12px;border-radius:3px;background:var(--c);opacity:.8}
+.hkey button:hover{border-color:var(--c)}
+.hlab{font:600 12px "Open Sans",sans-serif;color:#26302f;background:rgba(255,255,255,.88);border-left:4px solid var(--c);border-radius:6px;padding:2px 7px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.cadded{color:#8a4318}
