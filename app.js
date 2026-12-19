@@ -425,7 +425,7 @@ function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(ap
   else setLang(L)}
 // By catchment: a circle round a place, a tapped point, a hospital or a Victorian health service's hospitals;
 // every suburb whose centre falls inside is counted together.
-const C={pts:null,name:'',sub:'',r:10,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'auto',drop:[],back:null,hn:null};let CA_NEXT=null;
+const C={pts:null,name:'',sub:'',r:10,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'auto',circOn:true,drawing:false,dpts:[],dpoly:null,drop:[],back:null,hn:null};let CA_NEXT=null;
 function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button[data-l="sa2"]');if(b)b.click()}
   $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
   map.doubleClickZoom.disable();hosBtn();fineLoad();
@@ -441,6 +441,7 @@ function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',
   if(!map.getSource('hall')){map.addSource('hall',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('hcat-f')?'hcat-f':undefined;
     map.addLayer({id:'hall-f',type:'fill',source:'hall',filter:['==',['get','t'],'f'],paint:{'fill-color':['get','col'],'fill-opacity':0.32}},bf);
     map.addLayer({id:'hall-l',type:'line',source:'hall',paint:{'line-color':['get','col'],'line-width':['case',['==',['get','t'],'f'],0,2.6],'line-opacity':['case',['==',['get','t'],'f'],0.9,1]}},bf)}
+  if(!map.getSource('cdraw')){map.addSource('cdraw',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'cdraw-f',type:'fill',source:'cdraw',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#6b4e8f','fill-opacity':0.08}});map.addLayer({id:'cdraw-l',type:'line',source:'cdraw',filter:['!=',['geometry-type'],'Point'],paint:{'line-color':'#6b4e8f','line-width':2.4,'line-dasharray':[2,1]}});map.addLayer({id:'cdraw-p',type:'circle',source:'cdraw',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':['case',['==',['get','f'],1],7,4],'circle-color':'#ffffff','circle-stroke-color':'#6b4e8f','circle-stroke-width':2}})}
   if(!map.getSource('chov')){map.addSource('chov',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'chov-f',type:'fill',source:'chov',paint:{'fill-color':'#f2c14e','fill-opacity':0.35}});map.addLayer({id:'chov-l',type:'line',source:'chov',paint:{'line-color':'#c98a3e','line-width':2}})}
   if(!map.getSource('cadd')){map.addSource('cadd',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'cadd-f',type:'fill',source:'cadd',paint:{'fill-color':['case',['==',['get','k'],'d'],'#ffffff','#b4561f'],'fill-opacity':['case',['==',['get','k'],'d'],0.75,0.16]}});
@@ -505,7 +506,7 @@ function hcatDraw(){if(map.getLayer('hall-f'))map.setPaintProperty('hall-f','fil
   const pk=new Set(ca.p||[]),uk=new Set(ca.net!=null?hunc(ca.ni):[]);D.s.lga.features.forEach(f=>{const c=f.properties.c;if(!pk.has(c)&&!uk.has(c))return;const gg=lg(c)||f.geometry;if(pk.has(c))fs.push({type:'Feature',properties:{k:'p'},geometry:gg});if(uk.has(c))fs.push({type:'Feature',properties:{k:'u'},geometry:gg})});
   s.setData({type:'FeatureCollection',features:fs})}
 let HOVT=null,HOVK='';function chovSet(g){const s=map.getSource('chov');if(s)s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
-function chov(e){if(mode!=='catch'||!C.pts||HSHADE){chovSet(null);return}const ll=e.lngLat;
+function chov(e){if(mode!=='catch'||!C.pts||HSHADE||C.drawing){chovSet(null);return}const ll=e.lngLat;
   const by=C.by==='auto'?autoBy(ll):C.by;if(by==='sa1'){HOVK='';clearTimeout(HOVT);HOVT=setTimeout(()=>sa1At(ll).then(u=>{if(u&&mode==='catch')chovSet(u.g)}),180);return}const u=cunitAt(ll,by);if(!u){chovSet(null);return}if(HOVK===u.k+u.c)return;HOVK=u.k+u.c;chovSet(u.k==='lga'?lg(u.c):(D.s.sa2.features.find(x=>x.properties.c===u.c)||{}).geometry)}
 let HSUBN=null,HSH=null,hshLd=1,FINE=null,fineLd=0,TURF=null;const UC={};
 function fineLoad(){if(FINE||fineLd||YEAR!==2021)return;fineLd=1;const u=ABS+"LGA/MapServer/0/query?where="+encodeURIComponent("state_name_2021='Victoria'")+"&outFields=lga_code_2021&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00001&f=geojson";
@@ -519,9 +520,9 @@ function hunc(ni){if(!HN||!HN.nets[ni])return [];const cov=new Set();hsvcs(ni).f
 function ccomp(){ccomp0();if(C.drop.length){const d=new Set(C.drop.filter(x=>x.k!=='sa1').map(x=>x.c));asel=asel.filter(u=>!d.has(u.c))}if(C.add.length){const have=new Set(asel.map(u=>u.c));for(const c of caddSA2())if(!have.has(c)&&NAME.sa2[c]&&D.g.sa2.rows[c]){asel.push(NAME.sa2[c]);have.add(c)}}caddDraw()}
 function ccomp0(){hcatDraw();if(C.ca&&C.cm==='area'&&A2L){const w=new Set(C.ca.w),out=[];for(const f of D.s.sa2.features){const u=f.properties;if(D.g.sa2.rows[u.c]&&w.has(A2L[u.c]))out.push(u)}asel=out;
     const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.map((p,i)=>({type:'Feature',properties:{n:(C.hn||[])[i]||''},geometry:{type:'Point',coordinates:p}}))});return}
-  const r=C.r,out=[];for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
+  const r=C.r,out=[];if(C.circOn)for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
     for(const [px,py] of C.pts){const dx=(x-px)*KX(py),dy=(y-py)*110.57;if(dx*dx+dy*dy<=r*r||(px>=b[0]&&px<=b[2]&&py>=b[1]&&py<=b[3]&&cinGeom([px,py],f.geometry))){out.push(u);break}}}
-  asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}},{type:'Feature',properties:{n:(C.hn||[])[C.pts.indexOf(p)]||''},geometry:{type:'Point',coordinates:p}}])})}
+  asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[...(C.circOn?[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}}]:[]),{type:'Feature',properties:{n:(C.hn||[])[C.pts.indexOf(p)]||''},geometry:{type:'Point',coordinates:p}}])})}
 function cfly(){if(!C.pts)return;if(C.ca&&C.cm==='area'){const bs=C.ca.w.map(c=>(NAME.lga[c]||{}).b).filter(Boolean);if(bs.length){fly([Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1])),Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]);return}}const xs=C.pts.map(p=>p[0]),ys=C.pts.map(p=>p[1]),dy=C.r/110.57,dx=C.r/KX(ys[0]);fly([Math.min(...xs)-dx,Math.min(...ys)-dy,Math.max(...xs)+dx,Math.max(...ys)+dy])}
 function cset(pts,name,sub){C.hn=C.hnNext||null;C.hnNext=null;if(!CA_NEXT&&HSHADE)hshade('');C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;C.ca=CA_NEXT;CA_NEXT=null;if(C.ca)C.cm='area';ccomp();cread();paint();cpin();cfly()}
 function cread(){
@@ -540,14 +541,14 @@ function cread(){
     return !wi.length?'':`<h3>Health services in this network</h3><ul class="hsub">${wi.map(x=>`<li><button type="button" class="ghost hsb" data-v="s${C.ca.ni}_${x.j}" data-n="${esc(x.sv.n)}">${esc(x.sv.n)}</button></li>`).join('')}</ul>${un.length?`<p class="sub">Grey on the map: ${esc(alist(un))}, not in any listed service’s catchment.</p>`:''}`})():''}
   ${C.back?`<p class="cback"><button type="button" class="ghost" id="cup" data-v="${esc(C.back.v)}">‹ Back to ${esc(C.back.n)}</button></p><p class="sub">Building ${esc(C.hosp||'this hospital')}’s own catchment. Tap suburbs around it to add them, and tap a counted suburb to drop it.</p>`:''}
   ${C.drop.length?`<p class="sub">Dropped: ${esc(alist(C.drop.map(x=>x.n)))}. Tap one again to put it back.</p>`:''}
-  ${C.add.length?`<p class="sub cadded">Added by tapping: ${esc(alist(C.add.map(x=>x.k==='lga'?x.n+' (council)':x.n)))}. Tap one again to take it out.</p>`:''}
+  ${C.add.some(x=>x.dr)?`<p class="sub cadded">Inside your shape: ${C.add.filter(x=>x.dr).length} ${C.add.find(x=>x.dr).k==='sa1'?'small areas':C.add.find(x=>x.dr).k==='lga'?'councils':'suburbs'}.</p>`:''}${C.add.some(x=>!x.dr)?`<p class="sub cadded">Added by tapping: ${esc(alist(C.add.filter(x=>!x.dr).map(x=>x.k==='lga'?x.n+' (council)':x.n)))}. Tap one again to take it out.</p>`:''}${!C.circOn?'<p class="sub">The circle is hidden, so it isn’t counted.</p>':''}
   ${asel.length?`<div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>
   <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
   ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
   <div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
-  $('cclear').onclick=()=>{C.pts=null;C.add=[];C.drop=[];C.back=null;C.hn=null;cpin();if(HSHADE)hshade('');C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
+  $('cclear').onclick=()=>{C.pts=null;C.add=[];C.drop=[];C.dpoly=null;C.drawing=false;cdrawShow();if($('cdrawx'))$('cdrawx').hidden=true;C.circOn=true;ccircSet();C.back=null;C.hn=null;cpin();if(HSHADE)hshade('');C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
   $('read').querySelectorAll('.cmode button').forEach(b=>b.onclick=()=>{C.cm=b.dataset.m;ccomp();cread();paint();cfly()});
   if($('cup'))$('cup').onclick=()=>{C.back=null;C.drop=[];C.add=[];hgo($('cup').dataset.v)};
   $('read').querySelectorAll('.hsb').forEach(b=>{b.onclick=()=>{hsubSet(null);hgo(b.dataset.v)};b.onmouseenter=b.onfocus=()=>hsubSet(b.dataset.n);b.onmouseleave=b.onblur=()=>hsubSet(null)});
@@ -589,11 +590,27 @@ $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,n
   q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q&&!ul.matches(':hover'))close()},150))})();
 // Tap the map to centre the circle there, or on the hospital tapped.
 function hstart(f){const n=f.properties.n,p=f.geometry.coordinates,v=C.hs,pn=C.ca?(C.ca.net?'the '+C.ca.net+' network':C.ca.sn):C.name;
-  if(HSHADE)hshade('');C.add=[];C.drop=[];CA_NEXT=null;C.r=10;if($('crng'))$('crng').value=10;if($('crv'))$('crv').textContent='10 km';cbySet('auto');
+  if(HSHADE)hshade('');C.add=[];C.drop=[];CA_NEXT=null;C.circOn=true;ccircSet();C.r=10;if($('crng'))$('crng').value=10;if($('crv'))$('crv').textContent='10 km';cbySet('auto');
   C.hnNext=[n];cset([p],n,'Started with a 10 km circle round '+n+'.');C.hs=null;C.back={v,n:pn};C.hosp=n;cread()}
+function cdrawShow(){const s=map.getSource('cdraw');if(!s)return;const fs=[];const ps=C.drawing?C.dpts:(C.dpoly||[]);if(ps.length>1)fs.push({type:'Feature',properties:{},geometry:C.drawing?{type:'LineString',coordinates:ps}:{type:'Polygon',coordinates:[[...ps,ps[0]]]}});if(C.drawing)ps.forEach((p,i)=>fs.push({type:'Feature',properties:{f:i===0?1:0},geometry:{type:'Point',coordinates:p}}));s.setData({type:'FeatureCollection',features:fs})}
+function cdrawStart(){if(HSHADE)hshade('');chovSet(null);C.drawing=true;C.dpts=[];cdrawShow();$('cdrawb').textContent='Finish shape';$('cbhint').textContent='Tap round the area you want, point by point. Tap the first point or Finish shape to close it.';map.getCanvas().style.cursor='crosshair'}
+function cdrawEnd(){C.drawing=false;$('cdrawb').textContent='Draw a shape';map.getCanvas().style.cursor='';if(C.dpts.length<3){C.dpts=[];cdrawShow();cbhint();return}C.dpoly=C.dpts.slice();C.dpts=[];cdrawShow();$('cdrawx').hidden=false;cdrawFill()}
+function cdrawClear(){C.add=C.add.filter(a=>!a.dr);C.dpoly=null;cdrawShow();$('cdrawx').hidden=true;if(C.pts){ccomp();paint()}cread();cbhint()}
+function cbhint(t){const h=$('cbhint');if(h)h.textContent=t||'Tap a highlighted area to add it, tap it again to take it out. Double-tap to move the pin.'}
+function cdrawFill(){const ring=[...C.dpoly,C.dpoly[0]],inR=p=>cinRing(p,ring);const xs=C.dpoly.map(p=>p[0]),ys=C.dpoly.map(p=>p[1]),mid=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2];
+  C.add=C.add.filter(a=>!a.dr);if(!C.pts){C.circOn=false;ccircSet();CA_NEXT=null;cset([mid],'the area you drew','')}
+  const by=C.by==='auto'?autoBy({lng:mid[0],lat:mid[1]}):C.by,have=new Set(asel.map(u=>u.c)),done=()=>{ccomp();cread();paint();cbhint('Done. Tap areas to add or drop them, or clear the drawing.')};
+  if(by==='lga'){if(!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;cdrawFill()});return}D.s.lga.features.forEach(f=>{const b=f.properties.b;if(b&&f.properties.c.startsWith('LGA2')&&inR([(b[0]+b[2])/2,(b[1]+b[3])/2]))C.add.push({k:'lga',c:f.properties.c,n:f.properties.n.replace(/ \(Vic\.\)/,''),dr:1})});done();return}
+  if(by==='sa2'){D.s.sa2.features.forEach(f=>{const u=f.properties,b=abox(u);if(b&&D.g.sa2.rows[u.c]&&!have.has(u.c)&&inR([(b[0]+b[2])/2,(b[1]+b[3])/2]))C.add.push({k:'sa2',c:u.c,n:u.n,dr:1})});done();return}
+  cbhint('Finding the small areas inside your shape…');const geo=encodeURIComponent(JSON.stringify({rings:[ring],spatialReference:{wkid:4326}}));
+  const u=ABS+"SA1/MapServer/0/query?geometry="+geo+"&geometryType=esriGeometryPolygon&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=sa1_code_2021,sa2_name_2021&returnGeometry=true&outSR=4326&geometryPrecision=6&f=geojson";
+  Promise.all([fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json()),sa1Load()]).then(([j])=>{(j.features||[]).forEach(f=>{const g=f.geometry;if(!g)return;const cs=(g.type==='Polygon'?g.coordinates[0]:g.coordinates[0][0]);let x0=180,x1=-180,y0=90,y1=-90;cs.forEach(([x,y])=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y});
+      const c=String(f.properties.sa1_code_2021);if(have.has(c.slice(0,9)))return;if(inR([(x0+x1)/2,(y0+y1)/2]))C.add.push({k:'sa1',c,n:'small area in '+f.properties.sa2_name_2021,g,dr:1})});done()}).catch(()=>cbhint('The small areas could not load. Try again, or set taps to Suburb.'))}
+function ccircSet(){const b=$('ccirc');if(!b)return;b.classList.toggle('on',C.circOn);b.setAttribute('aria-pressed',C.circOn);b.textContent=C.circOn?'Shown':'Hidden';$('crad').classList.toggle('off',!C.circOn)}
 let CT=null;function cpinAt(e){const fs=map.queryRenderedFeatures(e.point,{layers:['f-sa2','mf-sa2','df-sa2'].filter(i=>map.getLayer(i))}),u=fs.length?NAME.sa2[fs[0].properties.c]:null;
   $('chs').value='';cset([[e.lngLat.lng,e.lngLat.lat]],u?'a point in '+u.n:'the point you tapped')}
 map.on('click',e=>{if(mode!=='catch'||!ready)return;
+  if(C.drawing){const p=[e.lngLat.lng,e.lngLat.lat];if(C.dpts.length>2){const q=map.project(C.dpts[0]);if(Math.hypot(q.x-e.point.x,q.y-e.point.y)<14){cdrawEnd();return}}C.dpts.push(p);cdrawShow();return}
   const hp=map.getLayer('ccirc-p')?map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['ccirc-p']}).filter(f=>f.properties.n):[];
   if(hp.length&&C.hs){hstart(hp[0]);return}
   if(HSHADE){hpick(e);return}
@@ -609,6 +626,8 @@ map.on('mouseleave','pl-hosp',()=>{if(mode==='catch')$('tip').style.display='non
 document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 function cbySet(k){const had=C.add.length||C.drop.length;C.by=k;document.querySelectorAll('#cby button').forEach(x=>{const on=x.dataset.b===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(had){C.add=[];C.drop=[];if(C.pts){ccomp();paint()}cread()}chovSet(null)}
 document.querySelectorAll('#cby button').forEach(b=>b.onclick=()=>{if(C.by!==b.dataset.b)cbySet(b.dataset.b)});
+if($('ccirc'))$('ccirc').onclick=()=>{C.circOn=!C.circOn;ccircSet();if(C.pts){ccomp();paint()}cread()};
+if($('cdrawb'))$('cdrawb').onclick=()=>{C.drawing?cdrawEnd():cdrawStart()};if($('cdrawx'))$('cdrawx').onclick=cdrawClear;
 if($('chos'))$('chos').onclick=()=>{const b=document.querySelector('#places button[data-p="hosp"]');if(b)b.click();setTimeout(()=>{C.hosOn=!!PL.on.hosp;hosBtn()},50)};
 document.querySelectorAll('#cmaps button[data-k]').forEach(b=>b.onclick=()=>hshade(HSHADE===b.dataset.k?'':b.dataset.k));
 $('cfind').onclick=()=>cbrowse($('browse').hidden||!$('panel').classList.contains('browsing'));

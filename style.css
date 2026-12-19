@@ -375,3 +375,14 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #crad #crm,#crad #crp{min-width:40px;min-height:40px;font:600 18px "Open Sans",sans-serif;padding:0}
 #crad #crv{min-width:58px;text-align:right;font:600 14px "Open Sans",sans-serif;color:var(--teal)}
 #cby button{font-size:13px}
+
+#cbuild{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:10px 0 4px;background:#fbfaf6}
+#cbuild .cbh{margin-bottom:6px;color:var(--teal)}
+#cbuild .cbrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+#cbuild .cbl{flex:0 0 100%;font:600 11.5px "Open Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+#cbuild #crad{flex:1 1 200px}
+#cbuild #crad.off{opacity:.45}
+#cbuild #cby{flex:1 1 100%}
+.cswitch{min-height:40px;padding:6px 14px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font:600 13px "Open Sans",sans-serif;color:var(--ink)}
+.cswitch.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.cbhint{margin:6px 0 0}

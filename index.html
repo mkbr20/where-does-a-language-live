@@ -4,7 +4,7 @@
 <meta name="description" content="A map of Australia where you pick a language and every small area, suburb, council or federal or state electorate fills with colour by the share of its residents who speak it at home, from the 2021 Census.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@500;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=118">
+<link rel="stylesheet" href="style.css?v=119">
 </head><body>
 <div id="map" role="region" aria-label="Map of Australia with each area shaded by the share of residents who speak the chosen language at home"></div>
 <div id="load">Loading the map</div>
@@ -17,12 +17,14 @@
   <div id="apick" class="areaonly notcatch"><div id="aqw"><input id="aq" placeholder="Type a suburb, council or electorate" aria-label="Find an area" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="asug" autocomplete="off" spellcheck="false"><ul id="asug" role="listbox" aria-label="Matching areas" hidden></ul></div><button id="afind" class="ghost" type="button" aria-expanded="false" aria-controls="browse">Find an area</button></div>
   <div id="cpick" class="catchonly"><div id="cqw"><input id="cq" placeholder="Type a suburb, hospital or address" aria-label="Find a catchment: a suburb, hospital, street address or health service" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="csug" autocomplete="off" spellcheck="false"><ul id="csug" role="listbox" aria-label="Matching places" hidden></ul></div><button id="cfind" class="ghost" type="button" aria-expanded="false" aria-controls="browse">Find a catchment</button></div>
   <div id="ckey" class="catchonly" hidden></div>
-  <p class="chint catchonly">Or tap the map to drop a pin. After that, each tap adds the highlighted area (suburbs in Melbourne and larger towns, small areas in the country, unless you choose), and tapping it again takes it out. Changing what a tap adds clears your taps. Double-tap to move the pin.</p>
-  <div class="lbl catchonly">Each tap adds</div>
-  <nav id="cby" class="catchonly" aria-label="Each tap adds"><button type="button" data-b="auto" class="on" aria-pressed="true">Automatic</button><button type="button" data-b="sa1" aria-pressed="false">Small area</button><button type="button" data-b="sa2" aria-pressed="false">Suburb</button><button type="button" data-b="lga" aria-pressed="false">Council</button></nav>
-  <button id="chos" class="catchonly ghost" type="button" aria-pressed="false"><i class="hdot" aria-hidden="true"></i><span>Show hospitals</span></button>
-  <div class="lbl catchonly">Distance</div>
-  <div id="crad" class="catchonly"><button type="button" id="crm" class="ghost" aria-label="Smaller circle">−</button><input id="crng" type="range" min="0.5" max="50" step="0.5" value="10" aria-label="Distance from the centre in kilometres"><button type="button" id="crp" class="ghost" aria-label="Bigger circle">+</button><b id="crv">10 km</b></div>
+  <p class="chint catchonly">Or tap the map to drop a pin, then shape the catchment below.</p>
+  <section id="cbuild" class="catchonly" aria-label="Build your catchment">
+    <div class="cbh"><b>Build your catchment</b></div>
+    <div class="cbrow"><span class="cbl">Circle</span><button type="button" id="ccirc" class="cswitch on" aria-pressed="true">Shown</button><div id="crad"><button type="button" id="crm" class="ghost" aria-label="Smaller circle">−</button><input id="crng" type="range" min="0.5" max="50" step="0.5" value="10" aria-label="Distance from the centre in kilometres"><button type="button" id="crp" class="ghost" aria-label="Bigger circle">+</button><b id="crv">10 km</b></div></div>
+    <div class="cbrow"><span class="cbl">Each tap adds</span><nav id="cby" aria-label="Each tap adds"><button type="button" data-b="auto" class="on" aria-pressed="true">Automatic</button><button type="button" data-b="sa1" aria-pressed="false">Small area</button><button type="button" data-b="sa2" aria-pressed="false">Suburb</button><button type="button" data-b="lga" aria-pressed="false">Council</button></nav></div>
+    <div class="cbrow"><span class="cbl">Draw</span><button type="button" id="cdrawb" class="ghost">Draw a shape</button><button type="button" id="cdrawx" class="ghost" hidden>Clear drawing</button></div>
+    <p class="sub cbhint" id="cbhint">Tap a highlighted area to add it, tap it again to take it out. Double-tap to move the pin.</p>
+  </section>
   <select id="chs" hidden aria-hidden="true" tabindex="-1"><option value="">Pick a health service</option></select>
   <div class="lbl areaonly">Speakers, by how well they speak English</div>
   <nav id="ashade" class="areaonly" aria-label="Speakers, by how well they speak English"><button type="button" data-s="all" class="on" aria-pressed="true">All</button><button type="button" data-s="nw" aria-pressed="false">Little English</button><button type="button" data-s="hi" aria-pressed="false">Good English</button></nav>
@@ -50,5 +52,5 @@
 <script src="lib/maplibre-gl.js"></script>
 <script src="common/langs.js?v=83"></script>
 <script src="common/map.js?v=83"></script>
-<script src="app.js?v=118"></script>
+<script src="app.js?v=119"></script>
 </body></html>
