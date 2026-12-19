@@ -391,3 +391,5 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .cbgo{min-height:38px;padding:6px 16px;border-radius:19px;background:var(--teal);color:#fff;font:600 14px "Open Sans",sans-serif;border:0}
 #panel.building #cbuild{border-color:var(--teal);box-shadow:0 0 0 2px rgba(0,92,93,.15)}
 .cbhint:empty{display:none}
+
+.bpop{display:flex;flex-direction:column;gap:8px;font:13px/1.4 'Open Sans',sans-serif;color:#1f2b2a}.bpop b{font-family:Raleway,sans-serif;font-weight:700;color:#005C5D}.bpbtn{font:600 13px 'Open Sans',sans-serif;border:0;border-radius:18px;padding:7px 14px;background:#005C5D;color:#fff;cursor:pointer}.bpbtn.out{background:#fff;color:#a2364f;border:1.5px solid #a2364f}.bpbtn:hover{filter:brightness(1.08)}

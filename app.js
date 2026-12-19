@@ -507,7 +507,7 @@ function hcatDraw(){if(map.getLayer('hall-f'))map.setPaintProperty('hall-f','fil
   const pk=new Set(ca.p||[]),uk=new Set(ca.net!=null?hunc(ca.ni):[]);D.s.lga.features.forEach(f=>{const c=f.properties.c;if(!pk.has(c)&&!uk.has(c))return;const gg=lg(c)||f.geometry;if(pk.has(c))fs.push({type:'Feature',properties:{k:'p'},geometry:gg});if(uk.has(c))fs.push({type:'Feature',properties:{k:'u'},geometry:gg})});
   s.setData({type:'FeatureCollection',features:fs})}
 let HOVT=null,HOVK='';function chovSet(g){const s=map.getSource('chov');if(s)s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
-function chov(e){if(mode!=='catch'||!C.pts||HSHADE||C.drawing||(!C.build&&C.ca)){chovSet(null);return}const ll=e.lngLat;const sign=u=>{if(!C.build||!u)return;const inn=cinNow(u),t=$('tip');t.textContent=(inn?'− Take out ':'+ Add ')+u.n;t.style.display='block';t.style.left=e.point.x+14+'px';t.style.top=e.point.y+14+'px';if(map.getLayer('chov-f'))map.setPaintProperty('chov-f','fill-color',inn?'#a2364f':'#3c8d5a')};
+function chov(e){if(C.build&&mode==='catch'){if(!BPOP){map.getCanvas().style.cursor=''}return}if(mode!=='catch'||!C.pts||HSHADE||C.drawing||(!C.build&&C.ca)){chovSet(null);return}const ll=e.lngLat;const sign=u=>{if(!C.build||!u)return;const inn=cinNow(u),t=$('tip');t.textContent=(inn?'− Take out ':'+ Add ')+u.n;t.style.display='block';t.style.left=e.point.x+14+'px';t.style.top=e.point.y+14+'px';if(map.getLayer('chov-f'))map.setPaintProperty('chov-f','fill-color',inn?'#a2364f':'#3c8d5a')};
   const by=C.by==='auto'?autoBy(ll):C.by;if(by==='sa1'){HOVK='';clearTimeout(HOVT);HOVT=setTimeout(()=>sa1At(ll).then(u=>{if(u&&mode==='catch'){chovSet(u.g);sign(u)}}),150);return}const u=cunitAt(ll,by);sign(u);if(!u){chovSet(null);return}if(HOVK===u.k+u.c)return;HOVK=u.k+u.c;chovSet(u.k==='lga'?lg(u.c):(D.s.sa2.features.find(x=>x.properties.c===u.c)||{}).geometry)}
 let HSUBN=null,HSH=null,hshLd=1,FINE=null,fineLd=0,TURF=null;const UC={};
 function fineLoad(){if(FINE||fineLd||YEAR!==2021)return;fineLd=1;const u=ABS+"LGA/MapServer/0/query?where="+encodeURIComponent("state_name_2021='Victoria'")+"&outFields=lga_code_2021&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00001&f=geojson";
@@ -594,13 +594,13 @@ function hstart(f){const n=f.properties.n,p=f.geometry.coordinates,v=C.hs,pn=C.c
   if(HSHADE)hshade('');C.add=[];C.drop=[];CA_NEXT=null;C.circOn=true;ccircSet();C.r=10;if($('crng'))$('crng').value=10;if($('crv'))$('crv').textContent='10 km';cbySet('auto');
   C.hnNext=[n];cset([p],n,'Started with a 10 km circle round '+n+'.');C.hs=null;C.back={v,n:pn};C.hosp=n;cbuild(true)}
 function cdrawShow(){const s=map.getSource('cdraw');if(!s)return;const fs=[];const ps=C.drawing?C.dpts:(C.dpoly||[]);if(ps.length>1)fs.push({type:'Feature',properties:{},geometry:C.drawing?{type:'LineString',coordinates:ps}:{type:'Polygon',coordinates:[[...ps,ps[0]]]}});if(C.drawing)ps.forEach((p,i)=>fs.push({type:'Feature',properties:{f:i===0?1:0},geometry:{type:'Point',coordinates:p}}));s.setData({type:'FeatureCollection',features:fs})}
-function cdrawStart(){if(HSHADE)hshade('');chovSet(null);C.drawing=true;C.dpts=[];cdrawShow();map.dragPan.disable();$('cdrawb').textContent='Finish shape';$('cbhint').textContent='Press and drag round the area you want, then let go. You can also tap point by point and tap Finish shape.';map.getCanvas().style.cursor='crosshair'}
+function cdrawStart(){bpopX();if(HSHADE)hshade('');chovSet(null);C.drawing=true;C.dpts=[];cdrawShow();map.dragPan.disable();$('cdrawb').textContent='Finish shape';$('cbhint').textContent='Press and drag round the area you want, then let go. You can also tap point by point and tap Finish shape.';map.getCanvas().style.cursor='crosshair'}
 function cdrawEnd(){C.drawing=false;map.dragPan.enable();$('cdrawb').textContent='Draw a shape';map.getCanvas().style.cursor='';if(C.dpts.length<3){C.dpts=[];cdrawShow();cbhint();return}C.dpoly=C.dpts.slice();C.dpts=[];cdrawShow();$('cdrawx').hidden=false;cdrawFill()}
 function cdrawClear(){C.add=C.add.filter(a=>!a.dr);C.dpoly=null;cdrawShow();$('cdrawx').hidden=true;if(C.pts){ccomp();paint()}cread();cbhint()}
 function cbhint(t){const h=$('cbhint');if(h)h.textContent=t||'Tap a highlighted area to add it, tap it again to take it out. Double-tap to move the pin.'}
 function cdrawFill(){const ring=[...C.dpoly,C.dpoly[0]],inR=p=>cinRing(p,ring);const xs=C.dpoly.map(p=>p[0]),ys=C.dpoly.map(p=>p[1]),mid=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2];
   C.add=C.add.filter(a=>!a.dr);if(!C.pts){C.circOn=false;ccircSet();CA_NEXT=null;cset([mid],'the area you drew','')}
-  const by=C.by==='auto'?autoBy({lng:mid[0],lat:mid[1]}):C.by,have=new Set(asel.map(u=>u.c)),done=()=>{if(!C.build){C.build=true;$('panel').classList.add('building');$('cbgo').hidden=true;$('cbdone').hidden=false}ccomp();cread();paint();cbhint('Your shape is in. Tap areas to add (+) or take out (−), or clear the drawing.')};
+  const by=C.by==='auto'?autoBy({lng:mid[0],lat:mid[1]}):C.by,have=new Set(asel.map(u=>u.c)),done=()=>{if(!C.build){C.build=true;$('panel').classList.add('building');$('cbgo').hidden=true;$('cbdone').hidden=false}ccomp();cread();paint();cbhint('Your shape is in. Tap any area to add it or take it out, or clear the drawing.')};
   if(by==='lga'){if(!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;cdrawFill()});return}D.s.lga.features.forEach(f=>{const b=f.properties.b;if(b&&f.properties.c.startsWith('LGA2')&&inR([(b[0]+b[2])/2,(b[1]+b[3])/2]))C.add.push({k:'lga',c:f.properties.c,n:f.properties.n.replace(/ \(Vic\.\)/,''),dr:1})});done();return}
   if(by==='sa2'){D.s.sa2.features.forEach(f=>{const u=f.properties,b=abox(u);if(b&&D.g.sa2.rows[u.c]&&!have.has(u.c)&&inR([(b[0]+b[2])/2,(b[1]+b[3])/2]))C.add.push({k:'sa2',c:u.c,n:u.n,dr:1})});done();return}
   cbhint('Finding the small areas inside your shape…');const geo=encodeURIComponent(JSON.stringify({rings:[ring],spatialReference:{wkid:4326}}));
@@ -618,17 +618,24 @@ function fhUp(){if(!FH.on)return;FH.on=false;if(FH.used){cdrawEnd();setTimeout((
   cv.addEventListener('touchstart',ev=>{if(ev.touches.length===1&&fhDown(...xy(ev))){ev.preventDefault();ev.stopPropagation()}},{capture:true,passive:false});
   cv.addEventListener('touchmove',ev=>{if(FH.on){ev.preventDefault();fhMove(...xy(ev))}},{capture:true,passive:false});
   cv.addEventListener('touchend',ev=>{if(FH.on){const was=FH.used;fhUp();if(!was&&C.drawing){const ll=map.unproject([FH.sx,FH.sy]);C.dpts.push([ll.lng,ll.lat]);if(C.dpts.length>3){const q=map.project(C.dpts[0]);if(Math.hypot(q.x-FH.sx,q.y-FH.sy)<16){C.dpts.pop();cdrawEnd();return}}cdrawShow()}}},true)})();
-function cbuild(on){if(on&&!C.pts){cbhint('Drop a pin, pick a hospital or pick a catchment first, or draw a shape.');return}C.build=on;if(!on&&C.drawing){C.drawing=false;C.dpts=[];cdrawShow();map.dragPan.enable()}
+function cbuild(on){bpopX();if(on&&!C.pts){cbhint('Drop a pin, pick a hospital or pick a catchment first, or draw a shape.');return}C.build=on;if(!on&&C.drawing){C.drawing=false;C.dpts=[];cdrawShow();map.dragPan.enable()}
   $('panel').classList.toggle('building',on);$('cbgo').hidden=on;$('cbdone').hidden=!on;chovSet(null);HOVK='';
-  if(on&&HSHADE){C.wasShade=HSHADE;hshade('')}cbhint(on?'Tap an area to add it (+) or take it out (−). Everything in your catchment is shaded.':'');ccomp();paint();cread()}
+  if(on&&HSHADE){C.wasShade=HSHADE;hshade('')}cbhint(on?'Tap an area to add it or take it out. Everything in your catchment is shaded teal.':'');ccomp();paint();cread()}
 function cinDraw(){const s=map.getSource('cin');if(!s)return;if(!C.build||!C.pts){s.setData({type:'FeatureCollection',features:[]});return}const fs=[];const ix={};D.s.sa2.features.forEach(f=>ix[f.properties.c]=f);
   asel.forEach(u=>{const f=ix[u.c];if(f)fs.push({type:'Feature',properties:{},geometry:f.geometry})});C.add.forEach(a=>{if(a.k==='sa1'&&a.g)fs.push({type:'Feature',properties:{},geometry:a.g})});s.setData({type:'FeatureCollection',features:fs})}
+let BPOP=null,BPN=0;function bpopX(){if(BPOP){const p=BPOP;BPOP=null;p.remove()}chovSet(null)}
+function bpop(ll){bpopX();const n=++BPN,by=C.by==='auto'?autoBy(ll):C.by;
+  const show=u=>{if(n!==BPN||!C.build||!u)return;const g=u.k==='sa1'?u.g:u.k==='lga'?lg(u.c):(D.s.sa2.features.find(x=>x.properties.c===u.c)||{}).geometry;chovSet(g||null);
+    const inn=cinNow(u),el=document.createElement('div');el.className='bpop';el.innerHTML=`<b>${esc(u.n)}</b><button type="button" class="bpbtn${inn?' out':''}">${inn?'Remove area':'Add area'}</button>`;
+    el.querySelector('button').onclick=()=>{bpopX();ctoggle(ll)};
+    BPOP=new maplibregl.Popup({closeButton:true,closeOnClick:false,closeOnMove:false,offset:8,className:'apop',maxWidth:'240px'}).setLngLat(ll).setDOMContent(el).addTo(map);const me=BPOP;BPOP.on('close',()=>{if(BPOP===me){BPOP=null;chovSet(null)}})};
+  if(by==='sa1'){sa1At(ll).then(show)}else show(cunitAt(ll,by))}
 function cinNow(u){if(!u)return false;if(u.k==='sa1'){if(C.add.some(a=>a.k==='sa1'&&a.c===u.c))return true;if(C.drop.some(a=>a.k==='sa1'&&a.c===u.c))return false;return asel.some(x=>x.c===u.c.slice(0,9))}if(u.k==='lga')return C.add.some(a=>a.k==='lga'&&a.c===u.c);return asel.some(x=>x.c===u.c)}
 let CT=null;function cpinAt(e){const fs=map.queryRenderedFeatures(e.point,{layers:['f-sa2','mf-sa2','df-sa2'].filter(i=>map.getLayer(i))}),u=fs.length?NAME.sa2[fs[0].properties.c]:null;
   $('chs').value='';cset([[e.lngLat.lng,e.lngLat.lat]],u?'a point in '+u.n:'the point you tapped')}
 map.on('click',e=>{if(mode!=='catch'||!ready)return;
   if(C.drawing){if(FH.used){FH.used=false;return}const p=[e.lngLat.lng,e.lngLat.lat];if(C.dpts.length>2){const q=map.project(C.dpts[0]);if(Math.hypot(q.x-e.point.x,q.y-e.point.y)<14){cdrawEnd();return}}C.dpts.push(p);cdrawShow();return}
-  if(C.build){ctoggle(e.lngLat);return}
+  if(C.build){bpop(e.lngLat);return}
   const hp=map.getLayer('ccirc-p')?map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['ccirc-p']}).filter(f=>f.properties.n):[];
   if(hp.length&&C.hs){hstart(hp[0]);return}
   if(HSHADE){hpick(e);return}
