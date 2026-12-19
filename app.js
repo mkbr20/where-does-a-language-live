@@ -610,7 +610,7 @@ function cdrawFill(){const ring=[...C.dpoly,C.dpoly[0]],inR=p=>cinRing(p,ring);c
 function ccircSet(){const b=$('ccirc');if(!b)return;b.classList.toggle('on',C.circOn);b.setAttribute('aria-pressed',C.circOn);b.textContent=C.circOn?'Shown':'Hidden';$('crad').classList.toggle('off',!C.circOn)}
 const FH={on:false,used:false,sx:0,sy:0};
 function fhDown(x,y){if(mode!=='catch'||!C.drawing)return false;FH.on=true;FH.used=false;FH.sx=x;FH.sy=y;FH.pts=[];return true}
-function fhMove(x,y){if(!FH.on)return;if(!FH.used&&Math.hypot(x-FH.sx,y-FH.sy)<6)return;if(!FH.used){FH.used=true;C.dpts=[]}const ll=map.unproject([x,y]);const p=[ll.lng,ll.lat],q=C.dpts[C.dpts.length-1];if(!q||Math.hypot(...map.project(q).toArray().map((v,i)=>v-[x,y][i]))>4){C.dpts.push(p);cdrawShow()}}
+function fhMove(x,y){if(!FH.on)return;if(!FH.used&&Math.hypot(x-FH.sx,y-FH.sy)<6)return;if(!FH.used){FH.used=true;C.dpts=[]}const ll=map.unproject([x,y]);const p=[ll.lng,ll.lat],q=C.dpts[C.dpts.length-1];let far=true;if(q){const q2=map.project(q);far=Math.hypot(q2.x-x,q2.y-y)>4}if(far){C.dpts.push(p);cdrawShow()}}
 function fhUp(){if(!FH.on)return;FH.on=false;if(FH.used){cdrawEnd();setTimeout(()=>{FH.used=false},400)}}
 (()=>{const cv=map.getCanvasContainer();const xy=ev=>{const r=cv.getBoundingClientRect(),t=ev.touches?ev.touches[0]:ev;return [t.clientX-r.left,t.clientY-r.top]};
   cv.addEventListener('mousedown',ev=>{if(fhDown(...xy(ev))){ev.preventDefault();ev.stopPropagation()}},true);
