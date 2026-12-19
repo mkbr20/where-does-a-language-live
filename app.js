@@ -71,7 +71,7 @@ function paint(){
   const none=[];for(const c of codes){const [n,p]=mode!=='lang'?ametric(c):num(c,L.g);if(n>0&&p>=100)groups[cls(mv(n,p))].push(c);else if(p>0)none.push(c)}
   // Areas with no speakers get a light fill of their own, so they read as counted rather than missing.
   const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});if(none.length)expr.push(none,NONE);
-  const color=expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
+  const color=mode==='catch'&&C.ca&&C.cm==='area'?'rgba(0,0,0,0)':expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
   for(const l of LAYS){const vis=l===lay?'visible':'none';for(const k of ['f-','e-','s-','ff-','fe-','fs-','mf-','me-','ms-','df-','de-','ds-','hs-','hfs-','hms-','hds-'])if(map.getLayer(k+l))map.setLayoutProperty(k+l,'visibility',vis)}
   for(const k of ['f-','ff-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
   const sc=mode==='catch'?[]:mode==='area'?asel.map(u=>u.c):sel?[sel.c]:[],sf=['in',['get','c'],['literal',sc]];
@@ -428,14 +428,16 @@ function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(ap
 const C={pts:null,name:'',sub:'',r:25,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'sa2'};let CA_NEXT=null;
 function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button[data-l="sa2"]');if(b)b.click()}
   $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
-  map.doubleClickZoom.disable();hosBtn();
+  map.doubleClickZoom.disable();hosBtn();if(!HSH&&!hshLd){hshLd=1;getJSON('data/hshapes.json').then(j=>{HSH=j;hcatDraw()}).catch(()=>{})}
   csrc();chsLoad();astats();key();if(C.pts)ccomp();cread();paint();if(C.pts)cfly()}
 let CPIN=null;function cpin(){const p=mode==='catch'&&C.pts&&C.pts.length===1?C.pts[0]:null;if(!p){if(CPIN){CPIN.remove();CPIN=null}return}if(!CPIN){const el=document.createElement('div');el.className='cpin';el.setAttribute('aria-hidden','true');CPIN=new maplibregl.Marker({element:el,anchor:'bottom'})}CPIN.setLngLat(p).addTo(map)}
 function cend(){map.doubleClickZoom.enable();if(CPIN){CPIN.remove();CPIN=null}hshade('');C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat','cadd']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
 function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  map.addLayer({id:'hcat-f',type:'fill',source:'hcat',filter:['==',['get','k'],'w'],paint:{'fill-color':'#1f5fa8','fill-opacity':0.10}});
+  map.addLayer({id:'hcat-f',type:'fill',source:'hcat',filter:['==',['get','k'],'w'],paint:{'fill-color':'#1f5fa8','fill-opacity':0.22}});
   map.addLayer({id:'hcat-l',type:'line',source:'hcat',filter:['==',['get','k'],'w'],paint:{'line-color':'#1f5fa8','line-width':2.4}});
-  map.addLayer({id:'hcat-p',type:'line',source:'hcat',filter:['==',['get','k'],'p'],paint:{'line-color':'#1f5fa8','line-width':2.4,'line-dasharray':[1,1.5]}})}
+  map.addLayer({id:'hcat-p',type:'line',source:'hcat',filter:['==',['get','k'],'p'],paint:{'line-color':'#1f5fa8','line-width':2.4,'line-dasharray':[1,1.5]}});
+  map.addLayer({id:'hcat-u',type:'fill',source:'hcat',filter:['==',['get','k'],'u'],paint:{'fill-color':'#7d8786','fill-opacity':0.35}});
+  map.addSource('hsub',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'hsub-f',type:'fill',source:'hsub',paint:{'fill-color':'#c98a3e','fill-opacity':0.3}});map.addLayer({id:'hsub-l',type:'line',source:'hsub',paint:{'line-color':'#b4561f','line-width':2.4}})}
   if(!map.getSource('hall')){map.addSource('hall',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('hcat-f')?'hcat-f':undefined;
     map.addLayer({id:'hall-f',type:'fill',source:'hall',filter:['==',['get','t'],'f'],paint:{'fill-color':['get','col'],'fill-opacity':0.32}},bf);
     map.addLayer({id:'hall-l',type:'line',source:'hall',paint:{'line-color':['get','col'],'line-width':['case',['==',['get','t'],'f'],0.8,2.6],'line-opacity':['case',['==',['get','t'],'f'],0.9,1]}},bf)}
@@ -466,15 +468,14 @@ let cKind='net';function cbrowse(o){const b=$('browse'),btn=$('cfind');if(!o){br
   b.hidden=false;$('panel').classList.add('browsing');btn.setAttribute('aria-expanded','true');cdraw();$('panel').scrollTop=0;$('bclose').focus()}
 function cdraw(){const b=$('browse');const sts=STO.filter(x=>D.s.lga.features.some(f=>f.properties.s===x));
   const list=cKind==='net'?`<p class="sub acount">12 network areas, as the Department of Health draws them</p><ul class="aul">${HS.nets.map((n,i)=>`<li><button type="button" class="ao cpk" data-v="n${i}" data-k="net"><i class="sw" style="background:${HCOL[i]}"></i>${esc(n.n)}</button></li>`).join('')}</ul>`
-    :(()=>{let i=0;const col={};HS.nets.forEach(n=>n.s.forEach(sv=>{if(HC[sv.n])col[sv.n]=HCOL[i++%HCOL.length]}));
-      return `<p class="sub acount">Services that name their own catchment in their reports, grouped by network</p>`+HS.nets.map((n,a)=>{const ss=n.s.map((sv,j)=>[sv,j]).filter(([sv])=>HC[sv.n]);return ss.length?`<details><summary><span>${esc(n.n)}</span><small>${ss.length}</small></summary><ul class="aul">${ss.map(([sv,j])=>`<li><button type="button" class="ao cpk" data-v="s${a}_${j}" data-k="svc"><i class="sw" style="background:${col[sv.n]}"></i>${esc(sv.n)}</button></li>`).join('')}</ul></details>`:''}).join('')})();
+    :`<p class="sub acount">Health services that publish their own catchment, grouped by network</p>`+HS.nets.map((n,a)=>{const ss=n.s.map((sv,j)=>[sv,j]).filter(([sv])=>HC[sv.n]);return ss.length?`<details><summary><span>${esc(n.n)}</span><small>${ss.length}</small></summary><ul class="aul">${ss.map(([sv,j])=>`<li><button type="button" class="ao cpk" data-v="s${a}_${j}">${esc(sv.n)}</button></li>`).join('')}</ul></details>`:''}).join('');
   b.innerHTML=`<div class="bhead"><b>Find a catchment</b><span class="bhr"><button type="button" id="bclose">Close</button></span></div>
   <div class="cstep">Kind of catchment</div><div class="astates"><button type="button" class="on" aria-pressed="true">Health</button></div>
   <div class="cstep">State or territory</div><div class="astates">${sts.map(x=>x==='Victoria'?`<button type="button" class="on" aria-pressed="true">${esc(STATES[x]||x)}</button>`:`<button type="button" disabled title="No health catchments here yet">${esc(STATES[x]||x)}</button>`).join('')}</div>
   <div class="cstep">Catchment</div><nav id="akind" aria-label="Kind of health catchment"><button type="button" data-k="net"${cKind==='net'?' class="on" aria-pressed="true"':' aria-pressed="false"'}>Health networks</button><button type="button" data-k="svc"${cKind==='svc'?' class="on" aria-pressed="true"':' aria-pressed="false"'}>Health service areas</button></nav>${list}`;
   b.querySelectorAll('#akind button').forEach(x=>x.onclick=()=>{cKind=x.dataset.k;cdraw()});
   $('bclose').onclick=()=>{cbrowse(false);$('cfind').focus()};
-  b.querySelectorAll('.cpk').forEach(x=>x.onclick=()=>{cbrowse(false);if(HSHADE!==x.dataset.k)hshade(x.dataset.k);hgo(x.dataset.v)})}
+  b.querySelectorAll('.cpk').forEach(x=>x.onclick=()=>{cbrowse(false);if(HSHADE)hshade('');hgo(x.dataset.v)})}
 let HSM=[],HSHADE='';function hlabZ(){const z=map.getZoom();HSM.forEach(m=>{m.getElement().style.visibility=z>=m.minz?'visible':'hidden'})}map.on('zoom',()=>{if(HSM.length)hlabZ()});function hshade(k){HSHADE=k;if(HPOP){HPOP.remove();HPOP=null}HSM.forEach(m=>m.remove());HSM=[];const s=map.getSource('hall');const key=$('ckey');document.querySelectorAll('#cmaps button[data-k]').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('panel').classList.toggle('hshading',!!k);
   if(!k||!s||!HS||!HS.nets){if(s)s.setData({type:'FeatureCollection',features:[]});if(key){key.hidden=true;key.innerHTML=''}return}
   const LG={};D.s.lga.features.forEach(f=>LG[f.properties.c]=f);const fs=[],items=[];const mid=cs=>{const bs=cs.map(c=>LG[c]&&LG[c].properties.b).filter(Boolean);if(!bs.length)return null;let x=0,y=0;bs.forEach(b=>{x+=(b[0]+b[2])/2;y+=(b[1]+b[3])/2});return [x/bs.length,y/bs.length]};
@@ -491,7 +492,13 @@ function ccircle([x,y],r){const c=[];for(let i=0;i<=72;i++){const a=2*Math.PI*i/
 function cinRing(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
 function cinGeom(p,g){if(!g)return false;const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return ps.some(poly=>cinRing(p,poly[0])&&!poly.slice(1).some(h=>cinRing(p,h)))}
 function hcatDraw(){if(map.getLayer('hall-f'))map.setPaintProperty('hall-f','fill-opacity',C.ca?0.13:0.32);if(map.getLayer('hall-l'))map.setPaintProperty('hall-l','line-opacity',C.ca?0.35:0.9);const s=map.getSource('hcat');if(!s)return;const ca=C.ca;if(!ca){s.setData({type:'FeatureCollection',features:[]});return}
-  const k={};ca.w.forEach(c=>k[c]='w');ca.p.forEach(c=>k[c]='p');s.setData({type:'FeatureCollection',features:D.s.lga.features.filter(f=>k[f.properties.c]).map(f=>({type:'Feature',properties:{k:k[f.properties.c]},geometry:f.geometry}))})}
+  const g=HSH?(ca.net!=null?HSH.n[ca.ni]:HSH.s[ca.sn]):null;if(!HSH&&!hshLd){hshLd=1;getJSON('data/hshapes.json').then(j=>{HSH=j;hcatDraw()}).catch(()=>{})}
+  const fs=[];if(g)fs.push({type:'Feature',properties:{k:'w'},geometry:g});else{const k={};ca.w.forEach(c=>k[c]='w');D.s.lga.features.forEach(f=>{if(k[f.properties.c])fs.push({type:'Feature',properties:{k:'w'},geometry:f.geometry})})}
+  const pk=new Set(ca.p||[]),uk=new Set(ca.net!=null?hunc(ca.ni):[]);D.s.lga.features.forEach(f=>{const c=f.properties.c;if(pk.has(c))fs.push({type:'Feature',properties:{k:'p'},geometry:f.geometry});if(uk.has(c))fs.push({type:'Feature',properties:{k:'u'},geometry:f.geometry})});
+  s.setData({type:'FeatureCollection',features:fs})}
+let HSH=null,hshLd=0;function hsubSet(n){const s=map.getSource('hsub');if(!s)return;const g=n&&HSH&&HSH.s[n];s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
+function hsvcs(ni){return HS&&HS.nets[ni]?HS.nets[ni].s.map((sv,j)=>({sv,j,h:HC[sv.n]})):[]}
+function hunc(ni){if(!HN||!HN.nets[ni])return [];const cov=new Set();hsvcs(ni).forEach(x=>{if(x.h)x.h.w.forEach(c=>cov.add(c))});return HN.nets[ni].filter(c=>!cov.has(c))}
 function ccomp(){ccomp0();if(C.add.length){const have=new Set(asel.map(u=>u.c));for(const c of caddSA2())if(!have.has(c)&&NAME.sa2[c]&&D.g.sa2.rows[c]){asel.push(NAME.sa2[c]);have.add(c)}}caddDraw()}
 function ccomp0(){hcatDraw();if(C.ca&&C.cm==='area'&&A2L){const w=new Set(C.ca.w),out=[];for(const f of D.s.sa2.features){const u=f.properties;if(D.g.sa2.rows[u.c]&&w.has(A2L[u.c]))out.push(u)}asel=out;
     const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}))});return}
@@ -509,6 +516,8 @@ function cread(){
   $('read').innerHTML=`<div class="abar"><button class="ghost" id="cclear" type="button">Start again</button></div>
   ${C.ca?`<nav class="cmode" aria-label="What to count"><button type="button" data-m="area" class="${C.cm==='area'?'on':''}" aria-pressed="${C.cm==='area'}">${C.ca.net?'The network area':'Its own councils'}</button><button type="button" data-m="circ" class="${C.cm==='circ'?'on':''}" aria-pressed="${C.cm==='circ'}">Within ${C.r} km</button></nav>`:''}
   ${C.ca&&C.cm==='area'&&C.ca.net?`<h2 style="margin-top:14px">In the ${esc(C.ca.net)} network area</h2><p class="sub">${esc(alist(C.ca.wn))}, as the Department of Health draws the network in its <a href="${esc(C.ca.u)}" target="_blank" rel="noopener">${esc(C.ca.src)}</a>. ${fmt(asel.length)} suburbs count. The dots are its hospitals.</p>`:C.ca&&C.cm==='area'?`<h2 style="margin-top:14px">In ${esc(C.name)}’s own councils</h2><p class="sub">${esc(alist(C.ca.wn))}, as ${esc(C.name)} names them in its <a href="${esc(C.ca.u)}" target="_blank" rel="noopener">${esc(C.ca.src)}</a>.${C.ca.pn.length?` It also names part of ${esc(alist(C.ca.pn))}, outlined with a dotted line and not counted.`:''} ${fmt(asel.length)} suburbs count. The dots are its hospitals.</p>`:`<h2 style="margin-top:14px">Within ${C.r} km of ${esc(C.name)}</h2><p class="sub">${C.sub?esc(C.sub)+' ':''}${asel.length===1?'One suburb counts':fmt(asel.length)+' suburbs count'}: the one each centre sits in, and every suburb whose middle is inside the circle.${C.ca?(C.ca.net?' The shaded councils are the network area.':' The shaded councils are its own catchment.'):''}</p>`}
+  ${C.ca&&C.cm==='area'&&C.ca.net!=null?(()=>{const xs=hsvcs(C.ca.ni),wi=xs.filter(x=>x.h),un=hunc(C.ca.ni).map(c=>((NAME.lga[c]||{}).n||c).replace(/ \(Vic\.\)/,''));
+    return !wi.length?'':`<h3>Health services in this network</h3><ul class="hsub">${wi.map(x=>`<li><button type="button" class="ghost hsb" data-v="s${C.ca.ni}_${x.j}" data-n="${esc(x.sv.n)}">${esc(x.sv.n)}</button></li>`).join('')}</ul>${un.length?`<p class="sub">Grey on the map: ${esc(alist(un))}, not in any listed service’s catchment.</p>`:''}`})():''}
   ${C.add.length?`<p class="sub cadded">Added by tapping: ${esc(alist(C.add.map(x=>x.k==='lga'?x.n+' (council)':x.n)))}. Tap one again to take it out.</p>`:''}
   ${asel.length?`<div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>
@@ -518,6 +527,7 @@ function cread(){
   <div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
   $('cclear').onclick=()=>{C.pts=null;C.add=[];cpin();C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
   $('read').querySelectorAll('.cmode button').forEach(b=>b.onclick=()=>{C.cm=b.dataset.m;ccomp();cread();paint();cfly()});
+  $('read').querySelectorAll('.hsb').forEach(b=>{b.onclick=()=>{hsubSet(null);hgo(b.dataset.v)};b.onmouseenter=b.onfocus=()=>hsubSet(b.dataset.n);b.onmouseleave=b.onblur=()=>hsubSet(null)});
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
   open(true)}
 document.querySelectorAll('#crad button').forEach(b=>b.onclick=()=>{C.r=+b.dataset.r;if(C.ca)C.cm='circ';document.querySelectorAll('#crad button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(C.pts){ccomp();paint();cfly()}cread()});
@@ -526,8 +536,8 @@ let HS=null;
 let HC={},HN=null;function chsLoad(){if(HS)return;HS=1;getJSON('data/hscatch.json').then(j=>HC=j.s||{}).catch(()=>{});getJSON('data/hsnet.json').then(j=>HN=j).catch(()=>{});if(!A2L)getJSON('data/sa2_lga.json').then(j=>{A2L=j}).catch(()=>{});Promise.all([getJSON('data/hsvc.json'),pload()]).then(([h,pl])=>{HS=h;const by={};pl.hosp.forEach(r=>by[r.c]=r);h.by=by;
   $('chs').innerHTML='<option value="">Pick a health service</option>'+h.nets.map((n,i)=>`<optgroup label="${esc(n.n)}"><option value="n${i}">All of the ${esc(n.n)} network</option>${n.s.map((s,j)=>`<option value="s${i}_${j}">${esc(s.n)}</option>`).join('')}</optgroup>`).join('')}).catch(()=>{HS=null})}
 $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,name;
-  let NA=null;if(v[0]==='n'){const k=+v.slice(1),n=HS.nets[k];ss=n.s;name='the '+n.n+' network’s hospitals';if(HN&&HN.nets[k]&&HN.nets[k].length)NA={w:HN.nets[k],p:[],wn:HN.names[k],pn:[],src:HN.src,u:HN.u,net:n.n}}else{const [i,j]=v.slice(1).split('_').map(Number);ss=[HS.nets[i].s[j]];name=ss[0].n}
-  const hs=ss.flatMap(s=>s.h).map(c=>HS.by[c]).filter(Boolean);if(!hs.length)return;CA_NEXT=!A2L?null:NA||(ss.length===1&&HC[ss[0].n]?HC[ss[0].n]:null);
+  let NA=null;if(v[0]==='n'){const k=+v.slice(1),n=HS.nets[k];ss=n.s;name='the '+n.n+' network’s hospitals';if(HN&&HN.nets[k]&&HN.nets[k].length)NA={w:HN.nets[k],p:[],wn:HN.names[k],pn:[],src:HN.src,u:HN.u,net:n.n,ni:k}}else{const [i,j]=v.slice(1).split('_').map(Number);ss=[HS.nets[i].s[j]];name=ss[0].n}
+  const hs=ss.flatMap(s=>s.h).map(c=>HS.by[c]).filter(Boolean);if(!hs.length)return;CA_NEXT=!A2L?null:NA||(ss.length===1&&HC[ss[0].n]?Object.assign({},HC[ss[0].n],{sn:ss[0].n}):null);
   cset(hs.map(r=>[r.p[1],r.p[0]]),name,hs.length===1?'Measured from '+hs[0].n+'.':'Measured from each of its '+hs.length+' hospitals.');C.hs=v};
 // Type a suburb, town or hospital to centre the circle.
 (()=>{const q=$('cq'),ul=$('csug');let list=[],ix=-1;
