@@ -393,3 +393,5 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .cbhint:empty{display:none}
 
 .bpop{display:flex;flex-direction:column;gap:8px;font:13px/1.4 'Open Sans',sans-serif;color:#1f2b2a}.bpop b{font-family:Raleway,sans-serif;font-weight:700;color:#005C5D}.bpbtn{font:600 13px 'Open Sans',sans-serif;border:0;border-radius:18px;padding:7px 14px;background:#005C5D;color:#fff;cursor:pointer}.bpbtn.out{background:#fff;color:#a2364f;border:1.5px solid #a2364f}.bpbtn:hover{filter:brightness(1.08)}
+
+#cbase{display:flex;gap:2px;background:#eef2f0;border-radius:22px;padding:4px;flex:0 0 auto}#cbase button{min-height:40px;padding:0 16px;font:600 14px 'Open Sans',sans-serif;background:transparent;color:var(--ink);border-radius:20px;border:0}#cbase button.on{background:var(--teal);color:#fff}#cdrawt{display:flex;gap:8px;flex:1 1 200px}#cdrawt[hidden],#crad[hidden]{display:none}
