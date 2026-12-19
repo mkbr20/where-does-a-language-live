@@ -433,10 +433,10 @@ function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button
 let CPIN=null;function cpin(){const p=mode==='catch'&&C.pts&&C.pts.length===1?C.pts[0]:null;if(!p){if(CPIN){CPIN.remove();CPIN=null}return}if(!CPIN){const el=document.createElement('div');el.className='cpin';el.setAttribute('aria-hidden','true');CPIN=new maplibregl.Marker({element:el,anchor:'bottom'})}CPIN.setLngLat(p).addTo(map)}
 function cend(){if(C.build){C.build=false;$('panel').classList.remove('building')}map.doubleClickZoom.enable();map.dragPan.enable();if(CPIN){CPIN.remove();CPIN=null}hshade('');C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat','cadd','cin']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
 function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  map.addLayer({id:'hcat-f',type:'fill',source:'hcat',filter:['==',['get','k'],'w'],paint:{'fill-color':'#1f5fa8','fill-opacity':0.22}});
+  map.addLayer({id:'hcat-f',type:'fill',source:'hcat',filter:['==',['get','k'],'w'],paint:{'fill-color':'#1f5fa8','fill-opacity':0.15}});
   map.addLayer({id:'hcat-l',type:'line',source:'hcat',filter:['==',['get','k'],'w'],paint:{'line-color':'#1f5fa8','line-width':2.4}});
   map.addLayer({id:'hcat-p',type:'line',source:'hcat',filter:['==',['get','k'],'p'],paint:{'line-color':'#1f5fa8','line-width':2.4,'line-dasharray':[1,1.5]}});
-  map.addLayer({id:'hcat-u',type:'fill',source:'hcat',filter:['==',['get','k'],'u'],paint:{'fill-color':'#7d8786','fill-opacity':0.35}});
+  map.addLayer({id:'hcat-u',type:'fill',source:'hcat',filter:['==',['get','k'],'u'],paint:{'fill-color':'#7d8786','fill-opacity':0.2}});
   map.addSource('hsub',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'hsub-f',type:'fill',source:'hsub',paint:{'fill-color':'#c98a3e','fill-opacity':0.3}});map.addLayer({id:'hsub-l',type:'line',source:'hsub',paint:{'line-color':'#b4561f','line-width':2.4}})}
   if(!map.getSource('hall')){map.addSource('hall',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('hcat-f')?'hcat-f':undefined;
     map.addLayer({id:'hall-f',type:'fill',source:'hall',filter:['==',['get','t'],'f'],paint:{'fill-color':['get','col'],'fill-opacity':0.32}},bf);
