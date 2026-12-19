@@ -386,3 +386,8 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .cswitch{min-height:40px;padding:6px 14px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font:600 13px "Open Sans",sans-serif;color:var(--ink)}
 .cswitch.on{background:var(--teal);border-color:var(--teal);color:#fff}
 .cbhint{margin:6px 0 0}
+
+#cbuild .cbh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cbgo{min-height:38px;padding:6px 16px;border-radius:19px;background:var(--teal);color:#fff;font:600 14px "Open Sans",sans-serif;border:0}
+#panel.building #cbuild{border-color:var(--teal);box-shadow:0 0 0 2px rgba(0,92,93,.15)}
+.cbhint:empty{display:none}

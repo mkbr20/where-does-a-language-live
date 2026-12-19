@@ -71,7 +71,7 @@ function paint(){
   const none=[];for(const c of codes){const [n,p]=mode!=='lang'?ametric(c):num(c,L.g);if(n>0&&p>=100)groups[cls(mv(n,p))].push(c);else if(p>0)none.push(c)}
   // Areas with no speakers get a light fill of their own, so they read as counted rather than missing.
   const expr=['match',['get','c']];groups.forEach((g,i)=>{if(g.length)expr.push(g,cols[i])});if(none.length)expr.push(none,NONE);
-  const color=mode==='catch'&&C.ca&&C.cm==='area'?'rgba(0,0,0,0)':expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
+  const color=mode==='catch'&&(C.build||(C.ca&&C.cm==='area'))?'rgba(0,0,0,0)':expr.length>2?[...expr,'rgba(0,0,0,0)']:'rgba(0,0,0,0)';
   for(const l of LAYS){const vis=l===lay?'visible':'none';for(const k of ['f-','e-','s-','ff-','fe-','fs-','mf-','me-','ms-','df-','de-','ds-','hs-','hfs-','hms-','hds-'])if(map.getLayer(k+l))map.setLayoutProperty(k+l,'visibility',vis)}
   for(const k of ['f-','ff-','mf-','df-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'fill-color',color);
   const sc=mode==='catch'?[]:mode==='area'?asel.map(u=>u.c):sel?[sel.c]:[],sf=['in',['get','c'],['literal',sc]];
@@ -425,13 +425,13 @@ function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(ap
   else setLang(L)}
 // By catchment: a circle round a place, a tapped point, a hospital or a Victorian health service's hospitals;
 // every suburb whose centre falls inside is counted together.
-const C={pts:null,name:'',sub:'',r:10,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'auto',circOn:true,drawing:false,dpts:[],dpoly:null,drop:[],back:null,hn:null};let CA_NEXT=null;
+const C={pts:null,name:'',sub:'',r:10,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'auto',circOn:true,build:false,drawing:false,dpts:[],dpoly:null,drop:[],back:null,hn:null};let CA_NEXT=null;
 function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button[data-l="sa2"]');if(b)b.click()}
   $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
   map.doubleClickZoom.disable();hosBtn();fineLoad();
   csrc();chsLoad();astats();key();if(C.pts)ccomp();cread();paint();if(C.pts)cfly()}
 let CPIN=null;function cpin(){const p=mode==='catch'&&C.pts&&C.pts.length===1?C.pts[0]:null;if(!p){if(CPIN){CPIN.remove();CPIN=null}return}if(!CPIN){const el=document.createElement('div');el.className='cpin';el.setAttribute('aria-hidden','true');CPIN=new maplibregl.Marker({element:el,anchor:'bottom'})}CPIN.setLngLat(p).addTo(map)}
-function cend(){map.doubleClickZoom.enable();if(CPIN){CPIN.remove();CPIN=null}hshade('');C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat','cadd']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
+function cend(){if(C.build){C.build=false;$('panel').classList.remove('building')}map.doubleClickZoom.enable();map.dragPan.enable();if(CPIN){CPIN.remove();CPIN=null}hshade('');C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat','cadd']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
 function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'hcat-f',type:'fill',source:'hcat',filter:['==',['get','k'],'w'],paint:{'fill-color':'#1f5fa8','fill-opacity':0.22}});
   map.addLayer({id:'hcat-l',type:'line',source:'hcat',filter:['==',['get','k'],'w'],paint:{'line-color':'#1f5fa8','line-width':2.4}});
@@ -442,6 +442,7 @@ function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',
     map.addLayer({id:'hall-f',type:'fill',source:'hall',filter:['==',['get','t'],'f'],paint:{'fill-color':['get','col'],'fill-opacity':0.32}},bf);
     map.addLayer({id:'hall-l',type:'line',source:'hall',paint:{'line-color':['get','col'],'line-width':['case',['==',['get','t'],'f'],0,2.6],'line-opacity':['case',['==',['get','t'],'f'],0.9,1]}},bf)}
   if(!map.getSource('cdraw')){map.addSource('cdraw',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'cdraw-f',type:'fill',source:'cdraw',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#6b4e8f','fill-opacity':0.08}});map.addLayer({id:'cdraw-l',type:'line',source:'cdraw',filter:['!=',['geometry-type'],'Point'],paint:{'line-color':'#6b4e8f','line-width':2.4,'line-dasharray':[2,1]}});map.addLayer({id:'cdraw-p',type:'circle',source:'cdraw',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':['case',['==',['get','f'],1],7,4],'circle-color':'#ffffff','circle-stroke-color':'#6b4e8f','circle-stroke-width':2}})}
+  if(!map.getSource('cin')){map.addSource('cin',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'cin-f',type:'fill',source:'cin',paint:{'fill-color':'#005C5D','fill-opacity':0.42}});map.addLayer({id:'cin-l',type:'line',source:'cin',paint:{'line-color':'#ffffff','line-width':0.6,'line-opacity':0.7}})}
   if(!map.getSource('chov')){map.addSource('chov',{type:'geojson',data:{type:'FeatureCollection',features:[]}});map.addLayer({id:'chov-f',type:'fill',source:'chov',paint:{'fill-color':'#f2c14e','fill-opacity':0.35}});map.addLayer({id:'chov-l',type:'line',source:'chov',paint:{'line-color':'#c98a3e','line-width':2}})}
   if(!map.getSource('cadd')){map.addSource('cadd',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'cadd-f',type:'fill',source:'cadd',paint:{'fill-color':['case',['==',['get','k'],'d'],'#ffffff','#b4561f'],'fill-opacity':['case',['==',['get','k'],'d'],0.75,0.16]}});
@@ -452,7 +453,7 @@ function csrc(){if(!map.getSource('hcat')){map.addSource('hcat',{type:'geojson',
   map.addLayer({id:'ccirc-p',type:'circle',source:'ccirc',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':'#005C5D','circle-radius':6,'circle-stroke-color':'#ffffff','circle-stroke-width':2}})}
 const KX=lat=>111.32*Math.cos(lat*Math.PI/180);
 function caddSA2(){const out=[];for(const a of C.add){if(a.k==='sa1')continue;if(a.k==='sa2')out.push(a.c);else if(A2L)for(const [s2,l] of Object.entries(A2L))if(l===a.c)out.push(s2)}return out}
-function caddDraw(){const s=map.getSource('cadd');if(!s)return;const fs=[];for(const a of C.add){const g=a.g||((D.s[a.k]||{features:[]}).features.find(x=>x.properties.c===a.c)||{}).geometry;if(g)fs.push({type:'Feature',properties:{k:'a'},geometry:g})}for(const a of C.drop){const g=a.g||(D.s.sa2.features.find(x=>x.properties.c===a.c)||{}).geometry;if(g)fs.push({type:'Feature',properties:{k:'d'},geometry:g})}s.setData({type:'FeatureCollection',features:fs})}
+function caddDraw(){const s=map.getSource('cadd');if(!s)return;const fs=[];if(!C.build)for(const a of C.add){const g=a.g||((D.s[a.k]||{features:[]}).features.find(x=>x.properties.c===a.c)||{}).geometry;if(g)fs.push({type:'Feature',properties:{k:'a'},geometry:g})}for(const a of C.drop){const g=a.g||(D.s.sa2.features.find(x=>x.properties.c===a.c)||{}).geometry;if(g)fs.push({type:'Feature',properties:{k:'d'},geometry:g})}s.setData({type:'FeatureCollection',features:fs})}
 const S1C={};let sa1Rows=null;
 function sa1At(ll){const k=ll.lng.toFixed(5)+','+ll.lat.toFixed(5);if(S1C[k])return S1C[k];const u=ABS+"SA1/MapServer/0/query?geometry="+ll.lng.toFixed(6)+","+ll.lat.toFixed(6)+"&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=sa1_code_2021,sa2_name_2021&returnGeometry=true&outSR=4326&geometryPrecision=6&f=geojson";
   return S1C[k]=fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json()).then(j=>{const f=j.features&&j.features[0];return f?{k:'sa1',c:String(f.properties.sa1_code_2021),n:'small area in '+f.properties.sa2_name_2021,g:f.geometry}:null}).catch(()=>{delete S1C[k];return null})}
@@ -506,8 +507,8 @@ function hcatDraw(){if(map.getLayer('hall-f'))map.setPaintProperty('hall-f','fil
   const pk=new Set(ca.p||[]),uk=new Set(ca.net!=null?hunc(ca.ni):[]);D.s.lga.features.forEach(f=>{const c=f.properties.c;if(!pk.has(c)&&!uk.has(c))return;const gg=lg(c)||f.geometry;if(pk.has(c))fs.push({type:'Feature',properties:{k:'p'},geometry:gg});if(uk.has(c))fs.push({type:'Feature',properties:{k:'u'},geometry:gg})});
   s.setData({type:'FeatureCollection',features:fs})}
 let HOVT=null,HOVK='';function chovSet(g){const s=map.getSource('chov');if(s)s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
-function chov(e){if(mode!=='catch'||!C.pts||HSHADE||C.drawing){chovSet(null);return}const ll=e.lngLat;
-  const by=C.by==='auto'?autoBy(ll):C.by;if(by==='sa1'){HOVK='';clearTimeout(HOVT);HOVT=setTimeout(()=>sa1At(ll).then(u=>{if(u&&mode==='catch')chovSet(u.g)}),180);return}const u=cunitAt(ll,by);if(!u){chovSet(null);return}if(HOVK===u.k+u.c)return;HOVK=u.k+u.c;chovSet(u.k==='lga'?lg(u.c):(D.s.sa2.features.find(x=>x.properties.c===u.c)||{}).geometry)}
+function chov(e){if(mode!=='catch'||!C.pts||HSHADE||C.drawing||(!C.build&&C.ca)){chovSet(null);return}const ll=e.lngLat;const sign=u=>{if(!C.build||!u)return;const inn=cinNow(u),t=$('tip');t.textContent=(inn?'− Take out ':'+ Add ')+u.n;t.style.display='block';t.style.left=e.point.x+14+'px';t.style.top=e.point.y+14+'px';if(map.getLayer('chov-f'))map.setPaintProperty('chov-f','fill-color',inn?'#a2364f':'#3c8d5a')};
+  const by=C.by==='auto'?autoBy(ll):C.by;if(by==='sa1'){HOVK='';clearTimeout(HOVT);HOVT=setTimeout(()=>sa1At(ll).then(u=>{if(u&&mode==='catch'){chovSet(u.g);sign(u)}}),150);return}const u=cunitAt(ll,by);sign(u);if(!u){chovSet(null);return}if(HOVK===u.k+u.c)return;HOVK=u.k+u.c;chovSet(u.k==='lga'?lg(u.c):(D.s.sa2.features.find(x=>x.properties.c===u.c)||{}).geometry)}
 let HSUBN=null,HSH=null,hshLd=1,FINE=null,fineLd=0,TURF=null;const UC={};
 function fineLoad(){if(FINE||fineLd||YEAR!==2021)return;fineLd=1;const u=ABS+"LGA/MapServer/0/query?where="+encodeURIComponent("state_name_2021='Victoria'")+"&outFields=lga_code_2021&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.00001&f=geojson";
   fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{const o={};j.features.forEach(f=>{if(f.geometry)o['LGA'+f.properties.lga_code_2021]=f.geometry});FINE=o;if(mode==='catch'){hcatDraw();if(HSHADE)hshade(HSHADE)}}).catch(()=>{fineLd=0})}
@@ -517,12 +518,12 @@ function ugeom(key,cs,done){if(UC[key])return UC[key];if(!FINE)return null;if(UC
     let u;try{u=fs.length>1?t.union(t.featureCollection(fs)):fs[0]}catch(e){u=null}if(u){UC[key]=u.geometry;done&&done()}else delete UC[key]}).catch(()=>{delete UC[key]});return null}function hsubSet(n){const s=map.getSource('hsub');if(!s)return;const h=n&&HC[n];const g=h?ugeom('s'+h.w.join(','),h.w,()=>{if(HSUBN===n)hsubSet(n)}):null;HSUBN=n;s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
 function hsvcs(ni){return HS&&HS.nets[ni]?HS.nets[ni].s.map((sv,j)=>({sv,j,h:HC[sv.n]})):[]}
 function hunc(ni){if(!HN||!HN.nets[ni])return [];const cov=new Set();hsvcs(ni).forEach(x=>{if(x.h)x.h.w.forEach(c=>cov.add(c))});return HN.nets[ni].filter(c=>!cov.has(c))}
-function ccomp(){ccomp0();if(C.drop.length){const d=new Set(C.drop.filter(x=>x.k!=='sa1').map(x=>x.c));asel=asel.filter(u=>!d.has(u.c))}if(C.add.length){const have=new Set(asel.map(u=>u.c));for(const c of caddSA2())if(!have.has(c)&&NAME.sa2[c]&&D.g.sa2.rows[c]){asel.push(NAME.sa2[c]);have.add(c)}}caddDraw()}
+function ccomp(){ccomp0();setTimeout(cinDraw,0);if(C.drop.length){const d=new Set(C.drop.filter(x=>x.k!=='sa1').map(x=>x.c));asel=asel.filter(u=>!d.has(u.c))}if(C.add.length){const have=new Set(asel.map(u=>u.c));for(const c of caddSA2())if(!have.has(c)&&NAME.sa2[c]&&D.g.sa2.rows[c]){asel.push(NAME.sa2[c]);have.add(c)}}caddDraw()}
 function ccomp0(){hcatDraw();if(C.ca&&C.cm==='area'&&A2L){const w=new Set(C.ca.w),out=[];for(const f of D.s.sa2.features){const u=f.properties;if(D.g.sa2.rows[u.c]&&w.has(A2L[u.c]))out.push(u)}asel=out;
     const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.map((p,i)=>({type:'Feature',properties:{n:(C.hn||[])[i]||''},geometry:{type:'Point',coordinates:p}}))});return}
   const r=C.r,out=[];if(C.circOn)for(const f of D.s.sa2.features){const u=f.properties;if(!D.g.sa2.rows[u.c])continue;const b=abox(u);if(!b)continue;const x=(b[0]+b[2])/2,y=(b[1]+b[3])/2;
     for(const [px,py] of C.pts){const dx=(x-px)*KX(py),dy=(y-py)*110.57;if(dx*dx+dy*dy<=r*r||(px>=b[0]&&px<=b[2]&&py>=b[1]&&py<=b[3]&&cinGeom([px,py],f.geometry))){out.push(u);break}}}
-  asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[...(C.circOn?[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}}]:[]),{type:'Feature',properties:{n:(C.hn||[])[C.pts.indexOf(p)]||''},geometry:{type:'Point',coordinates:p}}])})}
+  asel=out;const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:C.pts.flatMap(p=>[...(C.circOn&&!C.build?[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ccircle(p,r)]}}]:[]),{type:'Feature',properties:{n:(C.hn||[])[C.pts.indexOf(p)]||''},geometry:{type:'Point',coordinates:p}}])})}
 function cfly(){if(!C.pts)return;if(C.ca&&C.cm==='area'){const bs=C.ca.w.map(c=>(NAME.lga[c]||{}).b).filter(Boolean);if(bs.length){fly([Math.min(...bs.map(b=>b[0])),Math.min(...bs.map(b=>b[1])),Math.max(...bs.map(b=>b[2])),Math.max(...bs.map(b=>b[3]))]);return}}const xs=C.pts.map(p=>p[0]),ys=C.pts.map(p=>p[1]),dy=C.r/110.57,dx=C.r/KX(ys[0]);fly([Math.min(...xs)-dx,Math.min(...ys)-dy,Math.max(...xs)+dx,Math.max(...ys)+dy])}
 function cset(pts,name,sub){C.hn=C.hnNext||null;C.hnNext=null;if(!CA_NEXT&&HSHADE)hshade('');C.pts=pts;C.name=name;C.sub=sub||'';if(pts.length===1)C.hs=null;C.ca=CA_NEXT;CA_NEXT=null;if(C.ca)C.cm='area';ccomp();cread();paint();cpin();cfly()}
 function cread(){
@@ -548,7 +549,7 @@ function cread(){
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
   ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
   <div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='catch')cread()})}</div>`:'<p class="sub">Try a wider circle.</p>'}`;
-  $('cclear').onclick=()=>{C.pts=null;C.add=[];C.drop=[];C.dpoly=null;C.drawing=false;cdrawShow();if($('cdrawx'))$('cdrawx').hidden=true;C.circOn=true;ccircSet();C.back=null;C.hn=null;cpin();if(HSHADE)hshade('');C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
+  $('cclear').onclick=()=>{if(C.build)cbuild(false);C.pts=null;C.add=[];C.drop=[];C.dpoly=null;C.drawing=false;cdrawShow();if($('cdrawx'))$('cdrawx').hidden=true;C.circOn=true;ccircSet();C.back=null;C.hn=null;cpin();if(HSHADE)hshade('');C.hs=null;C.ca=null;asel=[];$('chs').value='';hcatDraw();const s=map.getSource('ccirc');if(s)s.setData({type:'FeatureCollection',features:[]});cread();paint()};
   $('read').querySelectorAll('.cmode button').forEach(b=>b.onclick=()=>{C.cm=b.dataset.m;ccomp();cread();paint();cfly()});
   if($('cup'))$('cup').onclick=()=>{C.back=null;C.drop=[];C.add=[];hgo($('cup').dataset.v)};
   $('read').querySelectorAll('.hsb').forEach(b=>{b.onclick=()=>{hsubSet(null);hgo(b.dataset.v)};b.onmouseenter=b.onfocus=()=>hsubSet(b.dataset.n);b.onmouseleave=b.onblur=()=>hsubSet(null)});
@@ -591,15 +592,15 @@ $('chs').onchange=()=>{const v=$('chs').value;if(!v||!HS||!HS.by)return;let ss,n
 // Tap the map to centre the circle there, or on the hospital tapped.
 function hstart(f){const n=f.properties.n,p=f.geometry.coordinates,v=C.hs,pn=C.ca?(C.ca.net?'the '+C.ca.net+' network':C.ca.sn):C.name;
   if(HSHADE)hshade('');C.add=[];C.drop=[];CA_NEXT=null;C.circOn=true;ccircSet();C.r=10;if($('crng'))$('crng').value=10;if($('crv'))$('crv').textContent='10 km';cbySet('auto');
-  C.hnNext=[n];cset([p],n,'Started with a 10 km circle round '+n+'.');C.hs=null;C.back={v,n:pn};C.hosp=n;cread()}
+  C.hnNext=[n];cset([p],n,'Started with a 10 km circle round '+n+'.');C.hs=null;C.back={v,n:pn};C.hosp=n;cbuild(true)}
 function cdrawShow(){const s=map.getSource('cdraw');if(!s)return;const fs=[];const ps=C.drawing?C.dpts:(C.dpoly||[]);if(ps.length>1)fs.push({type:'Feature',properties:{},geometry:C.drawing?{type:'LineString',coordinates:ps}:{type:'Polygon',coordinates:[[...ps,ps[0]]]}});if(C.drawing)ps.forEach((p,i)=>fs.push({type:'Feature',properties:{f:i===0?1:0},geometry:{type:'Point',coordinates:p}}));s.setData({type:'FeatureCollection',features:fs})}
-function cdrawStart(){if(HSHADE)hshade('');chovSet(null);C.drawing=true;C.dpts=[];cdrawShow();$('cdrawb').textContent='Finish shape';$('cbhint').textContent='Tap round the area you want, point by point. Tap the first point or Finish shape to close it.';map.getCanvas().style.cursor='crosshair'}
-function cdrawEnd(){C.drawing=false;$('cdrawb').textContent='Draw a shape';map.getCanvas().style.cursor='';if(C.dpts.length<3){C.dpts=[];cdrawShow();cbhint();return}C.dpoly=C.dpts.slice();C.dpts=[];cdrawShow();$('cdrawx').hidden=false;cdrawFill()}
+function cdrawStart(){if(HSHADE)hshade('');chovSet(null);C.drawing=true;C.dpts=[];cdrawShow();map.dragPan.disable();$('cdrawb').textContent='Finish shape';$('cbhint').textContent='Press and drag round the area you want, then let go. You can also tap point by point and tap Finish shape.';map.getCanvas().style.cursor='crosshair'}
+function cdrawEnd(){C.drawing=false;map.dragPan.enable();$('cdrawb').textContent='Draw a shape';map.getCanvas().style.cursor='';if(C.dpts.length<3){C.dpts=[];cdrawShow();cbhint();return}C.dpoly=C.dpts.slice();C.dpts=[];cdrawShow();$('cdrawx').hidden=false;cdrawFill()}
 function cdrawClear(){C.add=C.add.filter(a=>!a.dr);C.dpoly=null;cdrawShow();$('cdrawx').hidden=true;if(C.pts){ccomp();paint()}cread();cbhint()}
 function cbhint(t){const h=$('cbhint');if(h)h.textContent=t||'Tap a highlighted area to add it, tap it again to take it out. Double-tap to move the pin.'}
 function cdrawFill(){const ring=[...C.dpoly,C.dpoly[0]],inR=p=>cinRing(p,ring);const xs=C.dpoly.map(p=>p[0]),ys=C.dpoly.map(p=>p[1]),mid=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2];
   C.add=C.add.filter(a=>!a.dr);if(!C.pts){C.circOn=false;ccircSet();CA_NEXT=null;cset([mid],'the area you drew','')}
-  const by=C.by==='auto'?autoBy({lng:mid[0],lat:mid[1]}):C.by,have=new Set(asel.map(u=>u.c)),done=()=>{ccomp();cread();paint();cbhint('Done. Tap areas to add or drop them, or clear the drawing.')};
+  const by=C.by==='auto'?autoBy({lng:mid[0],lat:mid[1]}):C.by,have=new Set(asel.map(u=>u.c)),done=()=>{if(!C.build){C.build=true;$('panel').classList.add('building');$('cbgo').hidden=true;$('cbdone').hidden=false}ccomp();cread();paint();cbhint('Your shape is in. Tap areas to add (+) or take out (−), or clear the drawing.')};
   if(by==='lga'){if(!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;cdrawFill()});return}D.s.lga.features.forEach(f=>{const b=f.properties.b;if(b&&f.properties.c.startsWith('LGA2')&&inR([(b[0]+b[2])/2,(b[1]+b[3])/2]))C.add.push({k:'lga',c:f.properties.c,n:f.properties.n.replace(/ \(Vic\.\)/,''),dr:1})});done();return}
   if(by==='sa2'){D.s.sa2.features.forEach(f=>{const u=f.properties,b=abox(u);if(b&&D.g.sa2.rows[u.c]&&!have.has(u.c)&&inR([(b[0]+b[2])/2,(b[1]+b[3])/2]))C.add.push({k:'sa2',c:u.c,n:u.n,dr:1})});done();return}
   cbhint('Finding the small areas inside your shape…');const geo=encodeURIComponent(JSON.stringify({rings:[ring],spatialReference:{wkid:4326}}));
@@ -607,10 +608,27 @@ function cdrawFill(){const ring=[...C.dpoly,C.dpoly[0]],inR=p=>cinRing(p,ring);c
   Promise.all([fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json()),sa1Load()]).then(([j])=>{(j.features||[]).forEach(f=>{const g=f.geometry;if(!g)return;const cs=(g.type==='Polygon'?g.coordinates[0]:g.coordinates[0][0]);let x0=180,x1=-180,y0=90,y1=-90;cs.forEach(([x,y])=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y});
       const c=String(f.properties.sa1_code_2021);if(have.has(c.slice(0,9)))return;if(inR([(x0+x1)/2,(y0+y1)/2]))C.add.push({k:'sa1',c,n:'small area in '+f.properties.sa2_name_2021,g,dr:1})});done()}).catch(()=>cbhint('The small areas could not load. Try again, or set taps to Suburb.'))}
 function ccircSet(){const b=$('ccirc');if(!b)return;b.classList.toggle('on',C.circOn);b.setAttribute('aria-pressed',C.circOn);b.textContent=C.circOn?'Shown':'Hidden';$('crad').classList.toggle('off',!C.circOn)}
+const FH={on:false,used:false,sx:0,sy:0};
+function fhDown(x,y){if(mode!=='catch'||!C.drawing)return false;FH.on=true;FH.used=false;FH.sx=x;FH.sy=y;FH.pts=[];return true}
+function fhMove(x,y){if(!FH.on)return;if(!FH.used&&Math.hypot(x-FH.sx,y-FH.sy)<6)return;if(!FH.used){FH.used=true;C.dpts=[]}const ll=map.unproject([x,y]);const p=[ll.lng,ll.lat],q=C.dpts[C.dpts.length-1];if(!q||Math.hypot(...map.project(q).toArray().map((v,i)=>v-[x,y][i]))>4){C.dpts.push(p);cdrawShow()}}
+function fhUp(){if(!FH.on)return;FH.on=false;if(FH.used){cdrawEnd();setTimeout(()=>{FH.used=false},400)}}
+(()=>{const cv=map.getCanvasContainer();const xy=ev=>{const r=cv.getBoundingClientRect(),t=ev.touches?ev.touches[0]:ev;return [t.clientX-r.left,t.clientY-r.top]};
+  cv.addEventListener('mousedown',ev=>{if(fhDown(...xy(ev))){ev.preventDefault();ev.stopPropagation()}},true);
+  window.addEventListener('mousemove',ev=>{if(FH.on)fhMove(...xy(ev))});window.addEventListener('mouseup',fhUp);
+  cv.addEventListener('touchstart',ev=>{if(ev.touches.length===1&&fhDown(...xy(ev))){ev.preventDefault();ev.stopPropagation()}},{capture:true,passive:false});
+  cv.addEventListener('touchmove',ev=>{if(FH.on){ev.preventDefault();fhMove(...xy(ev))}},{capture:true,passive:false});
+  cv.addEventListener('touchend',ev=>{if(FH.on){const was=FH.used;fhUp();if(!was&&C.drawing){const ll=map.unproject([FH.sx,FH.sy]);C.dpts.push([ll.lng,ll.lat]);if(C.dpts.length>3){const q=map.project(C.dpts[0]);if(Math.hypot(q.x-FH.sx,q.y-FH.sy)<16){C.dpts.pop();cdrawEnd();return}}cdrawShow()}}},true)})();
+function cbuild(on){if(on&&!C.pts){cbhint('Drop a pin, pick a hospital or pick a catchment first, or draw a shape.');return}C.build=on;if(!on&&C.drawing){C.drawing=false;C.dpts=[];cdrawShow();map.dragPan.enable()}
+  $('panel').classList.toggle('building',on);$('cbgo').hidden=on;$('cbdone').hidden=!on;chovSet(null);HOVK='';
+  if(on&&HSHADE){C.wasShade=HSHADE;hshade('')}cbhint(on?'Tap an area to add it (+) or take it out (−). Everything in your catchment is shaded.':'');ccomp();paint();cread()}
+function cinDraw(){const s=map.getSource('cin');if(!s)return;if(!C.build||!C.pts){s.setData({type:'FeatureCollection',features:[]});return}const fs=[];const ix={};D.s.sa2.features.forEach(f=>ix[f.properties.c]=f);
+  asel.forEach(u=>{const f=ix[u.c];if(f)fs.push({type:'Feature',properties:{},geometry:f.geometry})});C.add.forEach(a=>{if(a.k==='sa1'&&a.g)fs.push({type:'Feature',properties:{},geometry:a.g})});s.setData({type:'FeatureCollection',features:fs})}
+function cinNow(u){if(!u)return false;if(u.k==='sa1'){if(C.add.some(a=>a.k==='sa1'&&a.c===u.c))return true;if(C.drop.some(a=>a.k==='sa1'&&a.c===u.c))return false;return asel.some(x=>x.c===u.c.slice(0,9))}if(u.k==='lga')return C.add.some(a=>a.k==='lga'&&a.c===u.c);return asel.some(x=>x.c===u.c)}
 let CT=null;function cpinAt(e){const fs=map.queryRenderedFeatures(e.point,{layers:['f-sa2','mf-sa2','df-sa2'].filter(i=>map.getLayer(i))}),u=fs.length?NAME.sa2[fs[0].properties.c]:null;
   $('chs').value='';cset([[e.lngLat.lng,e.lngLat.lat]],u?'a point in '+u.n:'the point you tapped')}
 map.on('click',e=>{if(mode!=='catch'||!ready)return;
-  if(C.drawing){const p=[e.lngLat.lng,e.lngLat.lat];if(C.dpts.length>2){const q=map.project(C.dpts[0]);if(Math.hypot(q.x-e.point.x,q.y-e.point.y)<14){cdrawEnd();return}}C.dpts.push(p);cdrawShow();return}
+  if(C.drawing){if(FH.used){FH.used=false;return}const p=[e.lngLat.lng,e.lngLat.lat];if(C.dpts.length>2){const q=map.project(C.dpts[0]);if(Math.hypot(q.x-e.point.x,q.y-e.point.y)<14){cdrawEnd();return}}C.dpts.push(p);cdrawShow();return}
+  if(C.build){ctoggle(e.lngLat);return}
   const hp=map.getLayer('ccirc-p')?map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['ccirc-p']}).filter(f=>f.properties.n):[];
   if(hp.length&&C.hs){hstart(hp[0]);return}
   if(HSHADE){hpick(e);return}
@@ -627,7 +645,8 @@ document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dat
 function cbySet(k){const had=C.add.length||C.drop.length;C.by=k;document.querySelectorAll('#cby button').forEach(x=>{const on=x.dataset.b===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(had){C.add=[];C.drop=[];if(C.pts){ccomp();paint()}cread()}chovSet(null)}
 document.querySelectorAll('#cby button').forEach(b=>b.onclick=()=>{if(C.by!==b.dataset.b)cbySet(b.dataset.b)});
 if($('ccirc'))$('ccirc').onclick=()=>{C.circOn=!C.circOn;ccircSet();if(C.pts){ccomp();paint()}cread()};
-if($('cdrawb'))$('cdrawb').onclick=()=>{C.drawing?cdrawEnd():cdrawStart()};if($('cdrawx'))$('cdrawx').onclick=cdrawClear;
+if($('cdrawb'))$('cdrawb').onclick=()=>{if(!C.build&&C.pts)cbuild(true);C.drawing?cdrawEnd():cdrawStart()};
+if($('cbgo'))$('cbgo').onclick=()=>cbuild(true);if($('cbdone'))$('cbdone').onclick=()=>cbuild(false);if($('cdrawx'))$('cdrawx').onclick=cdrawClear;
 if($('chos'))$('chos').onclick=()=>{const b=document.querySelector('#places button[data-p="hosp"]');if(b)b.click();setTimeout(()=>{C.hosOn=!!PL.on.hosp;hosBtn()},50)};
 document.querySelectorAll('#cmaps button[data-k]').forEach(b=>b.onclick=()=>hshade(HSHADE===b.dataset.k?'':b.dataset.k));
 $('cfind').onclick=()=>cbrowse($('browse').hidden||!$('panel').classList.contains('browsing'));
@@ -807,7 +826,7 @@ function addData(){
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
     map.on('click',k+l,e=>{if(pHit(e.point))return;const f=e.features&&e.features[0];if(!f)return;if(mode==='catch')return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
-    map.on('mousemove',k+l,e=>{if(mode==='catch'){const hp=map.getLayer('ccirc-p')?map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['ccirc-p']}).filter(f=>f.properties.n):[];if(hp.length){const t=$('tip');t.textContent=hp[0].properties.n+(C.hs?' · tap to build its catchment':'');t.style.display='block';t.style.left=e.point.x+12+'px';t.style.top=e.point.y+12+'px';map.getCanvas().style.cursor='pointer';return}}if(mode==='catch'&&HSHADE){htip(e);return}const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';{const u=s.n?s:(lay==='sa1'?unit1(s.c):(NAME[lay]||{})[s.c])||{};tip.textContent=(u.n||'')+(s.e?' (estimate)':'');if(!u.n)tip.style.display='none'}});
+    map.on('mousemove',k+l,e=>{if(mode==='catch'&&C.build)return;if(mode==='catch'){const hp=map.getLayer('ccirc-p')?map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['ccirc-p']}).filter(f=>f.properties.n):[];if(hp.length){const t=$('tip');t.textContent=hp[0].properties.n+(C.hs?' · tap to build its catchment':'');t.style.display='block';t.style.left=e.point.x+12+'px';t.style.top=e.point.y+12+'px';map.getCanvas().style.cursor='pointer';return}}if(mode==='catch'&&HSHADE){htip(e);return}const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';{const u=s.n?s:(lay==='sa1'?unit1(s.c):(NAME[lay]||{})[s.c])||{};tip.textContent=(u.n||'')+(s.e?' (estimate)':'');if(!u.n)tip.style.display='none'}});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
 }
