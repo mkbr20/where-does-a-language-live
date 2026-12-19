@@ -576,7 +576,7 @@ function cread(){setTimeout(clistDraw,0);
   if($('cup'))$('cup').onclick=()=>{C.back=null;C.drop=[];C.add=[];hgo($('cup').dataset.v)};
   $('read').querySelectorAll('.hsb').forEach(b=>{b.onclick=()=>{hsubSet(null);hgo(b.dataset.v)};b.onmouseenter=b.onfocus=()=>{if(b.dataset.col&&map.getLayer('hsub-f')){map.setPaintProperty('hsub-f','fill-color',b.dataset.col);map.setPaintProperty('hsub-l','line-color',b.dataset.col)}hsubSet(b.dataset.n)};b.onmouseleave=b.onblur=()=>hsubSet(null)});
   $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
-  open(true)}
+  if(!(C.build&&$('panel').getBoundingClientRect().width>=innerWidth-4))open(true)}
 function rset(r,fly){r=Math.max(0.5,Math.min(50,Math.round(r*2)/2));C.r=r;if(C.rs&&C.pts)C.rs[Math.min(C.ai||0,C.pts.length-1)]=r;const sl=$('crng');if(sl)sl.value=r;const v=$('crv');if(v)v.textContent=(r%1?r.toFixed(1):r)+' km';if(C.ca)C.cm='circ';if(C.pts){if(!C.build&&C.circOn)cbuild(true);else{ccomp();paint()}if(fly)cfly()}cread()}
 const rstep=(r,d)=>d>0?(r<5?r+0.5:r+1):(r<=5?r-0.5:r-1);
 if($('crng')){let rt=null;$('crng').oninput=()=>{const r=+$('crng').value;$('crv').textContent=(r%1?r.toFixed(1):r)+' km';clearTimeout(rt);rt=setTimeout(()=>rset(r,false),60)};$('crng').onchange=()=>rset(+$('crng').value,true)}
