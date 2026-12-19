@@ -353,3 +353,11 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #cmaps button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 #panel.hshading #cby,#panel.hshading .chint{opacity:.45}
 .hpk{display:block;width:100%;text-align:left;margin:4px 0}
+
+.cstep{font:600 12px "Open Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:14px 2px 6px}
+.astates button:disabled{opacity:.4;cursor:default}
+.cpk .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px;opacity:.85}
+
+#cpick{display:flex;gap:8px;flex-wrap:wrap}
+#cpick #cqw{flex:1 1 200px}
+#cfind{min-height:44px;font-size:14px}
