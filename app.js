@@ -428,7 +428,7 @@ function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(ap
 const C={pts:null,name:'',sub:'',r:25,hs:null,hosOn:false,ca:null,cm:'area',add:[],by:'sa2'};let CA_NEXT=null;
 function cstart(){if(lay!=='sa2'){const b=document.querySelector('#layers button[data-l="sa2"]');if(b)b.click()}
   $('title').textContent='Languages in a catchment';$('lede').textContent='Pick a place and a distance. The panel counts the languages of everyone who lives within the circle.';
-  map.doubleClickZoom.disable();hosBtn();if(!HSH&&!hshLd){hshLd=1;getJSON('data/hshapes.json').then(j=>{HSH=j;hcatDraw();if(HSHADE)hshade(HSHADE)}).catch(()=>{})}
+  map.doubleClickZoom.disable();hosBtn();if(!HSH&&!hshLd){hshLd=1;getJSON('data/hshapes.json?v=3').then(j=>{HSH=j;hcatDraw();if(HSHADE)hshade(HSHADE)}).catch(()=>{})}
   csrc();chsLoad();astats();key();if(C.pts)ccomp();cread();paint();if(C.pts)cfly()}
 let CPIN=null;function cpin(){const p=mode==='catch'&&C.pts&&C.pts.length===1?C.pts[0]:null;if(!p){if(CPIN){CPIN.remove();CPIN=null}return}if(!CPIN){const el=document.createElement('div');el.className='cpin';el.setAttribute('aria-hidden','true');CPIN=new maplibregl.Marker({element:el,anchor:'bottom'})}CPIN.setLngLat(p).addTo(map)}
 function cend(){map.doubleClickZoom.enable();if(CPIN){CPIN.remove();CPIN=null}hshade('');C.hosOn&&PL.on.hosp&&document.querySelector('#places button[data-p="hosp"]').click();C.hosOn=false;for(const k of ['ccirc','hcat','cadd']){const s=map.getSource(k);if(s)s.setData({type:'FeatureCollection',features:[]})}}
@@ -491,7 +491,7 @@ function ccircle([x,y],r){const c=[];for(let i=0;i<=72;i++){const a=2*Math.PI*i/
 function cinRing(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
 function cinGeom(p,g){if(!g)return false;const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return ps.some(poly=>cinRing(p,poly[0])&&!poly.slice(1).some(h=>cinRing(p,h)))}
 function hcatDraw(){if(map.getLayer('hall-f'))map.setPaintProperty('hall-f','fill-opacity',C.ca?0.13:0.32);if(map.getLayer('hall-l'))map.setPaintProperty('hall-l','line-opacity',C.ca?0.35:0.9);const s=map.getSource('hcat');if(!s)return;const ca=C.ca;if(!ca){s.setData({type:'FeatureCollection',features:[]});return}
-  const g=HSH?(ca.net!=null?HSH.n[ca.ni]:HSH.s[ca.sn]):null;if(!HSH&&!hshLd){hshLd=1;getJSON('data/hshapes.json').then(j=>{HSH=j;hcatDraw()}).catch(()=>{})}
+  const g=HSH?(ca.net!=null?HSH.n[ca.ni]:HSH.s[ca.sn]):null;if(!HSH&&!hshLd){hshLd=1;getJSON('data/hshapes.json?v=3').then(j=>{HSH=j;hcatDraw()}).catch(()=>{})}
   const fs=[];if(g)fs.push({type:'Feature',properties:{k:'w'},geometry:g});else{const k={};ca.w.forEach(c=>k[c]='w');D.s.lga.features.forEach(f=>{if(k[f.properties.c])fs.push({type:'Feature',properties:{k:'w'},geometry:f.geometry})})}
   const pk=new Set(ca.p||[]),uk=new Set(ca.net!=null?hunc(ca.ni):[]);D.s.lga.features.forEach(f=>{const c=f.properties.c,gg=HSH&&HSH.l&&HSH.l[c]||f.geometry;if(pk.has(c))fs.push({type:'Feature',properties:{k:'p'},geometry:gg});if(uk.has(c))fs.push({type:'Feature',properties:{k:'u'},geometry:gg})});
   s.setData({type:'FeatureCollection',features:fs})}
