@@ -505,13 +505,13 @@ let CS1={key:'',f:[],seq:0,t:null};
 function csa1Apply(){const keep=C.add.filter(a=>!a.ci),have=new Set(keep.filter(a=>a.k==='sa1').map(a=>a.c));C.add=keep;if(C.circOn&&C.pts&&ccu()==='sa1')for(const u of CS1.f)if(!have.has(u.c)&&!C.cx.has(u.c))C.add.push(u)}
 function csa1Need(){if(!(C.circOn&&C.pts&&ccu()==='sa1')){if(C.add.some(a=>a.ci))C.add=C.add.filter(a=>!a.ci);return}const key=C.pts.map(p=>p.join(',')).join(';')+'|'+C.r;csa1Apply();if(key===CS1.key)return;clearTimeout(CS1.t);const s=++CS1.seq;CS1.t=setTimeout(()=>csa1Fetch(key,s),250)}
 async function csa1Fetch(key,s){const pts=C.pts.slice(),r=C.r;cbhint('Filling the small areas inside the circle…');
-  try{const got=new Map();await sa1Load();
-    for(const p of pts){const ring=ccircle(p,r*1.02),geo=encodeURIComponent(JSON.stringify({rings:[ring],spatialReference:{wkid:4326}}));
-      for(let off=0;off<20000;off+=1000){if(s!==CS1.seq)return;const u=ABS+"SA1/MapServer/0/query?geometry="+geo+"&geometryType=esriGeometryPolygon&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=sa1_code_2021,sa2_name_2021&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0001&resultOffset="+off+"&resultRecordCount=1000&f=geojson";
+  try{const got=new Map(),seen=new Set();await sa1Load();
+    for(const p of pts){const dx0=r*1.02/KX(p[1]),dy0=r*1.02/110.57,env=[p[0]-dx0,p[1]-dy0,p[0]+dx0,p[1]+dy0].map(v=>v.toFixed(5)).join(',');
+      for(let off=0;off<20000;off+=1000){if(s!==CS1.seq)return;const n0=seen.size;const u=ABS+"SA1/MapServer/0/query?geometry="+env+"&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=sa1_code_2021,sa2_name_2021&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0002&resultOffset="+off+"&resultRecordCount=1000&f=geojson";
         const j=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'}).then(x=>x.json());const fs=j.features||[];
-        for(const f of fs){const g=f.geometry;if(!g)continue;const c=String(f.properties.sa1_code_2021);if(got.has(c))continue;const inC=q=>{const dx=(q[0]-p[0])*KX(p[1]),dy=(q[1]-p[1])*110.57;return dx*dx+dy*dy<=r*r};
+        for(const f of fs){const g=f.geometry;if(!g)continue;const c=String(f.properties.sa1_code_2021);seen.add(c);if(got.has(c))continue;const inC=q=>{const dx=(q[0]-p[0])*KX(p[1]),dy=(q[1]-p[1])*110.57;return dx*dx+dy*dy<=r*r};
           if(mostlyIn(g,inC)||cinGeom(p,g))got.set(c,{k:'sa1',c,n:'small area in '+f.properties.sa2_name_2021,g,ci:1})}
-        if(!(j.exceededTransferLimit||(j.properties&&j.properties.exceededTransferLimit))&&fs.length<1000)break}}
+        if(fs.length<1000||seen.size===n0)break}}
     if(s!==CS1.seq)return;CS1.key=key;CS1.f=[...got.values()];ccomp();cread();paint();cbhint(C.build?'Change the size and the areas inside fill in. Tap any area to add it or take it out.':'')}
   catch(e){if(s===CS1.seq)cbhint('The small areas could not load. Try again, or set taps to Suburb.')}}
 function ccircle([x,y],r){const c=[];for(let i=0;i<=72;i++){const a=2*Math.PI*i/72;c.push([x+r*Math.cos(a)/KX(y),y+r*Math.sin(a)/110.57])}return c}
