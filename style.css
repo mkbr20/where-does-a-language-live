@@ -457,3 +457,4 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .clleg{display:flex;flex-wrap:wrap;gap:6px 10px;margin:4px 0 6px}.clleg span{display:inline-flex;align-items:center;gap:5px;font:12px 'Open Sans',sans-serif;color:#5f6b69}.clleg i{width:14px;height:14px;border-radius:3px;display:inline-block}
 .clna{background:#f5f3eb;border-radius:10px;padding:8px 10px;font:12.5px/1.45 'Open Sans',sans-serif;color:#6b7574;margin:4px 0 8px}
 .linkb{background:none;border:0;padding:0;color:var(--teal);font:600 13px 'Open Sans',sans-serif;text-decoration:underline;cursor:pointer}
+.cdot{width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}.cdot:active{cursor:grabbing}.cdot i{width:20px;height:20px;border-radius:50%;background:var(--teal);border:3px solid #fff;box-shadow:0 1px 6px #0006}.cdot.on i{background:#c98a3e}
