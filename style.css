@@ -396,3 +396,4 @@ a.sbs:hover{outline:2px solid var(--teal)}
 
 #cbase{display:flex;gap:2px;background:#eef2f0;border-radius:22px;padding:4px;flex:0 0 auto}#cbase button{min-height:40px;padding:0 16px;font:600 14px 'Open Sans',sans-serif;background:transparent;color:var(--ink);border-radius:20px;border:0}#cbase button.on{background:var(--teal);color:#fff}#cdrawt{display:flex;gap:8px;flex:1 1 200px}#cdrawt[hidden],#crad[hidden]{display:none}
 .maplibregl-canvas-container.cdrawing,.maplibregl-canvas-container.cdrawing canvas{cursor:crosshair!important}.bpbtn.out2{background:#fff;color:#005C5D;border:1.5px solid #005C5D}
+#cdrawx{display:none!important}.cbfoot{display:flex;justify-content:flex-end;margin-top:6px}.cwipe{min-height:38px;padding:6px 14px;border-radius:20px;border:1.5px solid #a2364f;background:#fff;color:#a2364f;font:600 13px 'Open Sans',sans-serif;cursor:pointer}.cwipe:hover{background:#fbeef1}
