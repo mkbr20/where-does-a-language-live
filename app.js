@@ -331,7 +331,7 @@ document.querySelectorAll('#layers button[data-l]').forEach(b=>b.onclick=async()
 // Areas come in three kinds; the second row shows the choices inside the kind picked, and each kind remembers its last choice.
 const LVM={};function lvg(l){const b=document.querySelector(`#layers button[data-l="${l}"]`);const w=b&&b.closest('[data-g]');return w?w.dataset.g:'co'}
 function lvsync(){const g=lvg(lay);LVM[g]=lay;document.querySelectorAll('#lvls button').forEach(x=>{const on=x.dataset.g===g;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});document.querySelectorAll('#layers .lsub').forEach(d=>d.hidden=d.dataset.g!==g)}
-document.querySelectorAll('#lvls button').forEach(x=>x.onclick=()=>{const g=x.dataset.g;if(lvg(lay)===g)return;const pick=LVM[g]||[...document.querySelectorAll(`#layers [data-g="${g}"] button[data-l]`)].find(y=>!y.closest('.lay').hidden)?.dataset.l;const b=pick&&document.querySelector(`#layers button[data-l="${pick}"]`);if(b)b.click()});
+document.querySelectorAll('#lvls button').forEach(x=>x.onclick=()=>{const g=x.dataset.g;if(lvg(lay)===g)return;const pick={st:'sa2'}[g]||LVM[g]||[...document.querySelectorAll(`#layers [data-g="${g}"] button[data-l]`)].find(y=>!y.closest('.lay').hidden)?.dataset.l;const b=pick&&document.querySelector(`#layers button[data-l="${pick}"]`);if(b)b.click()});
 // By area: each area shaded by the share of residents who speak a language other than English at home.
 let mode='lang',ashade='all',asel=[],apop=null;
 const OTHN={CL_Oth:'Other Chinese languages',IAL_Oth:'Other Indian languages',SAL_Oth:'Other Southeast Asian island languages'};
