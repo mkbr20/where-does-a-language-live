@@ -106,7 +106,7 @@ function agePeak(v){let k=0;v.forEach((y,i)=>{if(y>v[k])k=i});return `The larges
 function ageNat(){const v=D.age&&D.age.g[L.g];if(!v)return '';const n=D.age.n[L.g];
   return `<h3>Ages of ${esc(L.n)} speakers</h3><p class="sub">Share of ${esc(L.n)} speakers in Australia in each ten-year age group. ${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:L.n+' speakers'},{v:D.age.all,c:'#e8a66a',d:'5 4',w:2.5,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`}
 const AGEL={lga:'data/age/lga.json',ced:'data/age/ced.json',sed:'data/age/sed.json'},ageLd={};for(let i=1;i<=9;i++)AGEL['sa2_'+i]='data/age/sa2_'+i+'.json';
-function ageKey(s){if(lay==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['sa2_'+s.c[0],p.n]:null}if(lay==='sa2')return ['sa2_'+s.c[0],s.n];if(lay==='sed'){const d=D.s.sed.features.filter(f=>f.properties.n===s.n).length>1;return ['sed',d?s.n+'|'+s.s:s.n]}return [lay,s.n]}
+function ageKey(s,L2){const ly=L2||lay;if(ly==='sa1'){const p=NAME.sa2[s.c.slice(0,9)];return p?['sa2_'+s.c[0],p.n]:null}if(ly==='sa2')return ['sa2_'+s.c[0],s.n];if(ly==='sed'){const d=D.s.sed.features.filter(f=>f.properties.n===s.n).length>1;return ['sed',d?s.n+'|'+s.s:s.n]}return [ly,s.n]}
 function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s);
   const nat=[{v,c:'#4fb3a9',d:'5 4',w:2.5,label:L.n+' speakers, all of Australia'},{v:D.age.all,c:'#e8a66a',d:'5 4',w:2.5,label:'Everyone in Australia'}];
   if(!k||!AGEL[k[0]])return `<h3>Ages of ${esc(L.n)} speakers across Australia</h3><p class="sub">${agePeak(v)}</p>${ageChart([Object.assign({},nat[0],{d:'',w:0}),nat[1]],'Ages of '+L.n+' speakers')}`;
@@ -339,6 +339,8 @@ function astats(){const sh=[];for(const c of Object.keys(D.g[lay].rows)){const [
   br=[];for(const f of [.2,.4,.6,.8,.95]){const v=nice(q(f));if(br.length&&v<=br[br.length-1])continue;br.push(v)}
   const r=ramp(OCHRE),k=br.length+1;cols=[...Array(k)].map((_,i)=>r(k===1?1:i/(k-1)))}
 function aread(){if(mode==='catch')return cread();
+  if(AL.g&&AL.k!==lay+':'+asel.map(u=>u.c).join()){AL.g=null;setTimeout(clngDraw,0)}
+
   if(!asel.length){
     const rows=units().map(u=>{const r=arow(u.c)||[];return {u,p:r[0]||0,n:r[4]||0,w:r[5]||0}}).filter(x=>x.p>=300);
     const src=Object.values(D.g.sa2.rows),P=src.reduce((a,r)=>a+(r[0]||0),0),N=src.reduce((a,r)=>a+(r[4]||0),0),W=src.reduce((a,r)=>a+(r[5]||0),0);
@@ -349,6 +351,7 @@ function aread(){if(mode==='catch')return cread();
     $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>afocus(aunit(li.dataset.c)));return}
   const ls=D.g[lay].langs,t={p:0,n:0,w:0,a:0,L:ls.map(()=>[0,0])};
   for(const u of asel){const r=arow(u.c)||[];t.p+=r[0]||0;t.n+=r[4]||0;t.w+=r[5]||0;t.a+=r[2]||0;ls.forEach((g,i)=>{t.L[i][0]+=r[6+2*i]||0;t.L[i][1]+=r[7+2*i]||0})}
+  if(AL.g&&AL.us.length){const one=asel.length===1,u0=asel[0];$('read').innerHTML=`<p class="sub" style="margin-top:10px"><b>${one?esc(u0.n):asel.length+' areas together'}</b>${one&&u0.s?' · '+esc(u0.s):''}</p>`+clangHTML(t,ls);clangBind();open(true);return}
   const oth=ls.indexOf('Oth'),items=ls.map((g,i)=>({g,i,v:t.L[i][0],w:t.L[i][1]})).filter(o=>o.v>0&&o.g!=='Oth').sort((a,b)=>b.v-a.v);
   const nm=o=>{const l=LANGS.find(x=>x.g===o.g);return l?l.n:OTHN[o.g]||o.g},one=asel.length===1,u0=asel[0];
   const li=lbar(nm,items.length?items[0].v:1);
@@ -366,7 +369,7 @@ function aread(){if(mode==='catch')return cread();
   $('back').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   if($('aclear'))$('aclear').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('#achips button[data-x]').forEach(b=>b.onclick=()=>aremove(b.dataset.x));
-  $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{const l=LANGS.find(y=>y.g===x.dataset.g);setMode('lang');pick(l)});
+  $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>alOpen(x.dataset.g));
   open(true);if(!$('panel').classList.contains('browsing'))$('panel').scrollTop=$('read').offsetTop-8}
 
 // Bars for a list of languages: the dark part speaks English not well or not at all, the light part well or very well.
@@ -376,8 +379,8 @@ function lbar(nm,mx){return o=>{const lk=LANGS.some(x=>x.g===o.g),w=Math.min(o.w
 // Median age from the Census's ten-year age groups, read off where half the speakers are counted.
 function medOf(b){const t=b.reduce((p,q)=>p+q,0);if(t<50)return null;let c=0;for(let i=0;i<b.length;i++){if(c+b[i]>=t/2)return i*10+10*(t/2-c)/(b[i]||1);c+=b[i]}return null}
 // Age counts summed over areas; null while a file is still loading, then redo() runs again.
-function ageSum(us,redo){const out={all:new Array(9).fill(0),L:{}},seen=new Set();let wait=false;
-  for(const u of us){const k=ageKey(u);if(!k||!AGEL[k[0]])continue;const id=k.join('|');if(seen.has(id))continue;seen.add(id);const ly=k[0];
+function ageSum(us,redo,L2){const out={all:new Array(9).fill(0),L:{}},seen=new Set();let wait=false;
+  for(const u of us){const k=ageKey(u,L2);if(!k||!AGEL[k[0]])continue;const id=k.join('|');if(seen.has(id))continue;seen.add(id);const ly=k[0];
     if(!(D.agea&&D.agea[ly])){wait=true;if(!ageLd[ly]){ageLd[ly]=1;getJSON(AGEL[ly]).then(j=>{(D.agea||(D.agea={}))[ly]=j;redo()}).catch(()=>{(D.agea||(D.agea={}))[ly]={};redo()})}else if(!ageSum.t)ageSum.t=setTimeout(()=>{ageSum.t=0;redo()},500);continue}
     const rec=D.agea[ly][k[1]];if(!rec)continue;for(const [g,b] of Object.entries(rec)){const t=g==='_all'?out.all:(out.L[g]||(out.L[g]=new Array(9).fill(0)));b.forEach((v,i)=>t[i]+=v)}}
   return wait?null:out}
@@ -427,7 +430,7 @@ function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=docu
   el.querySelector('.go').onclick=()=>{if(apop)apop.remove();sel=u;show(sel);const b=abox(u);if(b){const cam=map.cameraForBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:lay==='sa1'?14:12});if(cam)map.flyTo({...cam,duration:900})}};
   apop=new maplibregl.Popup({closeButton:true,closeOnMove:false,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(ll).setDOMContent(el).addTo(map);apin.hook()}
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
-function setMode(m){if(m===mode)return;const was=mode;mode=m;browse(false);if(apop)apop.remove();asel=[];sel=null;
+function setMode(m){if(m===mode)return;const was=mode;mode=m;if(AL.g){AL.g=null;setTimeout(clngDraw,0)}browse(false);if(apop)apop.remove();asel=[];sel=null;
   $('panel').classList.toggle('areamode',m!=='lang');$('panel').classList.toggle('catchmode',m==='catch');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   if(was==='catch')cend();
   if(m==='catch'){cstart();return}
@@ -574,53 +577,69 @@ function ugeom(key,cs,done){if(UC[key])return UC[key];if(!FINE)return null;if(UC
   (TURF?Promise.resolve(TURF):import('https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/+esm').then(m=>TURF=m)).then(t=>{const fs=cs.map(c=>FINE[c]).filter(Boolean).map(g=>({type:'Feature',properties:{},geometry:g}));if(!fs.length){delete UC[key];return}
     let u;try{u=fs.length>1?t.union(t.featureCollection(fs)):fs[0]}catch(e){u=null}if(u){UC[key]=u.geometry;done&&done()}else delete UC[key]}).catch(()=>{delete UC[key]});return null}function hsubSet(n){const s=map.getSource('hsub');if(!s)return;const h=n&&HC[n];const g=h?ugeom('s'+h.w.join(','),h.w,()=>{if(HSUBN===n)hsubSet(n)}):null;HSUBN=n;s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
 const LCOL=['#f3e7cf','#e9cf9b','#dfb46b','#c98a3e','#a8662a','#7a4519'];let LBRK=[];
-function clangUnits(ls){const i=ls.indexOf(C.lang),out=[];if(i<0)return out;const AS=new Set(asel.map(u=>u.c));const val=r=>{const sp=r[6+2*i]||0,nw=r[7+2*i]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};
+// A language inside a picked area (By area) uses the catchment's language view, on the suburbs that make up the area.
+const AL={g:null,us:[],est:false};function LG(){return mode==='area'?AL.g:C.lang}function CW(){return mode==='area'?'area':'catchment'}
+function lread(){if(mode==='catch')cread();else if(mode==='area'&&AL.g)aread()}
+function ringC(r){let a=0,x=0,y=0;for(let k=0,n=r.length-1;k<n;k++){const [x0,y0]=r[k],[x1,y1]=r[k+1],f=x0*y1-x1*y0;a+=f;x+=(x0+x1)*f;y+=(y0+y1)*f}return a?[x/(3*a),y/(3*a)]:r[0]}
+function inGeom(pt,g){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;let c=false;for(const poly of P)for(const r of poly)for(let k=0,j=r.length-1;k<r.length;j=k++){const [xi,yi]=r[k],[xj,yj]=r[j];if((yi>pt[1])!==(yj>pt[1])&&pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)c=!c}return c}
+const S2P={};function s2pt(f){const c=f.properties.c;if(S2P[c])return S2P[c];const g=f.geometry,P=g.type==='Polygon'?[g.coordinates]:g.coordinates;let big=P[0],ba=0;for(const q of P){const r=q[0];let a=0;for(let k=0;k<r.length-1;k++)a+=r[k][0]*r[k+1][1]-r[k+1][0]*r[k][1];if(Math.abs(a)>ba){ba=Math.abs(a);big=q}}let pt=ringC(big[0]);if(!inGeom(pt,g)){const b=f.properties.b;pt=b?[(b[0]+b[2])/2,(b[1]+b[3])/2]:big[0][0]}return S2P[c]=pt}
+async function alUnits(){const out=[],seen=new Set(),push=c=>{if(!seen.has(c)&&NAME.sa2[c]){seen.add(c);out.push(NAME.sa2[c])}};AL.est=false;
+  if(lay==='sa2')asel.forEach(u=>push(u.c));
+  else if(lay==='sa1')asel.forEach(u=>push(u.c.slice(0,9)));
+  else if(lay==='lga'){if(!A2L)A2L=await getJSON(DP+'sa2_lga.json').catch(()=>({}));const S=new Set(asel.map(u=>u.c));for(const [c,l] of Object.entries(A2L))if(S.has(l))push(c)}
+  else if(lay==='ced'){if(!S2C)S2C=await getJSON(DP+'sa2_ced.json').catch(()=>({}));const S=new Set(asel.map(u=>u.c));for(const [c,l] of Object.entries(S2C))if(S.has(l))push(c)}
+  else if(lay==='st'){const S=new Set(asel.map(u=>u.c[3]));for(const c in NAME.sa2)if(S.has(c[0]))push(c)}
+  else{AL.est=true;const gs=asel.map(u=>{const f=D.s[lay].features.find(f=>f.properties.c===u.c);return f&&f.geometry}).filter(Boolean),sts=new Set(asel.map(u=>u.s));
+    for(const f of D.s.sa2.features){if(!sts.has(f.properties.s)||AJUNK.test(f.properties.n))continue;const b=f.properties.b,pt=s2pt(f);if(gs.some(g=>inGeom(pt,g)))push(f.properties.c)}}
+  return out}
+async function alOpen(g){AL.g=g;AL.us=[];AL.k=lay+':'+asel.map(u=>u.c).join();C.leng=C.la=C.lj=C.ltop='all';$('read').innerHTML='<p class="sub">Working out the suburbs in this area…</p>';AL.us=await alUnits();if(AL.g!==g||mode!=='area')return;aread();setTimeout(clngDraw,0);afly&&afly();$('panel').scrollTop=$('read').offsetTop-8}
+function clangUnits(ls){const i=ls.indexOf(LG()),out=[];if(i<0)return out;const AS=new Set(asel.map(u=>u.c));if(mode==='area'){const val=r=>{const sp=r[6+2*i]||0,nw=r[7+2*i]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};for(const u of AL.us){const r=D.g.sa2.rows[u.c];if(r)out.push({k:'sa2',c:u.c,n:u.n,v:val(r)})}return out}const val=r=>{const sp=r[6+2*i]||0,nw=r[7+2*i]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};
   for(const u of asel){const r=D.g.sa2.rows[u.c];if(r)out.push({k:'sa2',c:u.c,n:u.n,v:val(r)})}
   if(D.g.sa1)for(const a of C.add)if(a.k==='sa1'&&!AS.has(a.c.slice(0,9))){const r=D.g.sa1.rows[a.c];if(r)out.push({k:'sa1',c:a.c,g:a.g,n:a.n,v:val(r)})}
   return out}
 function clngBreaks(vs){const nz=vs.filter(v=>v>0).sort((a,b)=>a-b);if(!nz.length)return [];const q=p=>nz[Math.min(nz.length-1,Math.floor(p*nz.length))];const nice=v=>v<10?Math.max(1,Math.round(v)):v<100?Math.round(v/5)*5:Math.round(v/10)*10;const b=[...new Set([q(.2),q(.4),q(.6),q(.8)].map(nice))].filter(v=>v>0);return b}
-function clngDraw(){if(!map.getSource('clng')){if(!map.getSource('cin'))return;map.addSource('clng',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('ccirc-f')?'ccirc-f':undefined;map.addLayer({id:'clng-o',type:'line',source:'clng',paint:{'line-color':'#005C5D','line-width':5,'line-opacity':1}},bf);map.addLayer({id:'clng-f',type:'fill',source:'clng',paint:{'fill-color':['get','col'],'fill-opacity':1}},bf);map.addLayer({id:'clng-l',type:'line',source:'clng',paint:{'line-color':'#ffffff','line-width':0.5,'line-opacity':0.8}},bf)}
-  const s=map.getSource('clng');if(!C.lang||!C.pts||mode!=='catch'||C.build){s.setData({type:'FeatureCollection',features:[]});cinDraw();return}const ls=D.g.sa2.langs,us=clangUnits(ls);LBRK=clngBreaks(us.map(u=>u.v));const col=v=>{if(!v)return '#dcefea';let k=0;while(k<LBRK.length&&v>=LBRK[k])k++;return LCOL[Math.min(LCOL.length-1,k+1)]};const ix={};D.s.sa2.features.forEach(f=>ix[f.properties.c]=f);
+function clngDraw(){if(!map.getSource('clng')){map.addSource('clng',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('ccirc-f')?'ccirc-f':undefined;map.addLayer({id:'clng-o',type:'line',source:'clng',paint:{'line-color':'#005C5D','line-width':5,'line-opacity':1}},bf);map.addLayer({id:'clng-f',type:'fill',source:'clng',paint:{'fill-color':['get','col'],'fill-opacity':1}},bf);map.addLayer({id:'clng-l',type:'line',source:'clng',paint:{'line-color':'#ffffff','line-width':0.5,'line-opacity':0.8}},bf)}
+  const s=map.getSource('clng');if(!(mode==='area'&&AL.g&&asel.length)&&(!C.lang||!C.pts||mode!=='catch'||C.build)){s.setData({type:'FeatureCollection',features:[]});cinDraw();return}const ls=D.g.sa2.langs,us=clangUnits(ls);LBRK=clngBreaks(us.map(u=>u.v));const col=v=>{if(!v)return '#dcefea';let k=0;while(k<LBRK.length&&v>=LBRK[k])k++;return LCOL[Math.min(LCOL.length-1,k+1)]};const ix={};D.s.sa2.features.forEach(f=>ix[f.properties.c]=f);
   s.setData({type:'FeatureCollection',features:us.map(u=>{const g=u.k==='sa1'?u.g:(ix[u.c]||{}).geometry;return g?{type:'Feature',properties:{col:col(u.v)},geometry:g}:null}).filter(Boolean)});cinDraw();const lg=$('clleg');if(lg)lg.innerHTML=clegHTML()}
 function clegHTML(){if(!LBRK.length)return '<span class="sub">No speakers in these areas.</span>';const labs=['none'].concat(['under '+fmt(LBRK[0])]).concat(LBRK.map((b,i)=>fmt(b)+(i<LBRK.length-1?'–'+fmt(LBRK[i+1]-1):'+')));const cols=['#dcefea'].concat(LCOL.slice(1,LBRK.length+2));return `<div class="clleg">${cols.map((c,i)=>`<span><i style="background:${c}"></i>${labs[i]||''}</span>`).join('')}</div>`}
-function clangHTML(t,ls){const i=ls.indexOf(C.lang),l=LANGS.find(x=>x.g===C.lang)||{n:C.lang},nm=esc(l.n);if(i<0)return '';const sp=t.L[i][0],nw=t.L[i][1],w=Math.max(0,sp-nw);
-  const us=[...asel];if(D.g.sa1){const have=new Set(us.map(u=>u.c));for(const a of C.add)if(a.k==='sa1'){const p=a.c.slice(0,9);if(!have.has(p)&&NAME.sa2[p]){have.add(p);us.push(NAME.sa2[p])}}}
-  const a=ageSum(us,()=>{if(mode==='catch')cread()}),sh=b=>{const s2=b.reduce((p,q)=>p+q,0);return s2?b.map(v=>100*v/s2):null};
-  let ages='<p class="sub">Loading the ages…</p>';if(a){const v=a.L[C.lang]&&sh(a.L[C.lang]),all=sh(a.all);ages=v?ageChart([{v,c:'#c98a3e',w:2.6,label:l.n+' speakers here'},...(all?[{v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'}]:[])],'Ages of '+l.n+' speakers'):'<p class="sub">Too few speakers here for an age breakdown.</p>'}
+function clangHTML(t,ls){const i=ls.indexOf(LG()),l=LANGS.find(x=>x.g===LG())||{n:LG()},nm=esc(l.n);if(i<0)return '';const sp=t.L[i][0],nw=t.L[i][1],w=Math.max(0,sp-nw);
+  const us=mode==='area'?[...AL.us]:[...asel];if(mode!=='area'&&D.g.sa1){const have=new Set(us.map(u=>u.c));for(const a of C.add)if(a.k==='sa1'){const p=a.c.slice(0,9);if(!have.has(p)&&NAME.sa2[p]){have.add(p);us.push(NAME.sa2[p])}}}
+  const a=ageSum(us,lread,mode==='area'?'sa2':undefined),sh=b=>{const s2=b.reduce((p,q)=>p+q,0);return s2?b.map(v=>100*v/s2):null};
+  let ages='<p class="sub">Loading the ages…</p>';if(a){const v=a.L[LG()]&&sh(a.L[LG()]),all=sh(a.all);ages=v?ageChart([{v,c:'#c98a3e',w:2.6,label:l.n+' speakers here'},...(all?[{v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'}]:[])],'Ages of '+l.n+' speakers'):'<p class="sub">Too few speakers here for an age breakdown.</p>'}
   const eng=C.leng||'all',ea=C.la||'all',ej=C.lj||'all';
   const grey=m=>`<div class="clna">${m}</div>`;
   return `<p class="cback"><button type="button" class="ghost" id="clback">‹ All languages here</button></p>
-  <h2 style="margin-top:6px">${nm} in this catchment</h2>
+  <h2 style="margin-top:6px">${nm} in this ${CW()}</h2>
   <div class="big"><div><b>${fmt(sp)}</b><span>speak ${nm} at home</span></div><div><b>${fmt(nw)}</b><span>speak English not well or not at all, ${pct(nw,sp)}</span></div></div>
   ${csegHTML('t',C.ltop||'all')}
-  <h3>Where they live</h3>${csegHTML('w',eng)}<p class="sub">${eng==='all'?'All':eng==='w'?'Those with good English, by':'Those with little English, by'} ${eng==='all'?nm+' speakers in each area of the catchment.':'area.'} Darker means more.</p><div id="clleg">${clegHTML()}</div>
-  <h3>Ages</h3>${csegHTML('a',ea)}${ea==='all'?ages:cageEng(i,l,ea,a)}
-  ${cjobsHTML(i,nm,ej)}
-  <p class="sub" style="margin-top:14px"><button type="button" class="linkb" id="clfull">Open the full ${nm} page ›</button></p>`}
+  <h3>Where they live</h3>${csegHTML('w',eng)}<p class="sub">${eng==='all'?'All':eng==='w'?'Those with good English, by':'Those with little English, by'} ${eng==='all'?nm+' speakers in each suburb of the '+CW()+'.':'area.'} Darker means more.</p><div id="clleg">${clegHTML()}</div>
+  <h3>Ages</h3>${csegHTML('a',ea)}${ea==='all'?ages:cageEng(D.g.sa2.langs.indexOf(LG()),l,ea,a)}
+  ${cjobsHTML(D.g.sa2.langs.indexOf(LG()),nm,ej)}
+  ${mode==='area'&&AL.est?'<p class="sub" style="margin-top:10px">Ages and jobs come from the suburbs whose middle falls inside this area, so they are close estimates.</p>':''}<p class="sub" style="margin-top:14px"><button type="button" class="linkb" id="clfull">Open the full ${nm} page ›</button></p>`}
 const CLT={};function cshare(i){const ls=D.g.sa2.langs,k=ls[i];if(!A2L)return null;let T=CLT[k];if(!T){T=CLT[k]={};for(const [c,r] of Object.entries(D.g.sa2.rows)){const l=A2L[c];if(!l)continue;const x=T[l]||(T[l]=[0,0]);x[0]+=r[6+2*i]||0;x[1]+=r[4]||0}}
   const inn={},add=(c,r,m)=>{const l=A2L[c.slice(0,9)];if(!l)return;const x=inn[l]||(inn[l]=[0,0]);x[0]+=m*(r[6+2*i]||0);x[1]+=m*(r[4]||0)};
-  for(const u of asel)add(u.c,D.g.sa2.rows[u.c]||[],1);if(D.g.sa1){const AS=new Set(asel.map(u=>u.c));for(const a of C.add)if(a.k==='sa1'&&!AS.has(a.c.slice(0,9)))add(a.c,D.g.sa1.rows[a.c]||[],1);for(const a of C.drop)if(a.k==='sa1')add(a.c,D.g.sa1.rows[a.c]||[],-1)}
+  if(mode==='area'){for(const u of AL.us)add(u.c,D.g.sa2.rows[u.c]||[],1)}else{for(const u of asel)add(u.c,D.g.sa2.rows[u.c]||[],1);if(D.g.sa1){const AS=new Set(asel.map(u=>u.c));for(const a of C.add)if(a.k==='sa1'&&!AS.has(a.c.slice(0,9)))add(a.c,D.g.sa1.rows[a.c]||[],1);for(const a of C.drop)if(a.k==='sa1')add(a.c,D.g.sa1.rows[a.c]||[],-1)}}
   const out=[];for(const [l,x] of Object.entries(inn)){const t=T[l]||[0,0],n=((NAME.lga[l]||{}).n||'').trim();if(n)out.push({l,n,f:t[0]?Math.min(1,Math.max(0,x[0]/t[0])):0,fl:t[1]?Math.min(1,Math.max(0,x[1]/t[1])):0})}return out}
 function csegHTML(sec,eng){if(!sec){sec='j';eng=C.lj||'all'}return `<nav class="cleng${sec==='t'?'':' sm'}" data-sec="${sec}" aria-label="${sec==='t'?'Speakers, by how well they speak English, for every section':'Speakers, by how well they speak English, for this section'}">${[['all','All'],['nw','Little English'],['w','Good English']].map(([k,lab])=>`<button type="button" data-e="${k}" class="${eng===k?'on':''}" aria-pressed="${eng===k}">${lab}</button>`).join('')}</nav>`}
-let caeLd=0;function cageEng(i,l,eng,a){const o=D.ae;if(!o){if(!caeLd){caeLd=1;getJSON('data/age_eng_lga.json').then(j=>{D.ae=j;if(mode==='catch')cread()}).catch(()=>{D.ae={rows:{}}})}return '<p class="sub">Loading the ages…</p>'}
+let caeLd=0;function cageEng(i,l,eng,a){const o=D.ae;if(!o){if(!caeLd){caeLd=1;getJSON('data/age_eng_lga.json').then(j=>{D.ae=j;lread()}).catch(()=>{D.ae={rows:{}}})}return '<p class="sub">Loading the ages…</p>'}
   const sh=cshare(i);if(!sh)return '<p class="sub">Loading the ages…</p>';const g=D.g.sa2.langs[i],off=eng==='w'?0:9,v=new Array(9).fill(0);
   for(const x of sh){const r=(o.rows[x.n]||{})[g];if(r)for(let j=0;j<9;j++)v[j]+=r[off+j]*x.f}
   const tot=v.reduce((p,q)=>p+q,0),who=eng==='w'?l.n+' speakers with good English':l.n+' speakers with little English';
   if(tot<20)return `<p class="sub">Fewer than 20 ${esc(who)} here, so the age chart is left out.</p>`;
   const pc=v.map(x=>100*x/tot),s2=a&&a.all?a.all.reduce((p,q)=>p+q,0):0,all=s2?a.all.map(x=>100*x/s2):null;
-  return ageChart([{v:pc,c:'#c98a3e',w:2.6,label:who+' here'},...(all?[{v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'}]:[])],'Ages of '+who)+`<p class="sub">About ${fmt(Math.round(tot/10)*10)} people, from council figures counted in proportion to how many of each council’s ${esc(l.n)} speakers live in the catchment.</p>`}
+  return ageChart([{v:pc,c:'#c98a3e',w:2.6,label:who+' here'},...(all?[{v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'}]:[])],'Ages of '+who)+`<p class="sub">About ${fmt(Math.round(tot/10)*10)} people, from council figures counted in proportion to how many of each council’s ${esc(l.n)} speakers live in the ${CW()}.</p>`}
 let cjLd=0;function cjobsHTML(i,nm,eng){const o=D.occ&&D.occ.lga;
-  if(!o){if(!cjLd){cjLd=1;getJSON(OCCL.lga).then(j=>{(D.occ||(D.occ={})).lga=j;if(mode==='catch')cread()}).catch(()=>{(D.occ||(D.occ={})).lga=null})}if(!A2L)getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(mode==='catch')cread()}).catch(()=>{});return '<h3>Jobs</h3>'+csegHTML()+'<p class="sub">Loading the jobs table…</p>'}
+  if(!o){if(!cjLd){cjLd=1;getJSON(OCCL.lga).then(j=>{(D.occ||(D.occ={})).lga=j;lread()}).catch(()=>{(D.occ||(D.occ={})).lga=null})}if(!A2L)getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;lread()}).catch(()=>{});return '<h3>Jobs</h3>'+csegHTML()+'<p class="sub">Loading the jobs table…</p>'}
   const sh=cshare(i);if(!sh)return '<h3>Jobs</h3>'+csegHTML()+'<p class="sub">Loading the jobs table…</p>';
   const g=D.g.sa2.langs[i],nO=o.occ.length,lv=eng==='w'?[0,1]:eng==='nw'?[2,3]:[0,1,2,3],v=new Array(nO).fill(0),w=new Array(nO).fill(0);
   for(const x of sh){const rr0=o.rows[x.n]||o.rows[x.n+' ']||{},a=rr0[g],b=rr0._lote;if(a)occSum(a,lv,nO).forEach((y,j)=>v[j]+=y*x.f);if(b)occSum(b,lv,nO).forEach((y,j)=>w[j]+=y*x.fl)}
   const tv=v.reduce((x,y)=>x+y,0),tw=w.reduce((x,y)=>x+y,0),who=eng==='w'?nm+' speakers with good English':eng==='nw'?nm+' speakers with little English':nm+' speakers';
   if(tv<20)return `<h3>Jobs</h3>${csegHTML()}<p class="sub">Fewer than 20 employed ${esc(who)} here, so the chart is left out.</p>`;
   const ord=o.occ.map((n,j)=>j).sort((a,b)=>v[b]-v[a]),mx=Math.max(...ord.map(j=>Math.max(v[j]/tv,tw?w[j]/tw:0)))||1;
-  return `<h3>Jobs</h3>${csegHTML()}<p class="sub">Employed ${esc(who)}, about ${fmt(Math.round(tv/10)*10)} people. Each council’s figures count in proportion to how many of its ${esc(nm)} speakers live in the catchment.</p>
+  return `<h3>Jobs</h3>${csegHTML()}<p class="sub">Employed ${esc(who)}, about ${fmt(Math.round(tv/10)*10)} people. Each council’s figures count in proportion to how many of its ${esc(nm)} speakers live in the ${CW()}.</p>
   <ul class="occ">${ord.map(j=>`<li><span>${esc(o.occ[j])}</span><b>${pct(v[j],tv,0)}</b><div class="oc-bar" role="img" aria-label="${esc(o.occ[j])}: ${pct(v[j],tv,0)}${tw?', against '+pct(w[j],tw,0)+' of everyone here who speaks another language':''}"><i style="width:${(100*v[j]/tv/mx).toFixed(1)}%"></i>${tw?`<u style="left:${(100*w[j]/tw/mx).toFixed(1)}%"></u>`:''}</div></li>`).join('')}</ul>
   <div class="ob-key"><span><i class="k-occ"></i>${esc(who)}</span>${tw?`<span><i class="k-tick"></i>Everyone here who speaks another language${eng==='all'?'':eng==='w'?' and good English':' and little English'}</span>`:''}</div>`}
-function clangBind(){const b=$('clback');if(b)b.onclick=()=>{C.lang=null;cread()};const f=$('clfull');if(f)f.onclick=()=>{const l=LANGS.find(y=>y.g===C.lang);C.lang=null;setMode('lang');pick(l)};document.querySelectorAll('.cleng button').forEach(x=>x.onclick=()=>{const v=x.dataset.e,sec=x.parentNode.dataset.sec;if(sec==='t'){C.ltop=C.leng=C.la=C.lj=v}else if(sec==='w')C.leng=v;else if(sec==='a')C.la=v;else C.lj=v;const P=$('panel'),y=P?P.scrollTop:0;cread();if(P)P.scrollTop=y})}
+function clangBind(){const b=$('clback');if(b)b.onclick=()=>{if(mode==='area'){AL.g=null;aread();clngDraw();return}C.lang=null;cread()};const f=$('clfull');if(f)f.onclick=()=>{const l=LANGS.find(y=>y.g===LG());C.lang=null;AL.g=null;clngDraw();setMode('lang');pick(l)};document.querySelectorAll('.cleng button').forEach(x=>x.onclick=()=>{const v=x.dataset.e,sec=x.parentNode.dataset.sec;if(sec==='t'){C.ltop=C.leng=C.la=C.lj=v}else if(sec==='w')C.leng=v;else if(sec==='a')C.la=v;else C.lj=v;const P=$('panel'),y=P?P.scrollTop:0;lread();if(mode==='area')clngDraw();if(P)P.scrollTop=y})}
 let DOTS=[],DPOP2=null,DRT=0;
 function cdots(){const want=mode==='catch'&&C.build&&C.circOn&&!C.needPlace&&C.pts&&!(C.ca&&C.cm==='area')?C.pts:[];while(DOTS.length>want.length)DOTS.pop().remove();
   want.forEach((p,i)=>{let m=DOTS[i];if(!m){const el=document.createElement('div');el.className='cdot';el.innerHTML='<i></i>';el.title='Drag to move this circle, or tap for options';m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(p).addTo(map);m._moved=false;
