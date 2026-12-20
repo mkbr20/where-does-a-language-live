@@ -1106,6 +1106,21 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P]).then(([d,m0,wd,vd,ud,r4])=>{
   map.on('moveend',()=>{detail();mid()});map.on('zoom',hint);detail();mid();
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
 
+// Trial (20 Dec): the Areas switch floats along the bottom of the map, so the panel holds the languages. To undo, delete this block and the #areabar rules in style.css.
+(()=>{const nav=$('layers');if(!nav)return;const lbl=nav.previousElementSibling,bar=document.createElement('div');bar.id='areabar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Areas');document.body.appendChild(bar);if(lbl&&lbl.classList.contains('lbl'))lbl.remove();bar.appendChild(nav);
+  const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode');if(bar.hidden)return;const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
+    if(p.width>=vw-4){bar.style.left='50%';bar.style.bottom=(vh-Math.min(p.top,vh)+8)+'px';bar.style.maxWidth=(vw-12)+'px'}else{const right=p.left>0&&p.left<vw?p.left:vw;bar.style.left=(right/2)+'px';bar.style.bottom='16px';bar.style.maxWidth=Math.min(820,right-24)+'px'}};
+  // The picked area's own figures sit in the bar as one line that opens to the full numbers.
+  const fig=document.createElement('details');fig.id='areafig';fig.hidden=true;bar.insertBefore(fig,nav);
+  const orig=aread;aread=function(){const r=orig.apply(this,arguments);try{figSync()}catch(e){}return r};
+  function figSync(){const R=$('read');if(mode!=='area'||!asel.length||AL.g){fig.hidden=true;fig.innerHTML='';pos();return}
+    const h=R.querySelector('h2'),sub=h&&h.nextElementSibling&&h.nextElementSibling.matches('p.sub')?h.nextElementSibling:null,big=R.querySelector('.big'),rows=[...R.querySelectorAll(':scope > .row')];if(!h||!big){fig.hidden=true;return}
+    const res=rows.find(x=>/Residents/.test(x.textContent)),nb=big.querySelector('b');const was=fig.open;
+    fig.innerHTML=`<summary><b>${esc(h.textContent)}</b>${res?' · '+esc(res.querySelector('b').textContent)+' residents':''}${nb?' · '+esc(nb.textContent)+' speak another language':''}</summary>`;const body=document.createElement('div');body.className='afbody';
+    if(sub)body.appendChild(sub);body.appendChild(big);rows.forEach(x=>body.appendChild(x));fig.appendChild(body);fig.open=was;h.remove();fig.hidden=false;pos()}
+  fig.addEventListener('toggle',pos);
+  new MutationObserver(pos).observe($('panel'),{attributes:true,attributeFilter:['class','style']});addEventListener('resize',pos);$('panel').addEventListener('transitionend',pos);pos()})();
+
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
 const PLB=document.getElementById('plbox');
 function placePl(){const g=i=>document.getElementById(i),b=PLB;if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}

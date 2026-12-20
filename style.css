@@ -477,3 +477,19 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #layers .lsub .lay{flex:1 1 auto;min-width:0}
 #layers .lsub button[data-l]{font-size:12.5px;padding:0 2px 0 9px;white-space:nowrap}
 #layers .lsub .ai{margin-right:7px}
+/* Trial (20 Dec): Areas switch floating along the bottom of the map. */
+#areabar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;width:max-content;background:#fff;border-radius:22px;box-shadow:0 8px 28px #0003;border:1px solid #dfe8e5;padding:5px}
+#areabar[hidden]{display:none}
+#areabar #layers{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px}
+#areabar #lvls{padding:3px}
+#areabar #lvls button{flex:0 0 auto;min-height:34px;padding:0 12px}
+#areabar #layers .lsub{margin:0;padding:3px;border:0;background:#eef2f0}
+#areabar #layers .lsub::before{display:none}
+#areabar #layers .lsub button[data-l]{min-height:32px}
+@media (max-width:760px){#areabar{padding:4px}#areabar #layers{gap:4px}#areabar #lvls button{min-height:30px;font-size:12.5px;padding:0 10px}#areabar #layers .lsub button[data-l]{min-height:28px;font-size:12px}}
+#areafig{margin:0 4px 5px;font-size:13px;max-width:560px}
+#areafig[hidden]{display:none}
+#areafig summary{cursor:pointer;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+#areafig summary b{color:var(--teal)}
+#areafig .afbody{padding:4px 6px 6px}
+#areafig .afbody .big{margin:4px 0}
