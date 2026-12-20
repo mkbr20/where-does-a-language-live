@@ -6,11 +6,11 @@ const QS=new URLSearchParams(location.search),YEARS=[2021,2016],YEAR=YEARS.inclu
 // Languages the Census counted separately differ by year.
 if(YEAR!==2021){const gone={2016:['IAL_Guj','IAL_Nepali','Khmer','Malayalam','Portuguese']}[YEAR]||[];for(let i=LANGS.length;i--;)if(gone.includes(LANGS[i].g))LANGS.splice(i,1);
   LANGS.push({n:'Dutch',g:'Dutch',t:null,f:'eur',b:'ne',v:'nl-NL',h:'Hallo, dit is mijn taal.',s:null},{n:'Maltese',g:'Maltese',t:null,f:'eur',b:'se',v:'mt-MT',h:null,s:null})}
-const LAYS=['sa1','sa2','lga','ced','sed','ward','vlc','st'],GEN=['sa2','lga','ced','sed','ward','vlc','st'];
+const LAYS=['sa1','sa2','lga','ced','sed','ward','vlc','st','sua'],GEN=['sa2','lga','ced','sed','ward','vlc','st','sua'];
 // From zoom DZ up, boundaries come at full detail from the ABS boundary service.
-const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:24,ward:24,vlc:24,st:24},ABS=`https://geo.abs.gov.au/arcgis/rest/services/ASGS${YEAR}/`;
+const DZ={sa1:12,sa2:10,lga:10,ced:10,sed:24,ward:24,vlc:24,st:24,sua:24},ABS=`https://geo.abs.gov.au/arcgis/rest/services/ASGS${YEAR}/`;
 const FX=YEAR===2021?{sa1:'sa1_code_2021',sa2:'sa2_code_2021',lga:'lga_code_2021',ced:'ced_code_2021',sed:'sed_code_2021',par:'sa2_code_2021',st:'state_name_2021'}:{sa1:`sa1_maincode_${YEAR}`,sa2:`sa2_maincode_${YEAR}`,lga:`lga_code_${YEAR}`,ced:`ced_code_${YEAR}`,sed:`sed_code_${YEAR}`,par:`sa2_maincode_${YEAR}`,st:null};
-const SVC={sa1:['SA1',FX.sa1],sa2:['SA2',FX.sa2],lga:['LGA',FX.lga],ced:['CED',FX.ced],sed:['SED',FX.sed],ward:['SED',FX.sed],vlc:['SED',FX.sed],st:['SED',FX.sed]};
+const SVC={sa1:['SA1',FX.sa1],sa2:['SA2',FX.sa2],lga:['LGA',FX.lga],ced:['CED',FX.ced],sed:['SED',FX.sed],ward:['SED',FX.sed],vlc:['SED',FX.sed],st:['SED',FX.sed],sua:['SED',FX.sed]};
 // Between zoom MZ and DZ, finer outlines load state by state, so borders keep their curves when zoomed out.
 const MZ=6,MID={};LAYS.forEach(l=>MID[l]={fc:{type:'FeatureCollection',features:[]},st:new Set(),on:false});
 // Small areas: lighter shapes from zoom SZ, one file per region, loaded only for the regions in view.
@@ -45,7 +45,7 @@ function setWho(){const hi=eng.vw||eng.w,lo=eng.nw||eng.na;who=hi&&lo?'all':lo?'
 // The four levels come from TableBuilder for councils and federal electorates. Each half (good English, little English) is split by those levels: a small area takes its council's split, a state electorate its state's.
 let E4=null;const E4I={};
 function e4load(){if(YEAR!==2021)return;Promise.all([getJSON(DP+'e4.json'),A2L?Promise.resolve(A2L):getJSON(DP+'sa2_lga.json'),getJSON(DP+'e4sa2.json').catch(()=>null)]).then(([e,a,s2])=>{if(!A2L)A2L=a;e.sa2=s2&&s2.sa2||{};e.langs.forEach((g,i)=>E4I[g]=i);e.ste={};for(const [c,r] of Object.entries(e.lga)){const t=e.ste[c[3]]=e.ste[c[3]]||new Array(r.length).fill(0);r.forEach((v,i)=>t[i]+=v)}E4=e;if(ready)setLang(L)}).catch(()=>{})}
-function e4row(code){if(!E4)return null;if(lay==='lga')return E4.lga[code];if(lay==='ced')return E4.ced[code];const s2=lay==='sa1'?code.slice(0,9):lay==='sa2'?code:null;if(s2&&E4.sa2&&E4.sa2[s2])return E4.sa2[s2];if(s2&&A2L&&E4.lga[A2L[s2]])return E4.lga[A2L[s2]];const st=lay==='sed'||lay==='vlc'||lay==='st'?code[3]:s2?s2[0]:null;return st?E4.ste[st]:null}
+function e4row(code){if(!E4)return null;if(lay==='lga')return E4.lga[code];if(lay==='ced')return E4.ced[code];const s2=lay==='sa1'?code.slice(0,9):lay==='sa2'?code:null;if(s2&&E4.sa2&&E4.sa2[s2])return E4.sa2[s2];if(s2&&A2L&&E4.lga[A2L[s2]])return E4.lga[A2L[s2]];const st=lay==='sed'||lay==='vlc'||lay==='st'||lay==='sua'?code[3]:s2?s2[0]:null;return st?E4.ste[st]:null}
 const four=g=>!!E4&&E4I[g]!==undefined;
 function part(t,a,b,on1,on2){if(on1&&on2)return t;if(!on1&&!on2)return 0;const s=a+b;return s>0?t*(on1?a:b)/s:t/2}
 function num(code,g){const [n,p,nw]=val(code,g);const hi=Math.max(0,n-nw);if(!four(g))return [who==='none'?0:who==='nw'?nw:who==='hi'?hi:n,p];
@@ -134,7 +134,7 @@ let S2C=null,s2cLd=false,wSort='n';
 function kids(s){const out=[],i=6+2*D.g.sa2.langs.indexOf(L.g);
   if(!s){const by={};for(const [st,t] of Object.entries(stTot))by[st]={n:t[L.g]||0};const nm=Object.fromEntries(Object.entries(STATES).map(([a,b])=>[b,a]));
     for(const f of D.s.sa2.features){const st=STATES[f.properties.s]||'OT',r=D.g.sa2.rows[f.properties.c];if(r&&by[st])by[st].p=(by[st].p||0)+(r[0]||0)}
-    const U={sa1:'small areas',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates',ward:'council wards',vlc:'upper house regions',st:'states and territories'}[lay];
+    const U={sa1:'small areas',sa2:'suburbs',lga:'councils',ced:'federal electorates',sed:'state electorates',ward:'council wards',vlc:'upper house regions',st:'states and territories',sua:'cities and towns'}[lay];
     return {unit:'states and territories',kind:'st',rows:Object.entries(by).map(([k,v])=>({c:k,n:nm[k]||k,v:v.n,p:v.p||0})).filter(x=>x.v>0),
       also:lay==='st'?null:{unit:U,kind:lay,rows:units().map(u=>{const [n,p]=val(u.c,L.g);return {c:u.c,n:u.n,v:n,p}}).filter(x=>x.v>0)}}}
   if(lay==='lga'||lay==='ced'){const sub=lay==='lga'?'sa2':'lga';if(lay==='ced'&&!S2C){if(!s2cLd){s2cLd=true;getJSON(DP+'sa2_ced.json').then(j=>{S2C=j;if(sel===s&&mode==='lang')show(s)}).catch(()=>{S2C={}})}return null}
@@ -142,6 +142,8 @@ function kids(s){const out=[],i=6+2*D.g.sa2.langs.indexOf(L.g);
     const agg={};for(const [c,r] of Object.entries(D.g.sa2.rows)){if(lay==='lga'?A2L[c]!==s.c:S2C[c]!==s.c)continue;const k=lay==='lga'?c:A2L&&A2L[c];if(!k)continue;const a=agg[k]||(agg[k]={v:0,p:0});a.v+=r[i]||0;a.p+=r[0]||0}
     if(lay==='ced'&&!A2L){getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(sel===s&&mode==='lang')show(s)}).catch(()=>{A2L={}});return null}
     return {unit:lay==='lga'?'suburbs':'councils (the part inside this electorate)',kind:sub,rows:Object.entries(agg).map(([c,a])=>({c,n:(NAME[sub][c]||{}).n||c,v:a.v,p:a.p})).filter(x=>x.v>0)}}
+  if(lay==='sua'){if(!S2U){s2uLoad();return null}const g=D.g.sa2,j=6+2*g.langs.indexOf(L.g),fs=Object.keys(S2U).filter(c=>S2U[c]===s.c).map(c=>NAME.sa2[c]).filter(Boolean);
+    return {unit:'suburbs',kind:'sa2',rows:fs.map(p=>{const r=g.rows[p.c]||[];return {c:p.c,n:p.n,v:r[j]||0,p:r[0]||0}}).filter(x=>x.v>0)}}
   if(lay==='st'||lay==='vlc'){const sub=lay==='st'?'lga':'sed',g=D.g[sub],j=6+2*g.langs.indexOf(L.g),vr=lay==='vlc'&&VLC.find(x=>x[0]===s.n);
     const fs=D.s[sub].features.map(f=>f.properties).filter(p=>p.s===s.s&&!AJUNK.test(p.n)&&(!vr||vr[1].includes(p.n)));
     return {unit:lay==='st'?'councils':'state electorates in this region',kind:sub,rows:fs.map(p=>{const r=g.rows[p.c]||[];return {c:p.c,n:p.n,v:r[j]||0,p:r[0]||0}}).filter(x=>x.v>0)}}
@@ -289,6 +291,7 @@ const AINFO={
   eng:['How well they speak English','Each box is a group of people who speak the language at home, by how well they told the Census they speak English. Tick a box to add that group to the map and untick it to take the group off. All shows everyone who speaks the language. Little English shows those who speak English not at all or not well, and Good English those who speak it well or very well. The arrow opens the four levels, to tick or untick one at a time; one always stays ticked. The map shades each area by the share of all its residents in the ticked groups, so with all four ticked it shows everyone who speaks the language. The four counts come from the ABS TableBuilder. Councils and federal electorates have their own; a small area uses its council\'s split between the levels, and a state electorate its state\'s. People who did not say how well they speak English are counted with very well and well.'],
   ward:['Council wards','The wards Victorian councils elect their councillors from, on the 2024 boundaries the Victorian Electoral Commission drew. The Census does not count by ward, so each ward adds up the 2021 small areas whose middle falls inside it, which makes the numbers close estimates. A council with no wards shows as one area. Victoria only.'],
   vlc:['Upper house regions','The eight regions that elect Victoria\'s Legislative Council, the upper house, five members each. Each region is eleven Legislative Assembly seats on the 2022 boundaries, so its numbers add up those seats\' estimates from the 2021 small areas. The median age is the seats\' medians weighted by their residents, so it is close but not exact. Only Victoria for now.'],
+  sua:['Cities and towns','Every city and town of 10,000 people or more, as the ABS draws them for the 2021 Census (Significant Urban Areas). The capital cities are here too, as their built-up area. The numbers are the ABS\'s own Census counts for each city. A city that spills over a state border, such as Albury - Wodonga, is listed under one state.'],
   st:['States and territories','Each whole state and territory, adding up its 2021 suburbs. Pick it to compare the states with each other.'],
   sed:['State electorates',YEAR!==2021?'The seats in each state and territory parliament, as they were at the '+YEAR+' Census. Some have been redrawn since.':'The seats in each state and territory parliament. Victoria\'s are the 2022 boundaries, worked out by adding up the 2021 small areas that fall inside each seat, so they are close estimates. The other states and territories show the seats as they were at the 2021 Census.']};
 (()=>{const box=$('ainfo');let pinned=null,open=null;
@@ -578,6 +581,7 @@ function ugeom(key,cs,done){if(UC[key])return UC[key];if(!FINE)return null;if(UC
     let u;try{u=fs.length>1?t.union(t.featureCollection(fs)):fs[0]}catch(e){u=null}if(u){UC[key]=u.geometry;done&&done()}else delete UC[key]}).catch(()=>{delete UC[key]});return null}function hsubSet(n){const s=map.getSource('hsub');if(!s)return;const h=n&&HC[n];const g=h?ugeom('s'+h.w.join(','),h.w,()=>{if(HSUBN===n)hsubSet(n)}):null;HSUBN=n;s.setData({type:'FeatureCollection',features:g?[{type:'Feature',properties:{},geometry:g}]:[]})}
 const LCOL=['#f3e7cf','#e9cf9b','#dfb46b','#c98a3e','#a8662a','#7a4519'];let LBRK=[];
 // A language inside a picked area (By area) uses the catchment's language view, on the suburbs that make up the area.
+let S2U=null,s2uP=null;function s2uLoad(){if(!s2uP)s2uP=getJSON('data/sa2_sua.json').then(j=>{S2U=j;if(mode==='lang'&&sel)show(sel);if(mode==='area'&&!$('browse').hidden&&$('panel').classList.contains('browsing'))adraw()}).catch(()=>{S2U={}});return s2uP}
 const AL={g:null,us:[],est:false};function LG(){return mode==='area'?AL.g:C.lang}function CW(){return mode==='area'?'area':'catchment'}
 function lread(){if(mode==='catch')cread();else if(mode==='area'&&AL.g)aread()}
 function ringC(r){let a=0,x=0,y=0;for(let k=0,n=r.length-1;k<n;k++){const [x0,y0]=r[k],[x1,y1]=r[k+1],f=x0*y1-x1*y0;a+=f;x+=(x0+x1)*f;y+=(y0+y1)*f}return a?[x/(3*a),y/(3*a)]:r[0]}
@@ -588,6 +592,7 @@ async function alUnits(){const out=[],seen=new Set(),push=c=>{if(!seen.has(c)&&N
   else if(lay==='sa1')asel.forEach(u=>push(u.c.slice(0,9)));
   else if(lay==='lga'){if(!A2L)A2L=await getJSON(DP+'sa2_lga.json').catch(()=>({}));const S=new Set(asel.map(u=>u.c));for(const [c,l] of Object.entries(A2L))if(S.has(l))push(c)}
   else if(lay==='ced'){if(!S2C)S2C=await getJSON(DP+'sa2_ced.json').catch(()=>({}));const S=new Set(asel.map(u=>u.c));for(const [c,l] of Object.entries(S2C))if(S.has(l))push(c)}
+  else if(lay==='sua'){await s2uLoad();const S=new Set(asel.map(u=>u.c));for(const [c,u] of Object.entries(S2U||{}))if(S.has(u))push(c)}
   else if(lay==='st'){const S=new Set(asel.map(u=>u.c[3]));for(const c in NAME.sa2)if(S.has(c[0]))push(c)}
   else{AL.est=true;const gs=asel.map(u=>{const f=D.s[lay].features.find(f=>f.properties.c===u.c);return f&&f.geometry}).filter(Boolean),sts=new Set(asel.map(u=>u.s));
     for(const f of D.s.sa2.features){if(!sts.has(f.properties.s)||AJUNK.test(f.properties.n))continue;const b=f.properties.b,pt=s2pt(f);if(gs.some(g=>inGeom(pt,g)))push(f.properties.c)}}
@@ -870,9 +875,10 @@ function aitems(l,fs){return fs.filter(p=>!AJUNK.test(p.n)).sort((a,c)=>a.n.loca
 function adraw(){const b=$('browse'),of=l=>D.s[l].features.map(f=>f.properties).filter(p=>p.s===aSt);
   const sts=STO.filter(s=>D.s.lga.features.some(f=>f.properties.s===s));
   let body='<p class="sub" style="margin-top:12px">Pick a state or territory.</p>';
-  if(aSt){const kinds=[['w','Whole '+(/Territor/.test(aSt)?'territory':'state')],['e','Electorates'],['c','Councils']];if(aKind==='s'||aKind==='w')aKind='c';
+  if(aSt){const kinds=[['w','Whole '+(/Territor/.test(aSt)?'territory':'state')]].concat(D.s.sua&&of('sua').length?[['t','Cities']]:[]).concat([['e','Electorates'],['c','Councils']]);if(aKind==='t'&&!(D.s.sua&&of('sua').length))aKind='c';if(aKind==='s'||aKind==='w')aKind='c';
     body=`<nav id="akind" aria-label="Kind of area">${kinds.map(([k,t])=>`<button type="button" data-k="${k}"${k===aKind?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${t}</button>`).join('')}</nav>`;
-    if(aKind==='e'){const ce=of('ced'),se=of('sed');const vl=D.s.vlc?of('vlc'):[];body+=`<details open><summary><span>Federal electorates</span><small>${ce.length}</small></summary><ul class="aul">${aitems('ced',ce)}</ul></details><details><summary><span>State lower house</span><small>${se.length}</small></summary><ul class="aul">${aitems('sed',se)}</ul></details>`;if(vl.length)body+=`<details><summary><span>State upper house regions</span><small>${vl.length}</small></summary><ul class="aul">${aitems('vlc',vl)}</ul></details>`;else if(aSt==='Victoria'){const vs=se.map(p=>p.n);body+=`<details><summary><span>State upper house regions</span><small>${VLC.length}</small></summary><ul class="aul">${VLC.map(([n,ds],i)=>`<li><button type="button" class="ao agrp" data-g="${i}">${esc(n)}</button><small class="agn">${ds.filter(d=>vs.includes(d)).length} seats</small></li>`).join('')}</ul></details>`}else body+=`<p class="sub">Upper house regions are only on the map for Victoria so far.</p>`}
+    if(aKind==='t'){if(!S2U){s2uLoad();body+='<p class="sub" style="margin-top:12px">Loading the cities…</p>'}else{const cs=of('sua').sort((a,c)=>a.n.localeCompare(c.n));body+=`<p class="sub acount">${cs.length} cities and towns of 10,000 people or more</p>`+cs.map(p=>{const subs=Object.keys(S2U).filter(c=>S2U[c]===p.c).map(c=>NAME.sa2[c]).filter(Boolean);return `<details><summary><span>${esc(p.n)}</span><small>${subs.length} suburbs</small></summary><ul class="aul">${aitems('sua',[{...p,n:'All of '+p.n}])}</ul><ul class="aul">${aitems('sa2',subs)}</ul></details>`}).join('')}}
+    else if(aKind==='e'){const ce=of('ced'),se=of('sed');const vl=D.s.vlc?of('vlc'):[];body+=`<details open><summary><span>Federal electorates</span><small>${ce.length}</small></summary><ul class="aul">${aitems('ced',ce)}</ul></details><details><summary><span>State lower house</span><small>${se.length}</small></summary><ul class="aul">${aitems('sed',se)}</ul></details>`;if(vl.length)body+=`<details><summary><span>State upper house regions</span><small>${vl.length}</small></summary><ul class="aul">${aitems('vlc',vl)}</ul></details>`;else if(aSt==='Victoria'){const vs=se.map(p=>p.n);body+=`<details><summary><span>State upper house regions</span><small>${VLC.length}</small></summary><ul class="aul">${VLC.map(([n,ds],i)=>`<li><button type="button" class="ao agrp" data-g="${i}">${esc(n)}</button><small class="agn">${ds.filter(d=>vs.includes(d)).length} seats</small></li>`).join('')}</ul></details>`}else body+=`<p class="sub">Upper house regions are only on the map for Victoria so far.</p>`}
     else{const cs=of('lga').filter(p=>!AJUNK.test(p.n)),ws=D.s.ward?of('ward'):[];body+=`<details open><summary><span>Councils</span><small>${cs.length}</small></summary><ul class="aul">${aitems('lga',cs)}</ul></details>`+(ws.length?`<details><summary><span>Council wards</span><small>${ws.length}</small></summary><ul class="aul">${aitems('ward',ws)}</ul></details>`:'');
       body+=`<details class="asub"><summary><span>Suburbs, by council</span><small>${of('sa2').filter(p=>!AJUNK.test(p.n)).length}</small></summary>`;const by={};for(const p of of('sa2')){const k=A2L[p.c]||'';(by[k]=by[k]||[]).push(p)}
       const cn=c=>(NAME.lga[c]||{}).n||'Other areas';
@@ -1072,16 +1078,17 @@ document.querySelectorAll('#places button[data-p]').forEach(b=>b.onclick=async()
 function stFC(d){return {type:'FeatureCollection',features:d.ste.features.filter(f=>/^[1-9]$/.test(String(f.properties.c))).map(f=>({type:'Feature',geometry:f.geometry,properties:{c:'STE'+f.properties.c,n:f.properties.n,s:f.properties.s,b:f.properties.b,e:'Adds up the state\'s suburbs'}}))}}
 function stRows(d){const g=d.gsa2,rows={},ma={};for(const [c,r] of Object.entries(g.rows)){const k='STE'+c[0],t=rows[k]=rows[k]||new Array(r.length).fill(0);r.forEach((v,i)=>{if(i!==2)t[i]+=v||0});ma[k]=(ma[k]||0)+(r[2]||0)*(r[0]||0)}for(const k in rows)rows[k][2]=rows[k][0]?Math.round(ma[k]/rows[k][0]):0;return {cols:g.cols,langs:g.langs,rows}}
 const wardP=YEAR===2021?Promise.all([getJSON('data/ward.geojson'),getJSON('data/g13_ward.json')]).catch(()=>null):Promise.resolve(null);
+const suaP=YEAR===2021?Promise.all([getJSON('data/sua.geojson'),getJSON('data/g13_sua.json')]).catch(()=>null):Promise.resolve(null);
 const vlcP=YEAR===2021?Promise.all([getJSON('data/vlc.geojson'),getJSON('data/g13_vlc.json')]).catch(()=>null):Promise.resolve(null);
 const dataP=loadAll({sa2:DP+'sa2.geojson',lga:DP+'lga.geojson',ced:DP+'ced.geojson',sed:DP+'sed.geojson',gsed:DP+'g13_sed.json',ste:DP+'ste.geojson',gsa2:DP+'g13_sa2.json',glga:DP+'g13_lga.json',gced:DP+'g13_ced.json',sup:'data/supply.json',age:'data/age/nat.json'},$('load'));
 const mapP=new Promise(res=>map.on('load',res));
 open(true);
-Promise.all([dataP,mapP,wardP,vlcP]).then(([d,m0,wd,vd])=>{
+Promise.all([dataP,mapP,wardP,vlcP,suaP]).then(([d,m0,wd,vd,ud])=>{
   // Council names before 2021 carry a type mark such as (C) or (S); the 2021 names don't, so drop it.
   if(YEAR!==2021)for(const f of d.lga.features)f.properties.n=String(f.properties.n).replace(/ \((?:C|S|A|M|T|B|R|RC|DC|AC|SC|CGC|RegC|Sh|IS)\)/g,'');
-  D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste,ward:wd?wd[0]:{type:'FeatureCollection',features:[]},vlc:vd?vd[0]:{type:'FeatureCollection',features:[]},st:stFC(d)},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed,ward:wd?wd[1]:{cols:d.gsed.cols,langs:d.gsed.langs,rows:{}},vlc:vd?vd[1]:{cols:d.gsed.cols,langs:d.gsed.langs,rows:{}},st:stRows(d)},sup:d.sup,age:YEAR===2021?d.age:null};
+  D={s:{sa2:d.sa2,lga:d.lga,ced:d.ced,sed:d.sed,ste:d.ste,ward:wd?wd[0]:{type:'FeatureCollection',features:[]},vlc:vd?vd[0]:{type:'FeatureCollection',features:[]},st:stFC(d),sua:ud?ud[0]:{type:'FeatureCollection',features:[]}},g:{sa2:d.gsa2,lga:d.glga,ced:d.gced,sed:d.gsed,ward:wd?wd[1]:{cols:d.gsed.cols,langs:d.gsed.langs,rows:{}},vlc:vd?vd[1]:{cols:d.gsed.cols,langs:d.gsed.langs,rows:{}},st:stRows(d),sua:ud?ud[1]:{cols:d.gsed.cols,langs:d.gsed.langs,rows:{}}},sup:d.sup,age:YEAR===2021?d.age:null};
   if(wd)for(const f of wd[0].features){const p=f.properties,m=/^(.*) Ward, (.*)$/.exec(p.n||'');if(m&&m[1].toLowerCase().startsWith(m[2].toLowerCase())&&/Shire|City|Borough/.test(m[1])){p.n=m[2]+' (no wards)';p.e='Council with no wards, estimated from small areas'}}
-  for(const [l,ok] of [['ward',wd&&wd[0].features.length],['vlc',vd&&vd[0].features.length]]){const wb=document.querySelector(`#layers button[data-l="${l}"]`);if(wb&&!ok)wb.closest('.lay').hidden=true}
+  for(const [l,ok] of [['ward',wd&&wd[0].features.length],['vlc',vd&&vd[0].features.length],['sua',ud&&ud[0].features.length]]){const wb=document.querySelector(`#layers button[data-l="${l}"]`);if(wb&&!ok)wb.closest('.lay').hidden=true}
   lvsync();
   restyle();addData();ready=true;e4load();
   $('load').remove();chips();
