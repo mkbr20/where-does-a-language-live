@@ -550,39 +550,40 @@ function clangHTML(t,ls){const i=ls.indexOf(C.lang),l=LANGS.find(x=>x.g===C.lang
   const us=[...asel];if(D.g.sa1){const have=new Set(us.map(u=>u.c));for(const a of C.add)if(a.k==='sa1'){const p=a.c.slice(0,9);if(!have.has(p)&&NAME.sa2[p]){have.add(p);us.push(NAME.sa2[p])}}}
   const a=ageSum(us,()=>{if(mode==='catch')cread()}),sh=b=>{const s2=b.reduce((p,q)=>p+q,0);return s2?b.map(v=>100*v/s2):null};
   let ages='<p class="sub">Loading the ages…</p>';if(a){const v=a.L[C.lang]&&sh(a.L[C.lang]),all=sh(a.all);ages=v?ageChart([{v,c:'#c98a3e',w:2.6,label:l.n+' speakers here'},...(all?[{v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'}]:[])],'Ages of '+l.n+' speakers'):'<p class="sub">Too few speakers here for an age breakdown.</p>'}
-  const eng=C.leng||'all',seg=`<nav class="cleng" aria-label="English">${[['all','All speakers'],['w','English well'],['nw','Little English']].map(([k,lab])=>`<button type="button" data-e="${k}" class="${eng===k?'on':''}" aria-pressed="${eng===k}">${lab}</button>`).join('')}</nav>`;
+  const eng=C.leng||'all',ea=C.la||'all',ej=C.lj||'all';
   const grey=m=>`<div class="clna">${m}</div>`;
   return `<p class="cback"><button type="button" class="ghost" id="clback">‹ All languages here</button></p>
   <h2 style="margin-top:6px">${nm} in this catchment</h2>
   <div class="big"><div><b>${fmt(sp)}</b><span>speak ${nm} at home</span></div><div><b>${fmt(nw)}</b><span>speak English not well or not at all, ${pct(nw,sp)}</span></div></div>
-  ${seg}
-  <h3>Where they live</h3><p class="sub">${eng==='all'?'All':eng==='w'?'Those who speak English well, by':'Those with little English, by'} ${eng==='all'?nm+' speakers in each area of the catchment.':'area.'} Darker means more.</p><div id="clleg">${clegHTML()}</div>
-  <h3>Ages</h3>${eng==='all'?ages:cageEng(i,l,eng,a)}
-  ${cjobsHTML(i,nm,eng)}
+  ${csegHTML('t',C.ltop||'all')}
+  <h3>Where they live</h3>${csegHTML('w',eng)}<p class="sub">${eng==='all'?'All':eng==='w'?'Those with good English, by':'Those with little English, by'} ${eng==='all'?nm+' speakers in each area of the catchment.':'area.'} Darker means more.</p><div id="clleg">${clegHTML()}</div>
+  <h3>Ages</h3>${csegHTML('a',ea)}${ea==='all'?ages:cageEng(i,l,ea,a)}
+  ${cjobsHTML(i,nm,ej)}
   <p class="sub" style="margin-top:14px"><button type="button" class="linkb" id="clfull">Open the full ${nm} page ›</button></p>`}
 const CLT={};function cshare(i){const ls=D.g.sa2.langs,k=ls[i];if(!A2L)return null;let T=CLT[k];if(!T){T=CLT[k]={};for(const [c,r] of Object.entries(D.g.sa2.rows)){const l=A2L[c];if(!l)continue;const x=T[l]||(T[l]=[0,0]);x[0]+=r[6+2*i]||0;x[1]+=r[4]||0}}
   const inn={},add=(c,r,m)=>{const l=A2L[c.slice(0,9)];if(!l)return;const x=inn[l]||(inn[l]=[0,0]);x[0]+=m*(r[6+2*i]||0);x[1]+=m*(r[4]||0)};
   for(const u of asel)add(u.c,D.g.sa2.rows[u.c]||[],1);if(D.g.sa1){const AS=new Set(asel.map(u=>u.c));for(const a of C.add)if(a.k==='sa1'&&!AS.has(a.c.slice(0,9)))add(a.c,D.g.sa1.rows[a.c]||[],1);for(const a of C.drop)if(a.k==='sa1')add(a.c,D.g.sa1.rows[a.c]||[],-1)}
   const out=[];for(const [l,x] of Object.entries(inn)){const t=T[l]||[0,0],n=((NAME.lga[l]||{}).n||'').trim();if(n)out.push({l,n,f:t[0]?Math.min(1,Math.max(0,x[0]/t[0])):0,fl:t[1]?Math.min(1,Math.max(0,x[1]/t[1])):0})}return out}
+function csegHTML(sec,eng){if(!sec){sec='j';eng=C.lj||'all'}return `<nav class="cleng${sec==='t'?'':' sm'}" data-sec="${sec}" aria-label="${sec==='t'?'Speakers, by how well they speak English, for every section':'Speakers, by how well they speak English, for this section'}">${[['all','All'],['nw','Little English'],['w','Good English']].map(([k,lab])=>`<button type="button" data-e="${k}" class="${eng===k?'on':''}" aria-pressed="${eng===k}">${lab}</button>`).join('')}</nav>`}
 let caeLd=0;function cageEng(i,l,eng,a){const o=D.ae;if(!o){if(!caeLd){caeLd=1;getJSON('data/age_eng_lga.json').then(j=>{D.ae=j;if(mode==='catch')cread()}).catch(()=>{D.ae={rows:{}}})}return '<p class="sub">Loading the ages…</p>'}
   const sh=cshare(i);if(!sh)return '<p class="sub">Loading the ages…</p>';const g=D.g.sa2.langs[i],off=eng==='w'?0:9,v=new Array(9).fill(0);
   for(const x of sh){const r=(o.rows[x.n]||{})[g];if(r)for(let j=0;j<9;j++)v[j]+=r[off+j]*x.f}
-  const tot=v.reduce((p,q)=>p+q,0),who=eng==='w'?l.n+' speakers who speak English well':l.n+' speakers with little English';
+  const tot=v.reduce((p,q)=>p+q,0),who=eng==='w'?l.n+' speakers with good English':l.n+' speakers with little English';
   if(tot<20)return `<p class="sub">Fewer than 20 ${esc(who)} here, so the age chart is left out.</p>`;
   const pc=v.map(x=>100*x/tot),s2=a&&a.all?a.all.reduce((p,q)=>p+q,0):0,all=s2?a.all.map(x=>100*x/s2):null;
   return ageChart([{v:pc,c:'#c98a3e',w:2.6,label:who+' here'},...(all?[{v:all,c:'#566563',d:'5 4',w:2.2,label:'Everyone here'}]:[])],'Ages of '+who)+`<p class="sub">About ${fmt(Math.round(tot/10)*10)} people, from council figures counted in proportion to how many of each council’s ${esc(l.n)} speakers live in the catchment.</p>`}
 let cjLd=0;function cjobsHTML(i,nm,eng){const o=D.occ&&D.occ.lga;
-  if(!o){if(!cjLd){cjLd=1;getJSON(OCCL.lga).then(j=>{(D.occ||(D.occ={})).lga=j;if(mode==='catch')cread()}).catch(()=>{(D.occ||(D.occ={})).lga=null})}if(!A2L)getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(mode==='catch')cread()}).catch(()=>{});return '<h3>Jobs</h3><p class="sub">Loading the jobs table…</p>'}
-  const sh=cshare(i);if(!sh)return '<h3>Jobs</h3><p class="sub">Loading the jobs table…</p>';
+  if(!o){if(!cjLd){cjLd=1;getJSON(OCCL.lga).then(j=>{(D.occ||(D.occ={})).lga=j;if(mode==='catch')cread()}).catch(()=>{(D.occ||(D.occ={})).lga=null})}if(!A2L)getJSON(DP+'sa2_lga.json').then(j=>{A2L=j;if(mode==='catch')cread()}).catch(()=>{});return '<h3>Jobs</h3>'+csegHTML()+'<p class="sub">Loading the jobs table…</p>'}
+  const sh=cshare(i);if(!sh)return '<h3>Jobs</h3>'+csegHTML()+'<p class="sub">Loading the jobs table…</p>';
   const g=D.g.sa2.langs[i],nO=o.occ.length,lv=eng==='w'?[0,1]:eng==='nw'?[2,3]:[0,1,2,3],v=new Array(nO).fill(0),w=new Array(nO).fill(0);
   for(const x of sh){const rr0=o.rows[x.n]||o.rows[x.n+' ']||{},a=rr0[g],b=rr0._lote;if(a)occSum(a,lv,nO).forEach((y,j)=>v[j]+=y*x.f);if(b)occSum(b,lv,nO).forEach((y,j)=>w[j]+=y*x.fl)}
-  const tv=v.reduce((x,y)=>x+y,0),tw=w.reduce((x,y)=>x+y,0),who=eng==='w'?nm+' speakers who speak English well':eng==='nw'?nm+' speakers with little English':nm+' speakers';
-  if(tv<20)return `<h3>Jobs</h3><p class="sub">Fewer than 20 employed ${esc(who)} here, so the chart is left out.</p>`;
+  const tv=v.reduce((x,y)=>x+y,0),tw=w.reduce((x,y)=>x+y,0),who=eng==='w'?nm+' speakers with good English':eng==='nw'?nm+' speakers with little English':nm+' speakers';
+  if(tv<20)return `<h3>Jobs</h3>${csegHTML()}<p class="sub">Fewer than 20 employed ${esc(who)} here, so the chart is left out.</p>`;
   const ord=o.occ.map((n,j)=>j).sort((a,b)=>v[b]-v[a]),mx=Math.max(...ord.map(j=>Math.max(v[j]/tv,tw?w[j]/tw:0)))||1;
-  return `<h3>Jobs</h3><p class="sub">Employed ${esc(who)}, about ${fmt(Math.round(tv/10)*10)} people. Each council’s figures count in proportion to how many of its ${esc(nm)} speakers live in the catchment.</p>
+  return `<h3>Jobs</h3>${csegHTML()}<p class="sub">Employed ${esc(who)}, about ${fmt(Math.round(tv/10)*10)} people. Each council’s figures count in proportion to how many of its ${esc(nm)} speakers live in the catchment.</p>
   <ul class="occ">${ord.map(j=>`<li><span>${esc(o.occ[j])}</span><b>${pct(v[j],tv,0)}</b><div class="oc-bar" role="img" aria-label="${esc(o.occ[j])}: ${pct(v[j],tv,0)}${tw?', against '+pct(w[j],tw,0)+' of everyone here who speaks another language':''}"><i style="width:${(100*v[j]/tv/mx).toFixed(1)}%"></i>${tw?`<u style="left:${(100*w[j]/tw/mx).toFixed(1)}%"></u>`:''}</div></li>`).join('')}</ul>
-  <div class="ob-key"><span><i class="k-occ"></i>${esc(who)}</span>${tw?`<span><i class="k-tick"></i>Everyone here who speaks another language${eng==='all'?'':eng==='w'?' and English well':' and little English'}</span>`:''}</div>`}
-function clangBind(){const b=$('clback');if(b)b.onclick=()=>{C.lang=null;cread()};const f=$('clfull');if(f)f.onclick=()=>{const l=LANGS.find(y=>y.g===C.lang);C.lang=null;setMode('lang');pick(l)};document.querySelectorAll('.cleng button').forEach(x=>x.onclick=()=>{C.leng=x.dataset.e;cread()})}
+  <div class="ob-key"><span><i class="k-occ"></i>${esc(who)}</span>${tw?`<span><i class="k-tick"></i>Everyone here who speaks another language${eng==='all'?'':eng==='w'?' and good English':' and little English'}</span>`:''}</div>`}
+function clangBind(){const b=$('clback');if(b)b.onclick=()=>{C.lang=null;cread()};const f=$('clfull');if(f)f.onclick=()=>{const l=LANGS.find(y=>y.g===C.lang);C.lang=null;setMode('lang');pick(l)};document.querySelectorAll('.cleng button').forEach(x=>x.onclick=()=>{const v=x.dataset.e,sec=x.parentNode.dataset.sec;if(sec==='t'){C.ltop=C.leng=C.la=C.lj=v}else if(sec==='w')C.leng=v;else if(sec==='a')C.la=v;else C.lj=v;const P=$('panel'),y=P?P.scrollTop:0;cread();if(P)P.scrollTop=y})}
 let DOTS=[],DPOP2=null,DRT=0;
 function cdots(){const want=mode==='catch'&&C.build&&C.circOn&&!C.needPlace&&C.pts&&!(C.ca&&C.cm==='area')?C.pts:[];while(DOTS.length>want.length)DOTS.pop().remove();
   want.forEach((p,i)=>{let m=DOTS[i];if(!m){const el=document.createElement('div');el.className='cdot';el.innerHTML='<i></i>';el.title='Drag to move this circle, or tap for options';m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(p).addTo(map);m._moved=false;
@@ -631,7 +632,7 @@ function cread(){setTimeout(clistDraw,0);setTimeout(cdots,0);setTimeout(clngDraw
   $('read').querySelectorAll('.cmode button').forEach(b=>b.onclick=()=>{C.cm=b.dataset.m;ccomp();cread();paint();cfly()});
   if($('cup'))$('cup').onclick=()=>{C.back=null;C.drop=[];C.add=[];hgo($('cup').dataset.v)};
   $('read').querySelectorAll('.hsb').forEach(b=>{b.onclick=()=>{hsubSet(null);hgo(b.dataset.v)};b.onmouseenter=b.onfocus=()=>{if(b.dataset.col&&map.getLayer('hsub-f')){map.setPaintProperty('hsub-f','fill-color',b.dataset.col);map.setPaintProperty('hsub-l','line-color',b.dataset.col)}hsubSet(b.dataset.n)};b.onmouseleave=b.onblur=()=>hsubSet(null)});
-  $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{C.lang=x.dataset.g;C.leng='all';cread();$('panel').scrollTop=$('read').offsetTop-8});clangBind();
+  $('read').querySelectorAll('li[data-g]').forEach(x=>x.onclick=()=>{C.lang=x.dataset.g;C.leng=C.la=C.lj=C.ltop='all';cread();$('panel').scrollTop=$('read').offsetTop-8});clangBind();
   if(!(C.build&&$('panel').getBoundingClientRect().width>=innerWidth-4))open(true)}
 function rset(r,fly){r=+r;if(!(r>0))return rshow(C.r);r=Math.max(0.5,Math.min(1000,r<20?Math.round(r*2)/2:Math.round(r)));C.r=r;if(C.rs&&C.pts)C.rs[Math.min(C.ai||0,C.pts.length-1)]=r;rshow(r);if(C.ca)C.cm='circ';if(C.pts){if(!C.build&&C.circOn)cbuild(true);else{ccomp();paint()}if(fly)cfly()}cread()}
 const RV=(()=>{const a=[];for(let v=0.5;v<=5;v+=0.5)a.push(v);for(let v=6;v<=20;v++)a.push(v);for(let v=25;v<=100;v+=5)a.push(v);for(let v=110;v<=200;v+=10)a.push(v);for(let v=225;v<=500;v+=25)a.push(v);for(let v=550;v<=1000;v+=50)a.push(v);return a})();
