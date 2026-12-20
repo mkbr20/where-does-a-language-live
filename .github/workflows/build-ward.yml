@@ -1,0 +1,120 @@
+name: Victorian council wards
+on:
+  push:
+    paths: ['.github/workflows/build-ward.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download ward boundaries and ABS files
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64)"
+          mkdir -p /tmp/b /tmp/dp
+          curl -fsSL --retry 3 -A "$UA" "https://opendata.maps.vic.gov.au/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=open-data-platform:ward_2024&outputFormat=application/json&srsName=EPSG:4326" -o /tmp/b/ward.json
+          ls -l /tmp/b/ward.json
+          node -e "const j=require('/tmp/b/ward.json');console.log(j.features.length,JSON.stringify(j.features[0].properties))"
+          B="https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files"
+          curl -fsSL --retry 3 -A "$UA" "$B/SA1_2021_AUST_SHP_GDA2020.zip" -o /tmp/b/sa1.zip
+          unzip -o -q /tmp/b/sa1.zip -d /tmp/b/sa1
+          curl -fsSL --retry 3 -A "$UA" "https://www.abs.gov.au/census/find-census-data/datapacks/download/2021_GCP_SA1_for_VIC_short-header.zip" -o /tmp/dp/sa1.zip
+          unzip -o -q /tmp/dp/sa1.zip -d /tmp/dp/sa1
+      - name: Wards with codes and names
+        run: |
+          set -euo pipefail
+          npm install -g mapshaper@0.6
+          node - <<'JS'
+          const fs=require('fs');const j=JSON.parse(fs.readFileSync('/tmp/b/ward.json','utf8'));
+          const ks=Object.keys(j.features[0].properties);console.log('fields',ks.join(','));
+          const pick=(re,not)=>ks.find(k=>re.test(k)&&!(not&&not.test(k)));
+          const wk=pick(/ward.*name|^name$/i)||pick(/ward/i,/id|pfi|code|ufi|date/i),lk=pick(/lga.*name/i)||pick(/lga/i,/id|pfi|code|ufi|date/i);
+          console.log('ward field',wk,'council field',lk);if(!wk||!lk)throw new Error('no ward or council field');
+          const tc=s=>String(s||'').toLowerCase().replace(/(^|[\s\-(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).trim();
+          const fs2=j.features.filter(f=>f.geometry).map(f=>({w:tc(f.properties[wk]),l:tc(f.properties[lk]).replace(/ (City|Shire|Rural City|Borough)( Council)?$/,'').replace(/^(City|Shire|Rural City|Borough) Of /,''),g:f.geometry}));
+          const by={};for(const f of fs2){const k=f.l+'|'+f.w;(by[k]=by[k]||[]).push(f)}
+          const keys=Object.keys(by).sort();const out=keys.map((k,i)=>{const [l,w]=k.split('|');const polys=[];by[k].forEach(f=>{if(f.g.type==='Polygon')polys.push(f.g.coordinates);else if(f.g.type==='MultiPolygon')polys.push(...f.g.coordinates)});
+            return {type:'Feature',properties:{c:'WRD'+String(i+1).padStart(4,'0'),n:/ward$/i.test(w)?w:w+' Ward',l},geometry:{type:'MultiPolygon',coordinates:polys}}});
+          fs.writeFileSync('/tmp/wards.json',JSON.stringify({type:'FeatureCollection',features:out}));console.log('wards',out.length,'councils',new Set(out.map(f=>f.properties.l)).size);
+          JS
+      - name: Small areas into wards
+        run: |
+          set -euo pipefail
+          sa1=$(ls /tmp/b/sa1/*.shp | head -1)
+          mapshaper -i "$sa1" -filter 'String(STE_CODE21)==="2" && !this.isNull' -filter-fields SA1_CODE21 -points inner -join /tmp/wards.json fields=c -filter-fields SA1_CODE21,c -o /tmp/sa1_ward.csv
+          head -3 /tmp/sa1_ward.csv; wc -l /tmp/sa1_ward.csv
+          python3 - <<'PY'
+          import csv, glob, json, re
+          G=json.load(open('data/g13_sed.json'))
+          LANGS=G['langs']
+          want=['Tot_P_P','Indigenous_P_Tot_P','Median_age_persons','PSEO_Tot','P_Tot_UOLSE_Tot','P_Tot_UOLSE_NWorNAA']
+          for g in LANGS: want += ['POL_'+g+'_Tot','POL_'+g+'_UOLSE_NWorNAA']
+          vals={}; found=set()
+          files=[f for f in glob.glob('/tmp/dp/sa1/**/*.csv',recursive=True) if re.search(r'_(G01|G02|G13[A-E])_VIC_SA1\.csv$',f)]
+          for f in files:
+            with open(f,newline='',encoding='utf-8-sig') as h:
+              r=csv.reader(h); head=next(r); ix=[head.index(w) if w in head else -1 for w in want]
+              for i,x in enumerate(ix):
+                if x>=0: found.add(want[i])
+              for row in r:
+                code=row[0].strip()
+                if not re.fullmatch(r'\d{11}',code): continue
+                v=vals.setdefault(code,[0]*len(want))
+                for k,x in enumerate(ix):
+                  if x>=0:
+                    try: v[k]=float(row[x])
+                    except ValueError: v[k]=0
+          assert len(found)==len(want), sorted(set(want)-found)
+          to={}; miss=0; misspop=0; left=[]
+          for row in csv.DictReader(open('/tmp/sa1_ward.csv')):
+            s=(row['c'] or '').strip(); code=row['SA1_CODE21'].strip(); v=vals.get(code)
+            if not v: continue
+            if not s: miss+=1; misspop+=v[0]; left.append(code); continue
+            to.setdefault(s,[]).append(v)
+          # Small areas outside every ward: their council has no wards. Count them as that council.
+          a2l=json.load(open('data/sa2_lga.json'))
+          for code in left:
+            l=a2l.get(code[:9])
+            if l: to.setdefault('WRL'+l,[]).append(vals[code])
+          rows={}
+          for s,vs in to.items():
+            pop=sum(v[0] for v in vs)
+            if pop<=0: continue
+            out=[sum(v[k] for v in vs) for k in range(len(want))]
+            out[2]=round(sum(v[0]*v[2] for v in vs)/pop)
+            rows[s]=[int(round(x)) for x in out]
+          small={k:v[0] for k,v in rows.items() if k.startswith('WRL') and v[0]<2000}
+          for k in small: del rows[k]
+          print('wards',sum(1 for k in rows if k.startswith('WRD')),'whole councils',sum(1 for k in rows if k.startswith('WRL')),'people',sum(r[0] for r in rows.values()),'outside wards',miss,misspop,'dropped slivers',len(small),sum(small.values()))
+          json.dump({'cols':G['cols'],'langs':LANGS,'rows':rows},open('data/g13_ward.json','w'),separators=(',',':'))
+          PY
+      - name: Boundaries
+        run: |
+          set -euo pipefail
+          mapshaper -i /tmp/wards.json -simplify interval=80 keep-shapes -o /tmp/far.json format=geojson precision=0.0001
+          mapshaper -i /tmp/wards.json -simplify interval=15 keep-shapes -o /tmp/mid.json format=geojson precision=0.0001
+          node - <<'JS'
+          const fs=require('fs');const G=JSON.parse(fs.readFileSync('data/g13_ward.json','utf8')).rows;
+          const bbox=g=>{let b=[180,90,-180,-90];const walk=a=>{if(typeof a[0]==='number'){b=[Math.min(b[0],a[0]),Math.min(b[1],a[1]),Math.max(b[2],a[0]),Math.max(b[3],a[1])]}else a.forEach(walk)};walk(g.coordinates);return b.map(v=>+v.toFixed(3))};
+          const far=JSON.parse(fs.readFileSync('/tmp/far.json','utf8')).features.filter(f=>f.geometry&&G[f.properties.c]).map(f=>({type:'Feature',properties:{c:f.properties.c,n:f.properties.n+', '+f.properties.l,s:'Victoria',e:'2024 ward boundaries, estimated from small areas',b:bbox(f.geometry)},geometry:f.geometry}));
+          const mid=JSON.parse(fs.readFileSync('/tmp/mid.json','utf8')).features.filter(f=>f.geometry&&G[f.properties.c]).map(f=>({type:'Feature',properties:{c:f.properties.c},geometry:f.geometry}));
+          const lga=JSON.parse(fs.readFileSync('data/lga.geojson','utf8')).features;let lmid=[];try{lmid=JSON.parse(fs.readFileSync('data/mid/lga/2.json','utf8')).features}catch(e){}
+          for(const c of Object.keys(G).filter(k=>k.startsWith('WRL'))){const lc=c.slice(3),f=lga.find(x=>x.properties.c===lc);if(!f)continue;
+            far.push({type:'Feature',properties:{c,n:f.properties.n.replace(/ \(Vic\.\)/,'')+' (no wards)',s:'Victoria',e:'Council with no wards, estimated from small areas',b:f.properties.b||bbox(f.geometry)},geometry:f.geometry});
+            const m=lmid.find(x=>x.properties.c===lc);mid.push({type:'Feature',properties:{c},geometry:(m||f).geometry})}
+          fs.writeFileSync('data/ward.geojson',JSON.stringify({type:'FeatureCollection',features:far}));
+          fs.mkdirSync('data/mid/ward',{recursive:true});fs.writeFileSync('data/mid/ward/2.json',JSON.stringify({type:'FeatureCollection',features:mid}));
+          console.log('far',far.length,fs.statSync('data/ward.geojson').size,'mid',mid.length,fs.statSync('data/mid/ward/2.json').size);
+          JS
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          git commit -m "Victorian council wards, estimated from small areas" || echo "nothing new"
+          git pull --rebase
+          git push
