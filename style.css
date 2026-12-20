@@ -472,3 +472,4 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .sznest{padding-left:12px}
 .aul .agn{color:#6b7574;font-size:12px;margin-left:auto;padding-left:8px;white-space:nowrap}
 #browse details.asub>details{margin-left:16px}#browse details.asub>details:last-child{border-bottom:0}
+#layers .lst{display:none!important}
