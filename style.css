@@ -461,3 +461,5 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #ctool #crvw{display:inline-flex;align-items:center;gap:3px;font:700 13px 'Open Sans',sans-serif;color:var(--teal)}#ctool #crvi{width:62px;min-height:28px;border:1.5px solid #c9d8d4;border-radius:10px;padding:2px 6px;font:700 13px 'Open Sans',sans-serif;color:var(--teal);text-align:right;background:#fff}#ctool #crvi:focus{outline:2px solid var(--teal);border-color:var(--teal)}#crv[hidden]{display:none}
 .cleng.sm{display:inline-flex;margin:2px 0 8px;padding:2px}.cleng.sm button{flex:0 0 auto;min-height:28px;padding:0 12px;font-size:12px;border-radius:14px}
 .szq{width:100%;box-sizing:border-box;margin:10px 0 4px;padding:9px 12px;border:1px solid #c9d2d0;border-radius:10px;font:14px 'Open Sans',sans-serif;background:#fff}
+.sznest{padding-left:12px}
+.aul .agn{color:#6b7574;font-size:12px;margin-left:auto;padding-left:8px;white-space:nowrap}

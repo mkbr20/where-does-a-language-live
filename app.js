@@ -344,7 +344,7 @@ function aread(){if(mode==='catch')return cread();
   const li=lbar(nm,items.length?items[0].v:1);
   const more=items.length>10;
   $('read').innerHTML=`<div class="abar"><button class="ghost" id="back" type="button">‹ All of Australia</button>${one?'':'<button class="ghost" id="aclear" type="button">Start again</button>'}</div>
-  ${one?`<h2 style="margin-top:14px">${esc(u0.n)}</h2><p class="sub">${esc(u0.s||'')}${u0.e?' · '+esc(u0.e):''}</p>`:`<h2 style="margin-top:14px">${asel.length} areas together</h2>`}
+  ${AGRP&&AGRP.k===asel.map(u=>u.c).join()?`<h2 style="margin-top:14px">${esc(AGRP.n)}</h2><p class="sub">${esc(AGRP.sub)} 2022 boundaries, estimated from small areas.</p>`:one?`<h2 style="margin-top:14px">${esc(u0.n)}</h2><p class="sub">${esc(u0.s||'')}${u0.e?' · '+esc(u0.e):''}</p>`:`<h2 style="margin-top:14px">${asel.length} areas together</h2>`}
   <div id="achips">${one?'':asel.map(u=>`<span class="achip"><span>${esc(u.n)}</span><button type="button" data-x="${esc(u.c)}" aria-label="Remove ${esc(u.n)}">×</button></span>`).join('')}</div>
   <div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>${one?`<div class="row"><span>Median age</span><b>${esc(String(arow(u0.c)?.[2]||'–'))}</b></div>`:''}
@@ -474,7 +474,7 @@ let HPOP=null;function hpick(e){const hs=hat(e);if(HPOP){HPOP.remove();HPOP=null
   const el=document.createElement('div');el.innerHTML='<p class="sub" style="margin:0 0 6px">This spot is in more than one service’s catchment:</p>'+hs.map(h=>`<button type="button" class="ghost hpk" data-v="${h.v}">${esc(h.n)}</button>`).join('');el.querySelectorAll('.hpk').forEach(b=>b.onclick=()=>hgo(b.dataset.v));
   HPOP=new maplibregl.Popup({closeButton:true,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(e.lngLat).setDOMContent(el).addTo(map)}
 function htip(e){const t=$('tip');const hs=hat(e);map.getCanvas().style.cursor=hs.length?'pointer':'';if(!hs.length){t.style.display='none';return}t.textContent=hs.map(h=>h.n).join(' · ');t.style.display='block';t.style.left=e.point.x+12+'px';t.style.top=e.point.y+12+'px'}
-let cKind='net',cGrp='h',szK='p',SZI=null,SZG={},szQ='';function cbrowse(o){const b=$('browse'),btn=$('cfind');if(!o){browse(false);btn.setAttribute('aria-expanded','false');return}
+let cKind='net',cGrp='h',szK='p',SZI=null,SZG={},szQ='',szBy='r',SZM=null;function cbrowse(o){const b=$('browse'),btn=$('cfind');if(!o){browse(false);btn.setAttribute('aria-expanded','false');return}
   if(!HS||!HS.nets||!HN){chsLoad();b.hidden=false;$('panel').classList.add('browsing');b.innerHTML='<div class="bhead"><b>Find a catchment</b><button type="button" id="bclose">Close</button></div><p class="sub">Loading the catchments…</p>';$('bclose').onclick=()=>cbrowse(false);setTimeout(()=>{if(!b.hidden&&$('panel').classList.contains('browsing'))cbrowse(true)},800);return}
   b.hidden=false;$('panel').classList.add('browsing');btn.setAttribute('aria-expanded','true');cdraw();$('panel').scrollTop=0;$('bclose').focus()}
 function cdraw(){const b=$('browse');if(cGrp==='z'){szDraw();return}const sts=STO.filter(x=>D.s.lga.features.some(f=>f.properties.s===x));
@@ -487,7 +487,7 @@ function cdraw(){const b=$('browse');if(cGrp==='z'){szDraw();return}const sts=ST
   b.querySelectorAll('#akind button').forEach(x=>x.onclick=()=>{cKind=x.dataset.k;cdraw()});b.querySelectorAll('#cgrp button').forEach(x=>x.onclick=()=>{if(x.dataset.g==='z'){cGrp='z';szDraw()}});
   $('bclose').onclick=()=>{cbrowse(false);$('cfind').focus()};
   b.querySelectorAll('.cpk').forEach(x=>x.onclick=()=>{cbrowse(false);if(HSHADE)hshade('');hgo(x.dataset.v)})}
-function szIdx(cb){if(SZI){cb&&cb();return}getJSON('data/szone_idx.json').then(j=>{SZI=j;cb&&cb()}).catch(()=>{})}
+function szIdx(cb){if(SZI&&SZM){cb&&cb();return}Promise.all([getJSON('data/szone_idx.json'),getJSON('data/szone_meta.json').catch(()=>({areas:[],lgas:[],m:{}}))]).then(([j,m])=>{SZI=j;SZM=m;cb&&cb()}).catch(()=>{})}
 function szDraw(){const b=$('browse');if(!SZI){b.innerHTML='<div class="bhead"><b>Find a catchment</b><button type="button" id="bclose">Close</button></div><p class="sub">Loading the school zones…</p>';$('bclose').onclick=()=>cbrowse(false);szIdx(()=>{if(!b.hidden&&cGrp==='z')szDraw()});return}
   const all=SZI[szK],f=fold(szQ).trim(),hits=f?all.filter(x=>fold(x[0]).includes(f)):all,show=hits.slice(0,80);
   b.innerHTML=`<div class="bhead"><b>Find a catchment</b><span class="bhr"><button type="button" id="bclose">Close</button></span></div>
@@ -495,13 +495,22 @@ function szDraw(){const b=$('browse');if(!SZI){b.innerHTML='<div class="bhead"><
   <div class="cstep">State or territory</div><div class="astates"><button type="button" class="on" aria-pressed="true">Vic.</button></div>
   <div class="cstep">Catchment</div><nav id="akind" aria-label="Kind of school zone"><button type="button" data-k="p"${szK==='p'?' class="on" aria-pressed="true"':' aria-pressed="false"'}>Primary school zones</button><button type="button" data-k="s"${szK==='s'?' class="on" aria-pressed="true"':' aria-pressed="false"'}>Year 7 zones</button></nav>
   <input id="szq" class="szq" type="search" placeholder="Type a school or town" aria-label="Find a school" value="${esc(szQ)}">
-  <p class="sub acount">${f?`${fmt(hits.length)} of ${fmt(all.length)}`:fmt(all.length)} ${szK==='p'?'primary school zones':'Year 7 zones for government secondary schools'}, as the Department of Education draws them for 2027${hits.length>show.length?'. Type to narrow the list':''}.</p>
-  <ul class="aul">${show.map(x=>`<li><button type="button" class="ao szpk" data-c="${x[1]}">${esc(x[0])}</button></li>`).join('')}</ul>`;
+  ${f?'':`<nav id="szby" class="cleng sm" aria-label="Group the schools by"><button type="button" data-b="r" class="${szBy==='r'?'on':''}" aria-pressed="${szBy==='r'}">Department region</button><button type="button" data-b="l" class="${szBy==='l'?'on':''}" aria-pressed="${szBy==='l'}">Council</button></nav>`}
+  <p class="sub acount">${f?`${fmt(hits.length)} of ${fmt(all.length)}`:fmt(all.length)} ${szK==='p'?'primary school zones':'Year 7 zones for government secondary schools'}, as the Department of Education draws them for 2027.</p>
+  ${f?`<ul class="aul">${show.map(szLi).join('')}</ul>`:szTree(all)}`;
   $('bclose').onclick=()=>{cbrowse(false);$('cfind').focus()};
   b.querySelectorAll('#cgrp button').forEach(x=>x.onclick=()=>{cGrp=x.dataset.g;cdraw()});
   b.querySelectorAll('#akind button').forEach(x=>x.onclick=()=>{szK=x.dataset.k;szDraw()});
+  b.querySelectorAll('#szby button').forEach(x=>x.onclick=()=>{szBy=x.dataset.b;szDraw()});
   const q=$('szq');q.oninput=()=>{szQ=q.value;const p=q.selectionStart;szDraw();const q2=$('szq');q2.focus();q2.setSelectionRange(p,p)};
   b.querySelectorAll('.szpk').forEach(x=>x.onclick=()=>{cbrowse(false);szPick(szK,+x.dataset.c)})}
+const szLi=x=>`<li><button type="button" class="ao szpk" data-c="${x[1]}">${esc(x[0])}</button></li>`;
+function szTree(all){const M=SZM||{areas:[],lgas:[],m:{}},det=(t,n,inner,cls)=>`<details${cls?` class="${cls}"`:''}><summary><span>${esc(t)}</span><small>${n}</small></summary>${inner}</details>`;
+  if(szBy==='l'){const by={};all.forEach(x=>{const m=M.m[x[1]],k=m?M.lgas[m[1]]:'Other zones';(by[k]=by[k]||[]).push(x)});
+    return Object.keys(by).sort((a,b)=>a==='Other zones'?1:b==='Other zones'?-1:a.localeCompare(b)).map(k=>det(k,by[k].length,`<ul class="aul">${by[k].map(szLi).join('')}</ul>`)).join('')}
+  const R={};all.forEach(x=>{const m=M.m[x[1]],a=m?M.areas[m[0]]:['Other zones','Other zones'];((R[a[0]]=R[a[0]]||{})[a[1]]=R[a[0]][a[1]]||[]).push(x)});
+  return Object.keys(R).sort((a,b)=>a==='Other zones'?1:b==='Other zones'?-1:a.localeCompare(b)).map(r=>{const as=R[r],n=Object.values(as).reduce((t,v)=>t+v.length,0);
+    return det(r,n,`<div class="sznest">${Object.keys(as).sort().map(a=>det(a,as[a].length,`<ul class="aul">${as[a].map(szLi).join('')}</ul>`)).join('')}</div>`)}).join('')}
 function szPick(k,c){szIdx(()=>{const row=SZI[k].find(x=>x[1]===c);if(!row)return;const go=g=>{const z=g&&g.g[c];if(!z)return;if(HSHADE)hshade('');if(C.pts&&$('cclear'))$('cclear').click();cbySet('auto');
     cdrawFill({g:z,n:row[0]+(k==='p'?' zone':' Year 7 zone'),sub:(k==='p'?'Its primary school zone':'Its Year 7 zone')+' as the Department of Education draws it for 2027.'});};
   if(SZG[k])go(SZG[k]);else(k==='p'?Promise.all([getJSON('data/szone_p1.json'),getJSON('data/szone_p2.json')]).then(([x,y])=>({g:Object.assign({},x.g,y.g)})):getJSON('data/szone_7.json')).then(j=>{SZG[k]=j;go(j)}).catch(()=>{})})}
@@ -834,7 +843,7 @@ function adraw(){const b=$('browse'),of=l=>D.s[l].features.map(f=>f.properties).
   let body='<p class="sub" style="margin-top:12px">Pick a state or territory.</p>';
   if(aSt){const kinds=[['e','Electorates'],['c','Councils'],['s','Suburbs']];
     body=`<nav id="akind" aria-label="Kind of area">${kinds.map(([k,t])=>`<button type="button" data-k="${k}"${k===aKind?' class="on" aria-pressed="true"':' aria-pressed="false"'}>${t}</button>`).join('')}</nav>`;
-    if(aKind==='e'){const ce=of('ced'),se=of('sed');body+=`<details open><summary><span>Federal electorates</span><small>${ce.length}</small></summary><ul class="aul">${aitems('ced',ce)}</ul></details><details><summary><span>State electorates</span><small>${se.length}</small></summary><ul class="aul">${aitems('sed',se)}</ul></details>`}
+    if(aKind==='e'){const ce=of('ced'),se=of('sed');if(aSt==='Victoria'){const vs=se.map(p=>p.n);body+=`<p class="cback" style="margin-top:12px"><button type="button" class="ghost agrp" data-g="vic">Victoria as a whole</button></p><details><summary><span>Upper house regions</span><small>${VLC.length}</small></summary><ul class="aul">${VLC.map(([n,ds],i)=>`<li><button type="button" class="ao agrp" data-g="${i}">${esc(n)}</button><small class="agn">${ds.filter(d=>vs.includes(d)).length} seats</small></li>`).join('')}</ul></details>`}body+=`<details open><summary><span>Federal electorates</span><small>${ce.length}</small></summary><ul class="aul">${aitems('ced',ce)}</ul></details><details><summary><span>State electorates</span><small>${se.length}</small></summary><ul class="aul">${aitems('sed',se)}</ul></details>`}
     else if(aKind==='c'){const cs=of('lga').filter(p=>!AJUNK.test(p.n));body+=`<p class="sub acount">${cs.length} councils</p><ul class="aul">${aitems('lga',cs)}</ul>`}
     else{const by={};for(const p of of('sa2')){const k=A2L[p.c]||'';(by[k]=by[k]||[]).push(p)}
       const cn=c=>(NAME.lga[c]||{}).n||'Other areas';
@@ -844,12 +853,25 @@ function adraw(){const b=$('browse'),of=l=>D.s[l].features.map(f=>f.properties).
   b.querySelectorAll('#akind button').forEach(x=>x.onclick=()=>{aKind=x.dataset.k;adraw()});
   $('bclose').onclick=()=>{abrowse(false);$('afind').focus()};
   if($('ashow'))$('ashow').onclick=()=>abrowse(false);
-  b.querySelectorAll('.ao').forEach(x=>x.onclick=()=>{abrowse(false);agoto(x.dataset.l,x.dataset.c,false)});
+  b.querySelectorAll('.ao:not(.agrp)').forEach(x=>x.onclick=()=>{abrowse(false);agoto(x.dataset.l,x.dataset.c,false)});
+  b.querySelectorAll('.agrp').forEach(x=>x.onclick=()=>{abrowse(false);agroup(x.dataset.g)});
   b.querySelectorAll('.aa').forEach(x=>x.onclick=()=>{const was=!!x.dataset.on,n=x.closest('li').querySelector('.ao').textContent;
     if(was)aremove(x.dataset.c);else agoto(x.dataset.l,x.dataset.c,true);
     const on=!was;if(on)x.dataset.on='1';else delete x.dataset.on;x.textContent=on?'Remove':'+ Add';x.setAttribute('aria-pressed',on);x.setAttribute('aria-label',(on?'Remove ':'Add ')+n);
     const h=b.querySelector('.bhr');h.innerHTML=`${asel.length>1?`<button type="button" id="ashow" class="ghost">Show ${asel.length} on the map</button>`:''}<button type="button" id="bclose">Close</button>`;
     if($('ashow'))$('ashow').onclick=()=>abrowse(false);$('bclose').onclick=()=>{abrowse(false);$('afind').focus()}})}
+const VLC=[['Eastern Victoria Region',['Bass','Evelyn','Gippsland East','Gippsland South','Hastings','Monbulk','Mornington','Morwell','Narracan','Nepean','Pakenham']],
+ ['North-Eastern Metropolitan Region',['Bayswater','Box Hill','Bulleen','Bundoora','Croydon','Eltham','Glen Waverley','Ivanhoe','Mill Park','Ringwood','Warrandyte']],
+ ['Northern Metropolitan Region',['Broadmeadows','Brunswick','Essendon','Greenvale','Kalkallo','Melbourne','Northcote','Pascoe Vale','Preston','Richmond','Thomastown']],
+ ['Northern Victoria Region',['Benambra','Bendigo East','Bendigo West','Eildon','Euroa','Macedon','Mildura','Murray Plains','Ovens Valley','Shepparton','Yan Yean']],
+ ['South-Eastern Metropolitan Region',['Berwick','Carrum','Clarinda','Cranbourne','Dandenong','Frankston','Mordialloc','Mulgrave','Narre Warren North','Narre Warren South','Rowville']],
+ ['Southern Metropolitan Region',['Albert Park','Ashwood','Bentleigh','Brighton','Caulfield','Hawthorn','Kew','Malvern','Oakleigh','Prahran','Sandringham']],
+ ['Western Metropolitan Region',['Footscray','Kororoit','Laverton','Niddrie','Point Cook','St Albans','Sunbury','Sydenham','Tarneit','Werribee','Williamstown']],
+ ['Western Victoria Region',['Bellarine','Eureka','Geelong','Lara','Lowan','Melton','Polwarth','Ripon','South Barwon','South-West Coast','Wendouree']]];
+let AGRP=null;
+function agroup(g){if(lay!=='sed')document.querySelector('#layers button[data-l="sed"]').click();const vic=D.s.sed.features.map(f=>f.properties).filter(p=>p.s==='Victoria');
+  const ps=g==='vic'?vic:vic.filter(p=>VLC[+g][1].includes(p.n));if(!ps.length)return;if(apop)apop.remove();asel=ps.map(p=>aunit(p.c)).filter(Boolean);
+  AGRP={k:asel.map(u=>u.c).join(),n:g==='vic'?'Victoria':VLC[+g][0],sub:g==='vic'?'All 88 Legislative Assembly seats, added up.':'Upper house region: its 11 Legislative Assembly seats, added up.'};aread();paint();afly()}
 function agoto(l,c,add){if(lay!==l)document.querySelector(`#layers button[data-l="${l}"]`).click();const u=aunit(c);if(!u)return;add?aadd(u):afocus(u)}
 $('afind').onclick=()=>abrowse($('browse').hidden||!$('panel').classList.contains('browsing'));
 function hint(){$('zin').hidden=!(ready&&lay==='sa1'&&map.getZoom()<SF)}
