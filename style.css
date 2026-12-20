@@ -473,3 +473,7 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .aul .agn{color:#6b7574;font-size:12px;margin-left:auto;padding-left:8px;white-space:nowrap}
 #browse details.asub>details{margin-left:16px}#browse details.asub>details:last-child{border-bottom:0}
 #layers .lst{display:none!important}
+#layers .lsub{flex-wrap:nowrap;gap:2px}
+#layers .lsub .lay{flex:1 1 auto;min-width:0}
+#layers .lsub button[data-l]{font-size:12.5px;padding:0 2px 0 9px;white-space:nowrap}
+#layers .lsub .ai{margin-right:7px}
