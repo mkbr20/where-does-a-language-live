@@ -20,7 +20,15 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #E877
 #chips button{min-height:36px;font-size:13px;padding:0 12px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 #chips button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);margin:16px 0 6px;font-weight:600}
-#layers{display:flex;flex-wrap:wrap;gap:4px;background:#eef2f0;border-radius:22px;padding:4px}
+#layers{display:block}
+#layers [hidden]{display:none!important}
+#lvls{display:flex;gap:4px;background:#eef2f0;border-radius:22px;padding:4px}
+#lvls button{flex:1 1 0;min-height:40px;font-size:14px;background:transparent;color:var(--ink);padding:0 6px;border-radius:20px;white-space:nowrap}
+#lvls button.on{background:var(--teal);color:#fff}
+#layers .lsub{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0 14px;padding:4px;border-radius:20px;background:#fff;border:1px solid var(--mint);position:relative}
+#layers .lsub::before{content:"";position:absolute;left:-10px;top:-7px;width:8px;height:22px;border-left:2px solid var(--mint);border-bottom:2px solid var(--mint);border-bottom-left-radius:6px}
+#layers .lsub button[data-l]{min-height:34px;font-size:13px}
+@media (max-width:520px){#lvls button{font-size:13px;min-height:36px}#layers .lsub{margin-left:8px}#layers .lsub::before{left:-7px;width:5px}#layers .lsub button[data-l]{padding:0 2px 0 8px}}
 #layers .lay{flex:1 1 auto;display:flex;align-items:center;border-radius:20px}
 #layers .lay.on,#who .lay.on,#layers .lay:has(button.on),#who .lay:has(button.on){background:var(--teal)}
 #layers button[data-l]{flex:1 1 auto;min-height:40px;font-size:14px;background:transparent;color:var(--ink);padding:0 4px 0 10px}
@@ -463,3 +471,4 @@ a.sbs:hover{outline:2px solid var(--teal)}
 .szq{width:100%;box-sizing:border-box;margin:10px 0 4px;padding:9px 12px;border:1px solid #c9d2d0;border-radius:10px;font:14px 'Open Sans',sans-serif;background:#fff}
 .sznest{padding-left:12px}
 .aul .agn{color:#6b7574;font-size:12px;margin-left:auto;padding-left:8px;white-space:nowrap}
+#browse details.asub>details{margin-left:16px}#browse details.asub>details:last-child{border-bottom:0}
