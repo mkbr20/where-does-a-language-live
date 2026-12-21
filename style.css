@@ -592,3 +592,5 @@ h4.svgh{margin:16px 0 8px;font:700 12px "Open Sans",sans-serif;letter-spacing:.0
 #areabar .bhideb:hover{background:var(--mint)}
 .bshow{position:fixed;left:12px;bottom:16px;z-index:4;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;background:#fff;color:var(--teal);border:1px solid #dfe8e5;box-shadow:0 4px 14px #0002;font:600 13.5px "Open Sans",sans-serif;cursor:pointer}
 .bshow[hidden]{display:none}.bshow:hover{background:var(--mint)}
+
+.rtabs button{white-space:nowrap;flex:1 1 auto;padding:6px 8px}
