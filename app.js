@@ -1114,7 +1114,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
 }).catch(err=>{$('load').textContent='The map could not load. Please refresh the page.';console.error(err)});
 
 // Trial (20 Dec): the Areas switch floats along the bottom of the map, so the panel holds the languages. To undo, delete this block and the #areabar rules in style.css.
-(()=>{const nav=$('layers');if(!nav)return;const lbl=nav.previousElementSibling,bar=document.createElement('div');bar.id='areabar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Areas');document.body.appendChild(bar);if(lbl&&lbl.classList.contains('lbl'))lbl.remove();bar.appendChild(nav);
+(()=>{const nav=$('layers');if(!nav)return;const lbl=nav.previousElementSibling,bar=document.createElement('div');bar.id='areabar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Areas');document.body.appendChild(bar);if(lbl&&lbl.classList.contains('lbl'))lbl.id='laylbl';nav._home=document.createComment('areas home');nav.parentNode.insertBefore(nav._home,nav);bar.appendChild(nav);
   const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode')||document.body.classList.contains('bdock');if(bar.hidden)return;const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
     const lft=true;bar.classList.toggle('bleft',false);
     if(p.width>=vw-4){bar.style.left='50%';bar.style.bottom=(vh-Math.min(p.top,vh)+8)+'px';bar.style.maxWidth=(vw-12)+'px'}else{const right=p.left>0&&p.left<vw?p.left:vw;bar.style.bottom='16px';bar.style.maxWidth=Math.min(820,right-24)+'px';if(lft){bar.classList.add('bleft');bar.style.left='12px'}else bar.style.left=(right/2)+'px'}};
@@ -1133,13 +1133,13 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
 // Map legend (21 Dec, layout D picked): a sentence at the bottom left says what the map shows; each underlined part opens a menu upward, from big kinds into smaller ones.
 (()=>{const bar=$('areabar');if(!bar)return;const P=$('panel'),nav=$('layers');
   const hold=[nav,document.querySelector('.lblai.langonly'),$('who'),$('ashade'),document.querySelector('.lbl.areaonly'),$('kmet'),$('klbl'),$('key')].filter(Boolean);
-  const ph=new Map();hold.forEach(n=>{const c=document.createComment('legend home');n.parentNode.insertBefore(c,n);ph.set(n,c)});
+  const ph=new Map();hold.forEach(n=>{if(n._home){ph.set(n,n._home);return}const c=document.createComment('legend home');n.parentNode.insertBefore(c,n);ph.set(n,c)});
   const mk=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
   const head=mk('div','bhead'),keyw=mk('div','bkey'),box=mk('div','bhold'),menu=mk('div','bmenu'),dim=mk('div','bdim');
   const apk=$('apick'),apHome=document.createComment('area finder home');if(apk)apk.parentNode.insertBefore(apHome,apk);
   const apBack=()=>{if(apk&&apk.parentNode!==apHome.parentNode)apHome.parentNode.insertBefore(apk,apHome)};
   menu.setAttribute('role','dialog');menu.hidden=true;dim.hidden=true;bar.classList.add('bv4');bar.append(head,keyw,box,menu);document.body.appendChild(dim);
-  let away=false,dock=localStorage.getItem('langmap.dock')==='1';
+  let away=null,dock=localStorage.getItem('langmap.dock')==='1';
   const dk=mk('button','bdockb','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');dk.type='button';dk.title='Put these in the side panel';dk.setAttribute('aria-label','Put these in the side panel');bar.prepend(dk);
   const fl=mk('button','bfloat','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Float on the map');fl.type='button';
   const md=$('mode');if(md)md.after(fl);

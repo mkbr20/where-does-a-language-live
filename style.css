@@ -553,3 +553,5 @@ body.baron #panel #apick{display:none}
 .bfloat{display:none}
 body.bdock #panel:not(.catchmode) .bfloat{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;margin:0 0 12px;border-radius:16px;background:#fff;color:var(--teal);border:1px solid var(--mint);font:600 13px "Open Sans",sans-serif}
 .bfloat:hover{background:var(--mint)}
+
+body.baron #laylbl{display:none}
