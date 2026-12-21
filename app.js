@@ -117,7 +117,7 @@ function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s
   const pre=lay==='sa1'?`<p class="sub">Small areas are too small for age figures, so these are for the suburb around it, ${esc(nm)}.</p>`:'';
   const msg=a?agePeak(a):`Fewer than 50 ${esc(L.n)} speakers live in ${esc(nm)}, so their line is left out.`;
   return `<h3>Ages of ${esc(L.n)} speakers in ${esc(nm)}</h3>${pre}<p class="sub">${msg}</p>${ageChart(lines,'Ages of '+L.n+' speakers in '+nm)}`}
-function rtabs(p){const T=[['sum','Overview'],['where','Where speakers live'],['svc','Services']].filter(x=>p[x[0]]);if(!T.some(x=>x[0]===rtab))rtab='sum';
+function rtabs(p){const T=[['sum','Overview'],['langs','Languages'],['ages','Ages'],['where','Where speakers live'],['svc','Services']].filter(x=>p[x[0]]);if(!T.some(x=>x[0]===rtab))rtab='sum';
   return `<div class="rtabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${rtab===k}">${n}</button>`).join('')}</div>${T.map(([k])=>`<div class="rpane" data-p="${k}"${rtab===k?'':' hidden'}>${p[k]}</div>`).join('')}`}
 function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('.rpane').forEach(q=>q.hidden=q.dataset.p!==rtab);if(rtab==='svc')svcFill()});if(rtab==='svc')svcFill()}
 // Profile pieces: number tiles, a shaded English bar, and the interpreter table.
@@ -351,27 +351,32 @@ function aread(){if(mode==='catch')return cread();
     const rows=units().map(u=>{const r=arow(u.c)||[];return {u,p:r[0]||0,n:r[4]||0,w:r[5]||0}}).filter(x=>x.p>=300);
     const src=Object.values(D.g.sa2.rows),P=src.reduce((a,r)=>a+(r[0]||0),0),N=src.reduce((a,r)=>a+(r[4]||0),0),W=src.reduce((a,r)=>a+(r[5]||0),0);
     rows.forEach(x=>x.h=Math.max(0,x.n-x.w));const k=ashade==='nw'?'w':ashade==='hi'?'h':'n',top=rows.slice().sort((a,b)=>b[k]/b.p-a[k]/a.p).slice(0,8);
-    $('read').innerHTML=`<h2>Australia</h2><p class="sub">${fmt(N)} people, ${pct(N,P)} of residents, speak a language other than English at home. ${fmt(W)} of them speak English not well or not at all.</p>
+    $('title').textContent='Australia';$('lede').textContent=`${fmt(N)} people, ${pct(N,P)} of residents, speak a language other than English at home. ${fmt(W)} of them speak English not well or not at all.`;
+    $('read').innerHTML=`
     <h3>${ashade==='nw'?'Highest share with another language and little English':ashade==='hi'?'Highest share with another language and good English':'Highest share speaking another language'}</h3><ul class="list">${top.map(x=>`<li data-c="${esc(x.u.c)}"><span>${esc(x.u.n)}</span><b>${pct(x[k],x.p)}</b><i class="bar" style="width:${100*(x[k]/x.p)/(top[0][k]/top[0].p)}%;--fc:#c98a3e"></i></li>`).join('')}</ul>
-    <p class="sub">Tap an area on the map, or type its name above, to see its languages. Add more than one to count them together.</p>`;
+    <p class="sub">Tap an area on the map, or tap the place in the sentence at the bottom of the map, to see its languages. Add more than one to count them together.</p>`;
     $('read').querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>afocus(aunit(li.dataset.c)));return}
   const ls=D.g[lay].langs,t={p:0,n:0,w:0,a:0,L:ls.map(()=>[0,0])};
   for(const u of asel){const r=arow(u.c)||[];t.p+=r[0]||0;t.n+=r[4]||0;t.w+=r[5]||0;t.a+=r[2]||0;ls.forEach((g,i)=>{t.L[i][0]+=r[6+2*i]||0;t.L[i][1]+=r[7+2*i]||0})}
-  if(AL.g&&AL.us.length){const one=asel.length===1,u0=asel[0];$('read').innerHTML=`<p class="sub" style="margin-top:10px"><b>${one?esc(u0.n):asel.length+' areas together'}</b>${one&&u0.s?' · '+esc(u0.s):''}</p>`+clangHTML(t,ls);clangBind();open(true);return}
+  if(AL.g&&AL.us.length){const one=asel.length===1,u0=asel[0];$('title').textContent=one?u0.n:asel.length+' areas together';$('lede').textContent=one&&u0.s?u0.s:'';$('read').innerHTML=`<p class="sub" style="margin-top:10px"><b>${one?esc(u0.n):asel.length+' areas together'}</b>${one&&u0.s?' · '+esc(u0.s):''}</p>`+clangHTML(t,ls);clangBind();open(true);return}
   const oth=ls.indexOf('Oth'),items=ls.map((g,i)=>({g,i,v:t.L[i][0],w:t.L[i][1]})).filter(o=>o.v>0&&o.g!=='Oth').sort((a,b)=>b.v-a.v);
   const nm=o=>{const l=LANGS.find(x=>x.g===o.g);return l?l.n:OTHN[o.g]||o.g},one=asel.length===1,u0=asel[0];
   const li=lbar(nm,items.length?items[0].v:1);
   const more=items.length>10;
+  const hd=AGRP&&AGRP.k===asel.map(u=>u.c).join()?[AGRP.n,AGRP.sub+' 2022 boundaries, estimated from small areas.']:one?[u0.n,[u0.s,u0.e].filter(Boolean).join(' · ')]:[asel.length+' areas together',''];
+  $('title').textContent=hd[0];$('lede').textContent=hd[1];
   $('read').innerHTML=`<div class="abar"><button class="ghost" id="back" type="button">‹ All of Australia</button>${one?'':'<button class="ghost" id="aclear" type="button">Start again</button>'}</div>
-  ${AGRP&&AGRP.k===asel.map(u=>u.c).join()?`<h2 style="margin-top:14px">${esc(AGRP.n)}</h2><p class="sub">${esc(AGRP.sub)} 2022 boundaries, estimated from small areas.</p>`:one?`<h2 style="margin-top:14px">${esc(u0.n)}</h2><p class="sub">${esc(u0.s||'')}${u0.e?' · '+esc(u0.e):''}</p>`:`<h2 style="margin-top:14px">${asel.length} areas together</h2>`}
   <div id="achips">${one?'':asel.map(u=>`<span class="achip"><span>${esc(u.n)}</span><button type="button" data-x="${esc(u.c)}" aria-label="Remove ${esc(u.n)}">×</button></span>`).join('')}</div>
-  <div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
+  ${rtabs({sum:`<div class="big"><div><b>${fmt(t.n)}</b><span>speak another language at home, ${pct(t.n,t.p)} of residents</span></div><div><b>${fmt(t.w)}</b><span>of them speak English not well or not at all, ${pct(t.w,t.n)}</span></div></div>
   <div class="row"><span>Residents</span><b>${fmt(t.p)}</b></div>${one?`<div class="row"><span>Median age</span><b>${esc(String(arow(u0.c)?.[2]||'–'))}</b></div>`:''}
-  <p class="sub" style="margin-top:12px">${one?'To count this area with others, tap another area on the map and press Add.':'Tap another area on the map and press Add to put it in the count.'}</p>
-  <h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
+  <h3>Top languages here</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,5).map(li).join('')}</ul>
+  ${items.length>5?`<button type="button" class="ghost ago" data-t="langs">See all ${items.length} languages</button>`:''}
+  <p class="sub" style="margin-top:12px">${one?'To count this area with others, tap another area on the map and press Add.':'Tap another area on the map and press Add to put it in the count.'}</p>`,
+  langs:`<h3>Languages spoken here, largest first</h3>${LBKEY}<ul class="list alist lbl2">${items.slice(0,10).map(li).join('')}</ul>
   ${more?`<details class="amore"><summary>Show all ${items.length} languages</summary><ul class="list alist lbl2">${items.slice(10).map(li).join('')}</ul></details>`:''}
-  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}
-  <div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='area'&&asel.length)aread()})}</div>`;
+  ${oth>=0&&t.L[oth][0]?`<ul class="list alist"><li class="nolink"><span>All other languages</span><b>${fmt(t.L[oth][0])}</b><small>${fmt(t.L[oth][1])} speak English not well or not at all</small></li></ul>`:''}`,
+  ages:YEAR===2021?`<div id="amed">${medBlock(asel,items.slice(0,15),nm,()=>{if(mode==='area'&&asel.length)aread()})}</div>`:''})}`;
+  wireTabs();$('read').querySelectorAll('.ago').forEach(b=>b.onclick=()=>{const t=$('read').querySelector(`.rtabs button[data-t="${b.dataset.t}"]`);if(t)t.click()});
   $('back').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   if($('aclear'))$('aclear').onclick=()=>{aclear();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('#achips button[data-x]').forEach(b=>b.onclick=()=>aremove(b.dataset.x));
@@ -1117,7 +1122,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   // The picked area's own figures sit in the bar as one line that opens to the full numbers.
   const fig=document.createElement('details');fig.id='areafig';fig.hidden=true;bar.insertBefore(fig,nav);
   const orig=aread;aread=function(){const r=orig.apply(this,arguments);try{figSync()}catch(e){}return r};
-  function figSync(){const R=$('read');if(mode!=='area'||!asel.length||AL.g){fig.hidden=true;fig.innerHTML='';pos();return}
+  function figSync(){fig.hidden=true;return;const R=$('read');if(mode!=='area'||!asel.length||AL.g){fig.hidden=true;fig.innerHTML='';pos();return}
     const h=R.querySelector('h2'),sub=h&&h.nextElementSibling&&h.nextElementSibling.matches('p.sub')?h.nextElementSibling:null,big=R.querySelector('.big'),rows=[...R.querySelectorAll(':scope > .row')];if(!h||!big){fig.hidden=true;return}
     const res=rows.find(x=>/Residents/.test(x.textContent)),nb=big.querySelector('b');const was=fig.open;
     fig.innerHTML=`<summary><b>${esc(h.textContent)}</b>${res?' · '+esc(res.querySelector('b').textContent)+' residents':''}${nb?' · '+esc(nb.textContent)+' speak another language':''}</summary>`;const body=document.createElement('div');body.className='afbody';
@@ -1131,6 +1136,8 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   const ph=new Map();hold.forEach(n=>{const c=document.createComment('legend home');n.parentNode.insertBefore(c,n);ph.set(n,c)});
   const mk=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
   const head=mk('div','bhead'),keyw=mk('div','bkey'),box=mk('div','bhold'),menu=mk('div','bmenu'),dim=mk('div','bdim');
+  const apk=$('apick'),apHome=document.createComment('area finder home');if(apk)apk.parentNode.insertBefore(apHome,apk);
+  const apBack=()=>{if(apk&&apk.parentNode!==apHome.parentNode)apHome.parentNode.insertBefore(apk,apHome)};
   menu.setAttribute('role','dialog');menu.hidden=true;dim.hidden=true;bar.classList.add('bv4');bar.append(head,keyw,box,menu);document.body.appendChild(dim);
   let away=false;
   function place(){const on=!P.classList.contains('catchmode');document.body.classList.toggle('baron',on);if(on===away)return;away=on;
@@ -1148,6 +1155,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
       return{t:'Speakers, by how well they speak English',rows:[r('All','na,nw,w,vw'.split(','),'Everyone who speaks the language'),
         {label:'Little English',hint:'Not well, or not at all',on:['na,nw','na','nw'].includes(e),kids:()=>({t:'Little English',rows:[r('Both','na,nw'.split(','),'Not well, or not at all'),r('Not at all',['na']),r('Not well',['nw'])]})},
         {label:'Good English',hint:'Well, or very well',on:['w,vw','w','vw'].includes(e),kids:()=>({t:'Good English',rows:[r('Both','w,vw'.split(','),'Well, or very well'),r('Well',['w']),r('Very well',['vw'])]})}]}},
+    place:()=>({t:'Place',apick:true,rows:[{label:'All of Australia',on:!asel.length,act:()=>{aclear();fly([112.5,-44,154,-10])}},...asel.map(u=>({label:u.n,hint:u.s||'',on:true,act:()=>afocus(u)}))]}),
     show:()=>({t:'Shade the map by',rows:$$('#kmet button').map(b=>({label:tx(b),on:b.classList.contains('on'),act:()=>b.click()}))}),
     year:()=>{const ys=$('ysel');return{t:'Census year',rows:[...ys.options].map(o=>({label:o.textContent,on:o.value===ys.value,act:()=>{ys.value=o.value;ys.dispatchEvent(new Event('change'))}}))}},
     lang:()=>({t:'Language',search:true,rows:[
@@ -1161,6 +1169,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   function drawM(){const m=stack[0];if(!m)return;
     menu.innerHTML=`<div class="mh"><b>${esc(m.t)}</b><button type="button" class="mx" aria-label="Close">&times;</button></div>${m.search?'<input class="mq" placeholder="Type a language" aria-label="Type a language" autocomplete="off" spellcheck="false">':''}<div class="mlist" role="list"></div>`;
     const list=menu.querySelector('.mlist');
+    if(m.apick&&apk){menu.insertBefore(apk,list);const q2=$('aq');if(q2&&matchMedia('(hover:hover)').matches)q2.focus()}
     const row=(r,d)=>{const b=document.createElement('button');b.type='button';b.className='mrow'+(r.on?' on':'')+(r.cls?' '+r.cls:'')+(r.kids?' mpar':'');
       b.innerHTML=`<span class="ml"><span>${esc(r.label)}</span>${r.hint?`<small>${esc(r.hint)}</small>`:''}</span>${r.kids?'<span class="mgo" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>':r.on?tick:''}`;
       if(!r.kids){b.onclick=()=>{closeM();r.act()};return b}
@@ -1177,21 +1186,22 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
     const l=menu.querySelector('.mlist');if(!l)return;l.style.maxHeight='';
     if(sheet)l.style.maxHeight=Math.round(innerHeight*0.62)+'px';else{const room=bar.getBoundingClientRect().top-8-56-(l.getBoundingClientRect().top-menu.getBoundingClientRect().top)-12;l.style.maxHeight=Math.max(140,room)+'px'}}
   function openM(k){if(openK===k){closeM();return}openK=k;stack=[M[k]()];menu.hidden=false;drawM();sig='';render()}
-  function closeM(){if(!openK)return;openK='';stack=[];menu.hidden=true;dim.hidden=true;menu.innerHTML='';sig='';render()}
+  function closeM(){if(!openK)return;apBack();openK='';stack=[];menu.hidden=true;dim.hidden=true;menu.innerHTML='';sig='';render()}
   head.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)openM(b.dataset.o)});
   document.addEventListener('click',e=>{if(openK&&!bar.contains(e.target)&&!menu.contains(e.target)&&!e.target.closest('#ainfo'))closeM()},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});addEventListener('resize',()=>setTimeout(fitM,50));
   let sig='';
   function render(){const am=P.classList.contains('areamode'),area=tx(document.querySelector('#layers button[data-l].on')||{textContent:'Areas'});
     const sp=am?{all:'at any English level',nw:'with little English',hi:'with good English'}[(document.querySelector('#ashade button.on')||{dataset:{}}).dataset.s]||'at any English level':(EP[engOn()]||'at the English levels picked');
-    const shw=tx(document.querySelector('#kmet button.on')||{textContent:'Number of people'}),yr=$('ysel').value,ln=am?'':L.n,s=[openK,area,sp,shw,yr,am,ln].join('|');if(s===sig)return;sig=s;
+    const shw=tx(document.querySelector('#kmet button.on')||{textContent:'Number of people'}),yr=$('ysel').value,ln=am?'':L.n,pl=asel.length===1?asel[0].n:asel.length?asel.length+' areas':'Australia',s=[openK,area,sp,shw,yr,am,ln,pl].join('|');if(s===sig)return;sig=s;
     const p=(k,t)=>`<button type="button" class="phr${openK===k?' on':''}" data-o="${k}" aria-expanded="${openK===k}" aria-haspopup="dialog">${esc(t)}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-    head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${am?'another language':p('lang',ln)} ${p('who',sp)}, by ${p('areas',NOUN[area]||area.toLowerCase())}, in the ${p('year',yr)} Census</p>`;
+    head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${am?'another language':p('lang',ln)} ${p('who',sp)}, by ${p('areas',NOUN[area]||area.toLowerCase())}, ${am?`in ${p('place',pl)}, from the`:'in the'} ${p('year',yr)} Census</p>`;
     bar._pos&&bar._pos()}
   const sync=()=>{place();bar.classList.toggle('areamode',P.classList.contains('areamode'));sig='';render();fitM()};
   new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['class']});
   new MutationObserver(()=>render()).observe(bar,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],characterData:true});
-  new MutationObserver(()=>{sig='';render()}).observe($('title'),{childList:true,characterData:true,subtree:true});
+  if($('afind'))$('afind').addEventListener('click',()=>setTimeout(closeM,0));
+  new MutationObserver(()=>{if(openK==='place')closeM();sig='';render()}).observe($('title'),{childList:true,characterData:true,subtree:true});
   sync()})();
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
 const PLB=document.getElementById('plbox');
