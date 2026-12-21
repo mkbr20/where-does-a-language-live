@@ -1158,7 +1158,10 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
       const p=(k,t)=>`<button type="button" class="phr${o===k?' on':''}" data-o="${k}" aria-expanded="${o===k}">${esc(t)}${dd}</button>`;
       head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${esc(ln)} ${p('who',ph2)}, by ${p('areas',NOUN[x.area]||x.area.toLowerCase())}</p>`}
     if(v===2&&keyw.parentNode!==head)head.prepend(keyw);else if(v!==2&&keyw.parentNode!==bar)bar.appendChild(keyw);
-    bar._pos&&bar._pos()}
+    bar._pos&&bar._pos();fit()}
+  // On a short screen an open control scrolls inside the bar rather than running off the top.
+  function fit(){pane.style.maxHeight='';pane.style.overflow='';if(!bar.dataset.open||bar.hidden)return;const t=(v===1?pane:bar).getBoundingClientRect().top,min=56;if(t<min){pane.style.maxHeight=Math.max(90,pane.getBoundingClientRect().height-(min-t))+'px';pane.style.overflow='auto'}}
+  addEventListener('resize',()=>setTimeout(fit,50));
   function setV(n){v=n;localStorage.setItem('langmap.bar',n);bar.classList.remove('bv1','bv2','bv3','bv4');bar.classList.add('bv'+n);delete bar.dataset.open;
     sw.querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});sig='';render()}
   function open(k){if(bar.dataset.open===k)delete bar.dataset.open;else bar.dataset.open=k;sig='';render()}
