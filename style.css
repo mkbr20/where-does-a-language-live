@@ -501,7 +501,7 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #areabar{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:min(360px,calc(100vw - 16px));padding:12px 14px;border-radius:14px}
 #areabar.bleft{transform:none}
 #areabar .bhold{display:none}
-body.baron #year,body.baron #pick,body.baron #chips,body.baron #panel:not(.areamode) #lede{display:none}
+body.baron #year,body.baron #chips,body.baron #panel:not(.areamode) #lede{display:none}
 #areafig{margin:0}
 #areabar .sent{margin:0;font:600 15px/1.6 Raleway,sans-serif;color:var(--ink)}
 #areabar .phr{display:inline;min-height:0;padding:0 2px;margin:0;background:none;border:0;border-radius:4px;font:inherit;color:var(--teal);text-decoration:underline dotted 1.5px;text-underline-offset:4px;cursor:pointer}
@@ -539,7 +539,6 @@ body.baron #year,body.baron #pick,body.baron #chips,body.baron #panel:not(.aream
 .bmenu .mrow.sur+.mrow.sur{margin-top:0}
 .bmenu .mnone{margin:8px 10px;font-size:13.5px;color:var(--soft)}
 @media (max-width:760px){#areabar{padding:10px 12px}#areabar .sent{font-size:14px}}
-body.baron #panel #apick{display:none}
 .bmenu #apick{display:flex;gap:6px;flex-wrap:nowrap;margin:0 0 8px}
 .bmenu #apick #aqw{flex:1 1 auto}
 .bmenu #aq{height:42px;font-size:15px}
@@ -549,7 +548,7 @@ body.baron #panel #apick{display:none}
 .bmenu #asug{flex:1 1 100%}
 #areabar .bdockb{position:absolute;top:6px;right:6px;width:28px;height:28px;min-height:0;padding:0;border-radius:14px;background:#eef2f0;color:var(--teal);display:flex;align-items:center;justify-content:center;z-index:1}
 #areabar .bdockb:hover{background:var(--mint)}
-#areabar .bhead{padding-right:26px}
+#areabar .bhead{padding-right:58px}
 .bfloat{display:none}
 body.bdock #panel:not(.catchmode) .bfloat{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;margin:0 0 12px;border-radius:16px;background:#fff;color:var(--teal);border:1px solid var(--mint);font:600 13px "Open Sans",sans-serif}
 .bfloat:hover{background:var(--mint)}
@@ -588,3 +587,8 @@ h4.svgh{margin:16px 0 8px;font:700 12px "Open Sans",sans-serif;letter-spacing:.0
 .wl li.wsub{display:block;padding:0 0 6px 14px;border-left:2px solid var(--mint);margin:0 0 6px 4px;cursor:default}
 .wl li.wsub .wl{margin:0}.wl li.wsub li{cursor:pointer;font-size:13.5px;padding-top:6px;padding-bottom:6px}
 .cltop li{cursor:default}
+
+#areabar .bhideb{position:absolute;top:6px;right:38px;width:28px;height:28px;min-height:0;padding:0;border-radius:14px;background:#eef2f0;color:var(--teal);display:flex;align-items:center;justify-content:center;z-index:1}
+#areabar .bhideb:hover{background:var(--mint)}
+.bshow{position:fixed;left:12px;bottom:16px;z-index:4;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;background:#fff;color:var(--teal);border:1px solid #dfe8e5;box-shadow:0 4px 14px #0002;font:600 13.5px "Open Sans",sans-serif;cursor:pointer}
+.bshow[hidden]{display:none}.bshow:hover{background:var(--mint)}

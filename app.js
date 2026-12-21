@@ -1205,7 +1205,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
 
 // Trial (20 Dec): the Areas switch floats along the bottom of the map, so the panel holds the languages. To undo, delete this block and the #areabar rules in style.css.
 (()=>{const nav=$('layers');if(!nav)return;const lbl=nav.previousElementSibling,bar=document.createElement('div');bar.id='areabar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Areas');document.body.appendChild(bar);if(lbl&&lbl.classList.contains('lbl'))lbl.id='laylbl';nav._home=document.createComment('areas home');nav.parentNode.insertBefore(nav._home,nav);bar.appendChild(nav);
-  const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode')||document.body.classList.contains('bdock');if(bar.hidden)return;const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
+  const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode')||document.body.classList.contains('bdock')||document.body.classList.contains('bhide');if(bar.hidden)return;const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
     const lft=true;bar.classList.toggle('bleft',false);
     if(p.width>=vw-4){bar.style.left='50%';bar.style.bottom=(vh-Math.min(p.top,vh)+8)+'px';bar.style.maxWidth=(vw-12)+'px'}else{const right=p.left>0&&p.left<vw?p.left:vw;bar.style.bottom='16px';bar.style.maxWidth=Math.min(820,right-24)+'px';if(lft){bar.classList.add('bleft');bar.style.left='12px'}else bar.style.left=(right/2)+'px'}};
   bar._pos=pos;
@@ -1233,9 +1233,16 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   const dk=mk('button','bdockb','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');dk.type='button';dk.title='Put these in the side panel';dk.setAttribute('aria-label','Put these in the side panel');bar.prepend(dk);
   const fl=mk('button','bfloat','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Float on the map');fl.type='button';
   const md=$('mode');if(md)md.after(fl);
-  function setDock(d){dock=d;localStorage.setItem('langmap.dock',d?'1':'0');document.body.classList.toggle('bdock',d);closeM();sync();bar._pos&&bar._pos()}
+  function setDock(d){dock=d;localStorage.setItem('langmap.dock',d?'1':'0');document.body.classList.toggle('bdock',d);closeM();sync();bar._pos&&bar._pos();if(typeof shSync==='function')shSync()}
   dk.onclick=()=>{setDock(true);if(!P.classList.contains('open'))open(true)};fl.onclick=()=>setDock(false);
   document.body.classList.toggle('bdock',dock);
+  // The card can also be put away altogether; a small button at the bottom left brings it back.
+  let hide=localStorage.getItem('langmap.bhide')==='1';
+  const hd=mk('button','bhideb','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>');hd.type='button';hd.title='Hide this';hd.setAttribute('aria-label','Hide this');bar.prepend(hd);
+  const sh=mk('button','bshow','<svg viewBox="0 0 14 10" width="14" height="10" aria-hidden="true"><rect x="0" y="2" width="4" height="6" rx="1" fill="#e9cf9b"/><rect x="5" y="2" width="4" height="6" rx="1" fill="#c98a3e"/><rect x="10" y="2" width="4" height="6" rx="1" fill="#7a4519"/></svg>Show the map key');sh.type='button';document.body.appendChild(sh);
+  const shSync=()=>{sh.hidden=!(hide&&!dock&&!P.classList.contains('catchmode'))};
+  function setHide(h){hide=h;localStorage.setItem('langmap.bhide',h?'1':'0');document.body.classList.toggle('bhide',h);closeM();shSync();bar._pos&&bar._pos()}
+  hd.onclick=()=>setHide(true);sh.onclick=()=>setHide(false);document.body.classList.toggle('bhide',hide);shSync();
   function place(){const on=!P.classList.contains('catchmode')&&!dock;document.body.classList.toggle('baron',on);if(on===away)return;away=on;
     if(on){hold.forEach(n=>(n.id==='key'||n.id==='klbl'?keyw:box).appendChild(n))}else{closeM();hold.forEach(n=>{const c=ph.get(n);c.parentNode.insertBefore(n,c)})}}
   const $$=s=>[...document.querySelectorAll(s)],tx=b=>b.textContent.trim();
@@ -1293,7 +1300,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
     const p=(k,t)=>`<button type="button" class="phr${openK===k?' on':''}" data-o="${k}" aria-expanded="${openK===k}" aria-haspopup="dialog">${esc(t)}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
     head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${am?'another language':p('lang',ln)} ${p('who',sp)}, by ${p('areas',NOUN[area]||area.toLowerCase())}, ${am?`in ${p('place',pl)} in`:'in'} ${p('year',yr)}</p>`;
     bar._pos&&bar._pos()}
-  const sync=()=>{place();bar.classList.toggle('areamode',P.classList.contains('areamode'));sig='';render();fitM()};
+  const sync=()=>{place();shSync();bar.classList.toggle('areamode',P.classList.contains('areamode'));sig='';render();fitM()};
   new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['class']});
   new MutationObserver(()=>render()).observe(bar,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],characterData:true});
   if($('afind'))$('afind').addEventListener('click',()=>setTimeout(closeM,0));
