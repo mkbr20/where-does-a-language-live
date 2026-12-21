@@ -264,7 +264,7 @@ function svcFill(){const box=$('svcl');if(!box)return;const s=sel;pload().then(d
 function overview(){
   const t=natNW(),top=Object.entries(stTot).sort((a,b)=>(b[1][L.g]||0)-(a[1][L.g]||0))[0];
   $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(t.n)} people speak it at home${top?`, most of them in ${esc((Object.entries(STATES).find(x=>x[1]===top[0])||[top[0]])[0])}`:''}. Tap a place on the map for its readings.</p>
-  ${rtabs({sum:`${tiles([[fmt(t.n),'speak '+L.n+' at home'],[pct(t.n,t.p),'of Australia\'s people'],[pct(t.w,t.n,0),'speak English not well or not at all']])}
+  ${rtabs({sum:`${tiles([[fmt(t.n),'speak '+L.n+' at home'],[pct(t.n,t.p),'of Australia\'s people'],[fmt(t.w),'speak English not well or not at all, '+pct(t.w,t.n,0)+' of speakers']])}
   <h3>English</h3>${engBars([[L.n+' speakers in Australia',t.w,t.n]])}${itrHTML(null)}${ageNat()}${occHTML(null)}`,where:whereHTML(null),svc:svcHTML()})}`;wireTabs();wireWhere(null);wireOcc(null)}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
