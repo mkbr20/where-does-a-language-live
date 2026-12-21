@@ -539,3 +539,11 @@ body.baron #year,body.baron #pick,body.baron #chips,body.baron #panel:not(.aream
 .bmenu .mrow.sur+.mrow.sur{margin-top:0}
 .bmenu .mnone{margin:8px 10px;font-size:13.5px;color:var(--soft)}
 @media (max-width:760px){#areabar{padding:10px 12px}#areabar .sent{font-size:14px}}
+body.baron #panel #apick{display:none}
+.bmenu #apick{display:flex;gap:6px;flex-wrap:nowrap;margin:0 0 8px}
+.bmenu #apick #aqw{flex:1 1 auto}
+.bmenu #aq{height:42px;font-size:15px}
+.bmenu #afind{min-height:42px;padding:0 12px;font-size:13px;white-space:nowrap}
+.bmenu #asug{position:static;margin-top:6px;box-shadow:none;max-height:220px}
+.bmenu #aqw{flex-wrap:wrap}
+.bmenu #asug{flex:1 1 100%}
