@@ -103,6 +103,7 @@ function ageChart(lines,lab){
   g+=`<text x="${(l+W-r)/2}" y="${H-3}" text-anchor="middle" class="ag-ax">Age</text>`;
   lines.slice().reverse().forEach(x=>{g+=`<path d="M${x.v.map((y,i)=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join('L')}" fill="none" stroke="${x.c}" stroke-width="${x.w||2.5}" stroke-linejoin="round" stroke-linecap="round"${x.d?` stroke-dasharray="${x.d}"`:''}/>`;if(!x.d&&!x.np)x.v.forEach((y,i)=>g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="3" fill="#fff" stroke="${x.c}" stroke-width="2"><title>${D.age.bins[i]}: ${y.toFixed(1)}%</title></circle>`)});
   return `<svg viewBox="0 0 ${W} ${H}" class="agechart" role="img" aria-label="${esc(lab)}">${g}</svg><div class="ag-key">${lines.map(x=>`<span><i style="border-top:${x.d?'2px dashed':'3px solid'} ${x.c}"></i>${esc(x.label)}</span>`).join('')}</div>`}
+function medAge(v){if(!v)return [];const T=v.reduce((a,b)=>a+b,0);if(!T)return [];let c=0;for(let i=0;i<v.length;i++){const p=100*v[i]/T;if(c+p>=50)return [Math.floor(i*10+10*(50-c)/p)];c+=p}return []}
 function agePeak(v){let k=0;v.forEach((y,i)=>{if(y>v[k])k=i});return `The largest age group is ${D.age.bins[k]}, with ${Math.round(v[k])}% of speakers.`}
 function ageNat(){const v=D.age&&D.age.g[L.g];if(!v)return '';const n=D.age.n[L.g];
   return `<h3>Ages of ${esc(L.n)} speakers</h3><p class="sub">Share of ${esc(L.n)} speakers in Australia in each ten-year age group. ${agePeak(v)}</p>${ageChart([{v,c:'#005C5D',label:L.n+' speakers'},{v:D.age.all,c:'#e8a66a',d:'5 4',w:2.5,label:'Everyone in Australia'}],'Ages of '+L.n+' speakers')}`}
@@ -264,7 +265,7 @@ function svcFill(){const box=$('svcl');if(!box)return;const s=sel;pload().then(d
 function overview(){
   const t=natNW(),top=Object.entries(stTot).sort((a,b)=>(b[1][L.g]||0)-(a[1][L.g]||0))[0];
   $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(t.n)} people speak it at home${top?`, most of them in ${esc((Object.entries(STATES).find(x=>x[1]===top[0])||[top[0]])[0])}`:''}. Tap a place on the map for its readings.</p>
-  ${rtabs({sum:`${tiles([[fmt(t.n),'speak '+L.n+' at home'],[pct(t.n,t.p),'of Australia\'s people'],[fmt(t.w),'speak English not well or not at all, '+pct(t.w,t.n,0)+' of speakers']])}
+  ${rtabs({sum:`${tiles([[fmt(t.n),'speak '+L.n+' at home'],[pct(t.n,t.p),'of Australia\'s people'],[fmt(t.w),'speak English not well or not at all, '+pct(t.w,t.n,0)+' of speakers']].concat(medAge(D.age&&D.age.g[L.g]).map(m=>[String(m),'the middle age of '+L.n+' speakers, against '+medAge(D.age.all)[0]+' for all of Australia'])))}
   <h3>English</h3>${engBars([[L.n+' speakers in Australia',t.w,t.n]])}${itrHTML(null)}${ageNat()}${occHTML(null)}`,where:whereHTML(null),svc:svcHTML()})}`;wireTabs();wireWhere(null);wireOcc(null)}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
