@@ -118,7 +118,7 @@ function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s
   const pre=lay==='sa1'?`<p class="sub">Small areas are too small for age figures, so these are for the suburb around it, ${esc(nm)}.</p>`:'';
   const msg=a?agePeak(a):`Fewer than 50 ${esc(L.n)} speakers live in ${esc(nm)}, so their line is left out.`;
   return `<h3>Ages of ${esc(L.n)} speakers in ${esc(nm)}</h3>${pre}<p class="sub">${msg}</p>${ageChart(lines,'Ages of '+L.n+' speakers in '+nm)}`}
-function rtabs(p){const T=[['sum','Overview'],['langs','Languages'],['ages','Ages'],['where','Where speakers live'],['svc','Services']].filter(x=>p[x[0]]);if(!T.some(x=>x[0]===rtab))rtab='sum';
+function rtabs(p){const T=[['sum','Overview'],['langs','Languages'],['ages','Ages'],['where','Where they live'],['svc','Services']].filter(x=>p[x[0]]);if(!T.some(x=>x[0]===rtab))rtab='sum';
   return `<div class="rtabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${rtab===k}">${n}</button>`).join('')}</div>${T.map(([k])=>`<div class="rpane" data-p="${k}"${rtab===k?'':' hidden'}>${p[k]}</div>`).join('')}`}
 function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('.rpane').forEach(q=>q.hidden=q.dataset.p!==rtab);if(rtab==='svc')svcFill();if(rtab==='where'){const ld=$('wload');if(ld&&!ld.disabled)ld.click()}whereMap()});if(rtab==='svc')svcFill()}
 // Profile pieces: number tiles, a shaded English bar, and the interpreter table.
@@ -176,9 +176,19 @@ function whereHTML(s){const k=kids(s);if(k===false)return '';if(k===null)return 
 async function goUnit(l,c){if(l==='st'){const fs=D.s.lga.features.filter(f=>(STATES[f.properties.s]||'OT')===c);if(fs.length)fly([Math.min(...fs.map(f=>f.properties.b[0])),Math.min(...fs.map(f=>f.properties.b[1])),Math.max(...fs.map(f=>f.properties.b[2])),Math.max(...fs.map(f=>f.properties.b[3]))]);return}
   if(l!==lay){const b=document.querySelector(`#layers button[data-l="${l}"]`);if(b&&b.onclick)await b.onclick()}
   const u=l==='sa1'?unit1(c):(NAME[l]||{})[c];if(u){sel=u;fly(u.b,DZ[l]);show(u)}}
+// A state in Where they live opens a short list of its top suburbs for the language, each one a way in.
+function wstTog(li){const nx=li.nextElementSibling;if(nx&&nx.classList.contains('wsub')){nx.remove();li.setAttribute('aria-expanded','false');return}
+  li.parentNode.querySelectorAll('.wsub').forEach(x=>{x.previousElementSibling&&x.previousElementSibling.setAttribute('aria-expanded','false');x.remove()});
+  const st=li.dataset.c,g=D.g.sa2,j=6+2*g.langs.indexOf(L.g);
+  const rows=D.s.sa2.features.map(f=>f.properties).filter(q=>(STATES[q.s]||'OT')===st&&!AJUNK.test(q.n)).map(q=>{const r=g.rows[q.c]||[];return {c:q.c,n:q.n,v:r[j]||0,p:r[0]||0}}).filter(x=>x.v>0).sort((a,b)=>wSort==='n'?b.v-a.v:b.v/b.p-a.v/a.p).slice(0,10);
+  const sub=document.createElement('li');sub.className='wsub';
+  sub.innerHTML=rows.length?`<ul class="list wl">${rows.map(x=>`<li data-k="sa2" data-c="${esc(x.c)}"><span>${esc(x.n)}</span><b>${wSort==='n'?fmt(x.v):pct(x.v,x.p)}</b></li>`).join('')}</ul>`:`<p class="sub">No suburbs with ${esc(L.n)} speakers here.</p>`;
+  li.after(sub);li.setAttribute('aria-expanded','true');sub.querySelectorAll('li[data-c]').forEach(x=>x.onclick=e=>{e.stopPropagation();goUnit('sa2',x.dataset.c)});
+  goUnit('st',st)}
 function wireWhere(s){const w=$('read').querySelector('.rpane[data-p="where"]');if(!w)return;
   w.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{wSort=b.dataset.w;w.innerHTML=whereHTML(s);wireWhere(s)});
-  w.querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const c=li.dataset.c;if(WO.kind===li.dataset.k&&WO.hi!==c){woPick(c,true);return}goUnit(li.dataset.k,c)});
+  w.querySelectorAll('li[data-k="st"]').forEach(li=>{li.classList.add('wst');li.setAttribute('aria-expanded','false')});
+  w.querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const c=li.dataset.c;if(li.dataset.k==='st'){wstTog(li);return}if(WO.kind===li.dataset.k&&WO.hi!==c){woPick(c,true);return}goUnit(li.dataset.k,c)});
   const ld=w.querySelector('#wload');if(ld){ld.onclick=async()=>{ld.disabled=true;ld.textContent='Loading…';try{sa1P=sa1P||getJSON(DP+'g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null}if(sel!==s)return;w.innerHTML=whereHTML(s);wireWhere(s)};if(rtab==='where')ld.click()}
   woMark();whereMap()}
 // Where speakers live, on the map: while that tab is open, the areas in its list are drawn inside the picked area,
@@ -228,9 +238,9 @@ async function whereMap(){if(!ready)return;const s=sel,pane=$('read').querySelec
   if(WO.key!==key)WO.hi='';WO.key=key;WO.kind=k.kind==='lga'&&kind==='sa2'?'':kind;WO.fs=fs;map.setFilter('wo-h',['==',['get','c'],WO.hi]);woMark();
   if(fresh)fly(s.b)}
 // Services for the language, near the area being looked at.
-const SVCK=[['gp','GPs who speak '],['hosp','Hospitals'],['cc','Ethnic communities councils'],['sch','Community language schools teaching '],['eng','English classes for migrants (AMEP)'],['svc','Settlement services']];
+const SVCK=[['gp','GPs who speak '],['hosp','Hospitals and health services'],['cc','Ethnic communities councils'],['sch','Community language schools teaching '],['eng','English classes for migrants (AMEP)'],['svc','Settlement services']];
 function svcHTML(){return `<div id="svcp"><p class="sub svlede">Each service shows how near it is. Switch one on to see where they are on the map, and tap a point for its name and address.</p><div id="svcl"><p class="sub">Loading services…</p></div><div id="plslot"></div></div>`}
-const SVG=[['Language help',[['itr'],['eng','English classes for migrants (AMEP)','#6b4e8f'],['sch','Community language schools teaching ','#005C5D']]],['Health',[['gp','GPs who speak ','#a2364f'],['hosp','Hospitals','#1f5fa8']]],['Community',[['svc','Settlement services','#b4561f'],['cc','Ethnic communities councils','#c99a06'],['sbs']]]];
+const SVG=[['Language help',[['itr'],['eng','English classes for migrants (AMEP)','#6b4e8f'],['sch','Community language schools teaching ','#005C5D']]],['Health',[['gp','GPs who speak ','#a2364f'],['hosp','Hospitals and health services','#1f5fa8']]],['Community',[['svc','Settlement services','#b4561f'],['cc','Ethnic communities councils','#c99a06'],['sbs']]]];
 const PLS=[...document.querySelectorAll('#places .lay')].map(sp=>{const b=sp.querySelector('button[data-p]');return {sp,b,k:b.dataset.p,lab:b.textContent}});
 function plHome(){const nav=$('places'),box=$('svcl');if(!nav)return;for(const x of PLS){if(x.sp.parentNode===nav)continue;if(box&&box.contains(x.sp))continue;x.b.textContent=x.lab;nav.appendChild(x.sp)}}
 function svcFill(){const box=$('svcl');if(!box)return;const s=sel;pload().then(d=>{if(!$('svcl')||sel!==s)return;
@@ -349,7 +359,7 @@ $('all').onclick=()=>browse($('browse').hidden);
 const AINFO={
   sch:['Language schools','Community language schools in Victoria accredited by the Department of Education for 2025, each teaching one language outside school hours, often on Saturdays in a school or community hall. With a language picked, the map shows the schools that teach it. Victoria only for now.'],
   amep:['English classes','Where the Adult Migrant English Program runs classes, from the Department of Home Affairs list of providers and locations. The program gives eligible migrants and humanitarian entrants free English tuition. Each dot is a class location, with the provider that runs it.'],
-  hosp:['Hospitals','Public and private hospitals from the Australian Institute of Health and Welfare\'s MyHospitals list, read in December 2026. The Services tab counts how many are near the place you are looking at.'],
+  hosp:['Hospitals and health services','Public and private hospitals from the Australian Institute of Health and Welfare\'s MyHospitals list, read in December 2026. The Services tab counts how many are near the place you are looking at.'],
   cc:['Communities councils','The ethnic and multicultural communities councils that belong to FECCA, the national body: a state council in each state and territory, and regional councils in country areas. Each speaks for the community groups in its area.'],
   gp:['GPs','Family doctors who list the languages they speak on their own clinic\'s website, gathered by hand for Melbourne\'s north and the Kilmore area as a first sample. Only Punjabi so far. Each dot is a clinic, with the doctors there who speak the language you have picked. Doctors move between clinics, so ring before going.'],
   svc:['Settlement services','Organisations the federal Department of Home Affairs funds to help migrants and refugees settle in, through its Settlement Engagement and Transition Support program. Each dot is the address on the department\'s list, usually a head office; most work across a wider region.'],
@@ -508,7 +518,7 @@ function lpin(u,ll){if(apop)apop.remove();const [n,p]=val(u.c,L.g);const el=docu
   el.querySelector('.go').onclick=()=>{if(apop)apop.remove();sel=u;show(sel);const b=abox(u);if(b){const cam=map.cameraForBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:lay==='sa1'?14:12});if(cam)map.flyTo({...cam,duration:900})}};
   apop=new maplibregl.Popup({closeButton:true,closeOnMove:false,offset:8,className:'apop',maxWidth:'260px'}).setLngLat(ll).setDOMContent(el).addTo(map);apin.hook()}
 function atip(s){const r=arow(s.c)||[],p=r[0]||0,n=r[4]||0,w=r[5]||0;return s.n+(s.e?' (estimate)':'')+': '+fmt(n)+' speak another language at home, '+pct(n,p)+' of residents. '+fmt(w)+' of them speak English not well or not at all.'}
-function setMode(m){if(m===mode)return;const was=mode;mode=m;if(AL.g){AL.g=null;setTimeout(clngDraw,0)}browse(false);if(apop)apop.remove();asel=[];sel=null;
+function setMode(m){if(m===mode)return;document.querySelectorAll('button[data-p].on').forEach(b=>b.click());const was=mode;mode=m;if(AL.g){AL.g=null;setTimeout(clngDraw,0)}browse(false);if(apop)apop.remove();asel=[];sel=null;
   $('panel').classList.toggle('areamode',m!=='lang');$('panel').classList.toggle('catchmode',m==='catch');document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   if(was==='catch')cend();
   if(m==='catch'){cstart();return}
@@ -681,12 +691,14 @@ function clangUnits(ls){const i=ls.indexOf(LG()),out=[];if(i<0)return out;const 
 // By area: Where they live shows the area's suburbs, or the small areas of about 400 people inside them.
 // An area of one or two suburbs opens on small areas, as its suburbs alone say little.
 const CL1={ok:null,ld:null};
-function clSa(){return mode==='area'&&(C.lsa||(AL.us&&AL.us.length<=2?'sa1':'sa2'))==='sa1'}
+function clSa(){return mode==='area'&&!!AL.us&&AL.us.length<=40}
 async function clSa1Load(){const g=AL.g;if(CL1.ok===g||CL1.ld===g)return;CL1.ld=g;
   try{sa1P=sa1P||getJSON(DP+'g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;CL1.ld=null;return}
   const bs=AL.us.map(u=>u.b).filter(Boolean);if(bs.length){const b=[Math.min(...bs.map(x=>x[0])),Math.min(...bs.map(x=>x[1])),Math.max(...bs.map(x=>x[2])),Math.max(...bs.map(x=>x[3]))];await sa1Shapes(b)}
   CL1.ld=null;if(AL.g!==g||mode!=='area')return;CL1.ok=g;clngDraw();const P=$('panel'),y=P?P.scrollTop:0;lread();if(P)P.scrollTop=y}
 function clsaHTML(){const on=clSa()?'sa1':'sa2';return `<nav class="cleng sm clsa" aria-label="Show suburbs or small areas">${[['sa2','Suburbs'],['sa1','Small areas']].map(([k,l])=>`<button type="button" data-sa="${k}" class="${on===k?'on':''}" aria-pressed="${on===k}">${l}</button>`).join('')}</nav>`}
+function cltopHTML(){const us=clangUnits(D.g.sa2.langs).filter(u=>u.v>0).sort((a,b)=>b.v-a.v).slice(0,10);if(!us.length)return '';const mx=us[0].v,fc=(FAM[(LANGS.find(x=>x.g===LG())||{}).f]||{c:'#c98a3e'}).c;
+  return `<h4 class="svgh">Top 10 suburbs</h4><ul class="list wl cltop">${us.map(u=>`<li><span>${esc(u.n)}</span><b>${fmt(u.v)}</b><i class="bar" style="width:${(100*u.v/mx).toFixed(1)}%;--fc:${fc}"></i></li>`).join('')}</ul>`}
 function clngBreaks(vs){const nz=vs.filter(v=>v>0).sort((a,b)=>a-b);if(!nz.length)return [];const q=p=>nz[Math.min(nz.length-1,Math.floor(p*nz.length))];const nice=v=>v<10?Math.max(1,Math.round(v)):v<100?Math.round(v/5)*5:Math.round(v/10)*10;const b=[...new Set([q(.2),q(.4),q(.6),q(.8)].map(nice))].filter(v=>v>0);return b}
 function clngDraw(){if(!map.getSource('clng')){map.addSource('clng',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('ccirc-f')?'ccirc-f':undefined;map.addLayer({id:'clng-o',type:'line',source:'clng',paint:{'line-color':'#005C5D','line-width':5,'line-opacity':1}},bf);map.addLayer({id:'clng-f',type:'fill',source:'clng',paint:{'fill-color':['get','col'],'fill-opacity':1}},bf);map.addLayer({id:'clng-l',type:'line',source:'clng',paint:{'line-color':'#ffffff','line-width':0.5,'line-opacity':0.8}},bf)}
   const s=map.getSource('clng');if(!(mode==='area'&&AL.g&&asel.length)&&(!C.lang||!C.pts||mode!=='catch'||C.build)){s.setData({type:'FeatureCollection',features:[]});cinDraw();return}const ls=D.g.sa2.langs,us=clangUnits(ls);LBRK=clngBreaks(us.map(u=>u.v));const col=v=>{if(!v)return '#dcefea';let k=0;while(k<LBRK.length&&v>=LBRK[k])k++;return LCOL[Math.min(LCOL.length-1,k+1)]};const ix={};D.s.sa2.features.forEach(f=>ix[f.properties.c]=f);
@@ -702,7 +714,7 @@ function clangHTML(t,ls){const i=ls.indexOf(LG()),l=LANGS.find(x=>x.g===LG())||{
   <h2 style="margin-top:6px">${nm} in this ${CW()}</h2>
   <div class="big"><div><b>${fmt(sp)}</b><span>speak ${nm} at home</span></div><div><b>${fmt(nw)}</b><span>speak English not well or not at all, ${pct(nw,sp)}</span></div></div>
   ${csegHTML('t',C.ltop||'all')}
-  <h3>Where they live</h3>${csegHTML('w',eng)}${mode==='area'?clsaHTML():''}<p class="sub">${eng==='all'?'All '+nm+' speakers':eng==='w'?'Those with good English':'Those with little English'} in each ${mode==='area'&&clSa()?(CL1.ok===AL.g?'small area':'small area (loading)'):'suburb'} of the ${CW()}. Darker means more.</p><div id="clleg">${clegHTML()}</div>
+  <h3>Where they live</h3>${csegHTML('w',eng)}<p class="sub">${eng==='all'?'All '+nm+' speakers':eng==='w'?'Those with good English':'Those with little English'} in each ${mode==='area'&&clSa()?(CL1.ok===AL.g?'small area':'small area (loading)'):'suburb'} of the ${CW()}. Darker means more.</p><div id="clleg">${clegHTML()}</div>${mode==='area'&&!clSa()?cltopHTML():''}
   <h3>Ages</h3>${csegHTML('a',ea)}${ea==='all'?ages:cageEng(D.g.sa2.langs.indexOf(LG()),l,ea,a)}
   ${cjobsHTML(D.g.sa2.langs.indexOf(LG()),nm,ej)}
   ${mode==='area'&&AL.est?'<p class="sub" style="margin-top:10px">Ages and jobs come from the suburbs whose middle falls inside this area, so they are close estimates.</p>':''}<p class="sub" style="margin-top:14px"><button type="button" class="linkb" id="clfull">Open the full ${nm} page ›</button></p>`}
