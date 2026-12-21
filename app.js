@@ -80,6 +80,7 @@ function paint(){
   const ec=mode!=='lang'?ASELC:SELC;for(const k of ['s-','fs-','ms-','ds-'])if(map.getLayer(k+lay))map.setPaintProperty(k+lay,'line-color',ec);
   alabel();
   hint();
+  whereMap();
 }
 let afar=1;
 function afade(){const sc=mode!=='lang'?asel.map(u=>u.c):[],sf=['in',['get','c'],['literal',sc]],t=afar;
@@ -119,7 +120,7 @@ function ageArea(s){const v=D.age&&D.age.g[L.g];if(!v)return '';const k=ageKey(s
   return `<h3>Ages of ${esc(L.n)} speakers in ${esc(nm)}</h3>${pre}<p class="sub">${msg}</p>${ageChart(lines,'Ages of '+L.n+' speakers in '+nm)}`}
 function rtabs(p){const T=[['sum','Overview'],['langs','Languages'],['ages','Ages'],['where','Where speakers live'],['svc','Services']].filter(x=>p[x[0]]);if(!T.some(x=>x[0]===rtab))rtab='sum';
   return `<div class="rtabs" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" data-t="${k}" aria-selected="${rtab===k}">${n}</button>`).join('')}</div>${T.map(([k])=>`<div class="rpane" data-p="${k}"${rtab===k?'':' hidden'}>${p[k]}</div>`).join('')}`}
-function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('.rpane').forEach(q=>q.hidden=q.dataset.p!==rtab);if(rtab==='svc')svcFill()});if(rtab==='svc')svcFill()}
+function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forEach(b=>b.onclick=()=>{rtab=b.dataset.t;bs.forEach(x=>x.setAttribute('aria-selected',x===b));$('read').querySelectorAll('.rpane').forEach(q=>q.hidden=q.dataset.p!==rtab);if(rtab==='svc')svcFill();if(rtab==='where'){const ld=$('wload');if(ld&&!ld.disabled)ld.click()}whereMap()});if(rtab==='svc')svcFill()}
 // Profile pieces: number tiles, a shaded English bar, and the interpreter table.
 function tiles(ts){return `<div class="tiles">${ts.map(t=>`<div><b>${t[0]}</b><span>${esc(t[1])}</span></div>`).join('')}</div>`}
 function engBars(bs){return `<div class="eb">${bs.filter(b=>b[2]>0).map(([lab,nw,n])=>`<div class="eb-r"><div class="eb-t"><span>${esc(lab)}</span><b>${pct(nw,n,0)}</b></div><div class="eb-bar" role="img" aria-label="${esc(lab)}: ${pct(nw,n,0)} speak English not well or not at all"><i style="width:${(n?100*nw/n:0).toFixed(1)}%"></i></div></div>`).join('')}<div class="ob-key"><span><i class="k-nw"></i>English not well or not at all</span><span><i class="k-all"></i>English well or very well</span></div></div>`}
@@ -155,19 +156,66 @@ function kids(s){const out=[],i=6+2*D.g.sa2.langs.indexOf(L.g);
 function wlist(k,fc){const r=k.rows.slice().filter(x=>wSort==='n'||x.p>=(k.kind==='sa1'?100:300)).sort(wSort==='n'?(a,b)=>b.v-a.v:(a,b)=>b.v/b.p-a.v/a.p);if(!r.length)return '';const mx=wSort==='n'?r[0].v:r[0].v/r[0].p,top=r.slice(0,k.max||40);
   return `<ul class="list wl">${top.map(x=>`<li data-k="${k.kind}" data-c="${esc(x.c)}"><span>${esc(x.n)}</span><b>${wSort==='n'?fmt(x.v):pct(x.v,x.p)}</b><i class="bar" style="width:${(100*(wSort==='n'?x.v:x.v/x.p)/mx).toFixed(1)}%;--fc:${fc}"></i></li>`).join('')}</ul>`}
 function whereHTML(s){const k=kids(s);if(k===false)return '';if(k===null)return `<p class="sub">Loading…</p>`;
-  if(k.load)return `<p class="sub">This suburb is made of small areas of about 400 people each.</p><button class="ghost" id="wload" type="button">Show its small areas</button>`;
+  if(k.load)return `<p class="sub">Loading its small areas of about 400 people each…</p><button class="ghost" id="wload" type="button" hidden>Show its small areas</button>`;
   const tot=k.rows.reduce((a,x)=>a+x.v,0),fc=FAM[L.f].c;if(!tot)return `<p class="sub">No ${esc(L.n)} speakers were counted in the ${esc(k.unit)} here.</p>`;
   const seg=`<div class="seg" role="group"><button type="button" data-w="n" aria-pressed="${wSort==='n'}">Most speakers</button><button type="button" data-w="s" aria-pressed="${wSort==='s'}">Highest share</button></div>`;
   const n=k.rows.length;
-  return `${seg}<h3>${s?'Inside '+esc(s.n):'By state and territory'}</h3><p class="sub">${fmt(tot)} ${esc(L.n)} speakers across ${n} ${esc(k.unit)}. Tap one to go to it.</p>${wlist(k,fc)}${n>40?`<p class="sub">Showing the first 40 of ${n}.</p>`:''}
+  return `${seg}<h3>${s?'Inside '+esc(s.n):'By state and territory'}</h3><p class="sub">${fmt(tot)} ${esc(L.n)} speakers across ${n} ${esc(k.unit)}. ${s?'Darker on the map means more speakers. Tap one to find it on the map, and tap it again to open it.':'Tap one to go to it.'}</p>${wlist(k,fc)}${n>40?`<p class="sub">Showing the first 40 of ${n}.</p>`:''}
   ${k.also?`<h3>Top ${esc(k.also.unit)}</h3>${wlist(Object.assign(k.also,{max:10}),fc)}`:''}`}
 async function goUnit(l,c){if(l==='st'){const fs=D.s.lga.features.filter(f=>(STATES[f.properties.s]||'OT')===c);if(fs.length)fly([Math.min(...fs.map(f=>f.properties.b[0])),Math.min(...fs.map(f=>f.properties.b[1])),Math.max(...fs.map(f=>f.properties.b[2])),Math.max(...fs.map(f=>f.properties.b[3]))]);return}
   if(l!==lay){const b=document.querySelector(`#layers button[data-l="${l}"]`);if(b&&b.onclick)await b.onclick()}
   const u=l==='sa1'?unit1(c):(NAME[l]||{})[c];if(u){sel=u;fly(u.b,DZ[l]);show(u)}}
 function wireWhere(s){const w=$('read').querySelector('.rpane[data-p="where"]');if(!w)return;
   w.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{wSort=b.dataset.w;w.innerHTML=whereHTML(s);wireWhere(s)});
-  w.querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>goUnit(li.dataset.k,li.dataset.c));
-  const ld=w.querySelector('#wload');if(ld)ld.onclick=async()=>{ld.disabled=true;ld.textContent='Loading…';try{sa1P=sa1P||getJSON(DP+'g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null}w.innerHTML=whereHTML(s);wireWhere(s)}}
+  w.querySelectorAll('li[data-c]').forEach(li=>li.onclick=()=>{const c=li.dataset.c;if(WO.kind===li.dataset.k&&WO.hi!==c){woPick(c,true);return}goUnit(li.dataset.k,c)});
+  const ld=w.querySelector('#wload');if(ld){ld.onclick=async()=>{ld.disabled=true;ld.textContent='Loading…';try{sa1P=sa1P||getJSON(DP+'g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null}if(sel!==s)return;w.innerHTML=whereHTML(s);wireWhere(s)};if(rtab==='where')ld.click()}
+  woMark();whereMap()}
+// Where speakers live, on the map: while that tab is open, the areas in its list are drawn inside the picked area,
+// darker where more speak the language, and the rest of the map steps back. A row picks its area on the map.
+const WO={key:'',kind:'',hi:'',fs:[],tok:0};
+async function sa1Shapes(b){const M=MID.sa1;if(!M.idx){try{M.idx=await getJSON(DP+'mid/sa1/index.json')}catch(e){return}}
+  const want=M.idx.filter(i=>!M.st.has(i.k)&&i.b[0]<=b[2]&&i.b[2]>=b[0]&&i.b[1]<=b[3]&&i.b[3]>=b[1]);if(!want.length||want.length>30)return;want.forEach(i=>M.st.add(i.k));
+  await Promise.all(want.map(async i=>{try{const j=await getJSON(`${DP}mid/sa1/${i.k}.json`);
+    for(const f of (j.features||[])){const c=f.properties&&f.properties.c;if(!c||M.have.has(c)||!f.geometry||!/Polygon$/.test(f.geometry.type))continue;
+      const q=unit1(c)||{c,n:'Small area '+c,s:''};M.have.add(c);M.fc.features.push({type:'Feature',geometry:f.geometry,properties:q})}
+  }catch(e){M.st.delete(i.k)}}));if(map.getSource('m-sa1'))map.getSource('m-sa1').setData(M.fc)}
+function woFeats(kind,C){const out=new Map(),fcs=kind==='sa1'?[DET.sa1.fc,MID.sa1.fc]:[DET[kind].fc,MID[kind].fc,D.s[kind]];
+  for(const fc of fcs)for(const f of fc.features){const c=f.properties.c;if(C.has(c)&&!out.has(c))out.set(c,f)}return [...out.values()]}
+function woBox(g){let a=180,b=90,c=-180,d=-90;const walk=x=>{if(typeof x[0]==='number'){a=Math.min(a,x[0]);c=Math.max(c,x[0]);b=Math.min(b,x[1]);d=Math.max(d,x[1])}else x.forEach(walk)};walk(g.coordinates);return [a,b,c,d]}
+function woLayers(){if(map.getSource('wo'))return;
+  map.addSource('wo',{type:'geojson',data:{type:'FeatureCollection',features:[]},tolerance:0.15});
+  const at=map.getLayer('ste-line')?'ste-line':below;
+  map.addLayer({id:'wo-f',type:'fill',source:'wo',layout:{visibility:'none'},paint:{'fill-color':['get','col'],'fill-opacity':0.9}},at);
+  map.addLayer({id:'wo-e',type:'line',source:'wo',layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],8,0.4,13,1.2]}},at);
+  map.addLayer({id:'wo-h',type:'line',source:'wo',filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':SELC,'line-width':3}},at);
+  map.on('click','wo-f',e=>{const f=e.features&&e.features[0];if(f)woPick(f.properties.c,false)});
+  map.on('mouseenter','wo-f',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','wo-f',()=>map.getCanvas().style.cursor='')}
+function woBase(){for(const id of ['wo-dim','wo-base'])if(map.getLayer(id))map.removeLayer(id);if(!sel||!map.getSource(lay))return;
+  map.addLayer({id:'wo-dim',type:'fill',source:lay,filter:['!=',['get','c'],sel.c],paint:{'fill-color':'#ffffff','fill-opacity':0.6}},'wo-f');
+  map.addLayer({id:'wo-base',type:'fill',source:lay,filter:['==',['get','c'],sel.c],paint:{'fill-color':NONE,'fill-opacity':0.95}},'wo-f')}
+function woOff(){WO.key='';WO.kind='';WO.hi='';WO.fs=[];if(!map.getSource('wo'))return;for(const id of ['wo-f','wo-e','wo-h'])map.setLayoutProperty(id,'visibility','none');for(const id of ['wo-dim','wo-base'])if(map.getLayer(id))map.removeLayer(id)}
+function woHit(pt){return !!(WO.key&&map.getLayer('wo-f')&&map.queryRenderedFeatures(pt,{layers:['wo-f']}).length)}
+function woMark(){const w=$('read').querySelector('.rpane[data-p="where"]');if(!w)return;w.querySelectorAll('li[data-c]').forEach(li=>li.classList.toggle('won',li.dataset.k===WO.kind&&li.dataset.c===WO.hi))}
+function woPick(c,go){WO.hi=c;if(map.getLayer('wo-h'))map.setFilter('wo-h',['==',['get','c'],c]);woMark();
+  const f=WO.fs.find(x=>x.properties.c===c);if(go&&f)fly(woBox(f.geometry));
+  if(!go){const li=$('read').querySelector(`.rpane[data-p="where"] li[data-c="${CSS.escape(c)}"]`);if(li)li.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+async function whereMap(){if(!ready)return;const s=sel,pane=$('read').querySelector('.rpane[data-p="where"]');
+  if(mode!=='lang'||!s||lay==='sa1'||rtab!=='where'||!pane||pane.hidden){woOff();return}
+  const k=kids(s);if(!k||k.load||!k.rows){woOff();return}
+  let kind=k.kind,all;const g=D.g[kind==='sa1'?'sa1':kind],j=g?6+2*g.langs.indexOf(L.g):0,row=c=>{const r=g.rows[c]||[];return {c,v:r[j]||0,p:r[0]||0}};
+  // Every unit inside the picked area, including those with no speakers, so the area reads whole.
+  if(kind==='sa1')all=Object.keys(g.rows).filter(c=>c.startsWith(s.c)).map(row);
+  else if(lay==='ced'&&S2C){kind='sa2';const g2=D.g.sa2,j2=6+2*g2.langs.indexOf(L.g);all=Object.keys(S2C).filter(c=>S2C[c]===s.c).map(c=>{const r=g2.rows[c]||[];return {c,v:r[j2]||0,p:r[0]||0}})}
+  else all=k.rows;
+  const key=[s.c,lay,kind,L.g,metric].join('|'),tok=++WO.tok,fresh=WO.key.split('|')[0]!==s.c;
+  if(kind==='sa1')await sa1Shapes(s.b);if(tok!==WO.tok)return;
+  const vs=all.map(x=>metric==='n'?x.v:(x.p?x.v/x.p:0)),mx=Math.max(0,...vs),n=cols.length;
+  const byC=new Map(all.map((x,i)=>[x.c,vs[i]]));
+  const fs=woFeats(kind,new Set(byC.keys())).map(f=>{const v=byC.get(f.properties.c)||0;return {type:'Feature',geometry:f.geometry,properties:{c:f.properties.c,n:f.properties.n,col:v>0&&mx>0?cols[Math.min(n-1,Math.max(0,Math.ceil(n*v/mx)-1))]:NONE}}});
+  woLayers();woBase();map.getSource('wo').setData({type:'FeatureCollection',features:fs});
+  for(const id of ['wo-f','wo-e','wo-h'])map.setLayoutProperty(id,'visibility','visible');
+  if(WO.key!==key)WO.hi='';WO.key=key;WO.kind=k.kind==='lga'&&kind==='sa2'?'':kind;WO.fs=fs;map.setFilter('wo-h',['==',['get','c'],WO.hi]);woMark();
+  if(fresh)fly(s.b)}
 // Services for the language, near the area being looked at.
 const SVCK=[['gp','GPs who speak '],['hosp','Hospitals'],['cc','Ethnic communities councils'],['sch','Community language schools teaching '],['eng','English classes for migrants (AMEP)'],['svc','Settlement services']];
 function svcHTML(){return `<div id="svcp">${L.s?`<a class="sbs" href="${esc(L.s)}" target="_blank" rel="noopener"><b>SBS ${esc(L.n)}</b><span>News, radio and podcasts in ${esc(L.n)}</span></a>`:`<p class="sub">SBS has no ${esc(L.n)} program.</p>`}<div id="plslot"></div><div id="svcl"><p class="sub">Loading services…</p></div></div>`}
@@ -1042,7 +1090,7 @@ function addData(){
   for(const l of LAYS)for(const k of ['s-','fs-','ms-','ds-']){const id=k+l,y=map.getLayer(id);if(!y)continue;const o={id:'h'+id,type:'line',source:y.source,filter:['==',['get','c'],''],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'rgba(0,0,0,0)','line-width':0}};if(y.minzoom)o.minzoom=y.minzoom;if(y.maxzoom&&y.maxzoom<24)o.maxzoom=y.maxzoom;map.addLayer(o,id)}
   const tip=$('tip');
   for(const l of LAYS)for(const k of l==='sa1'?['ff-','mf-','df-']:['f-','mf-','df-']){
-    map.on('click',k+l,e=>{if(pHit(e.point))return;const f=e.features&&e.features[0];if(!f)return;if(mode==='catch')return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
+    map.on('click',k+l,e=>{if(pHit(e.point)||woHit(e.point))return;const f=e.features&&e.features[0];if(!f)return;if(mode==='catch')return;if(mode==='area'){const c=f.properties.c;apin(aunit(c)||{...f.properties,b:abox(f.properties)},e.lngLat);return}const u={...f.properties};if(typeof u.b==='string')u.b=JSON.parse(u.b);if(!u.b){const w=lay==='sa1'?null:(NAME[lay]||{})[u.c];u.b=w&&w.b||gbox(f.geometry)}lpin(u,e.lngLat)});
     map.on('mousemove',k+l,e=>{if(mode==='catch'&&C.build)return;if(mode==='catch'){const hp=map.getLayer('ccirc-p')?map.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['ccirc-p']}).filter(f=>f.properties.n):[];if(hp.length){const t=$('tip');t.textContent=hp[0].properties.n+(C.hs?' · tap to build its catchment':'');t.style.display='block';t.style.left=e.point.x+12+'px';t.style.top=e.point.y+12+'px';map.getCanvas().style.cursor='pointer';return}}if(mode==='catch'&&HSHADE){htip(e);return}const f=e.features&&e.features[0];if(!f)return;const s=f.properties,[n,p,nw]=val(s.c,L.g);map.getCanvas().style.cursor='pointer';tip.style.display='block';tip.style.left=(e.originalEvent.clientX+14)+'px';tip.style.top=(e.originalEvent.clientY+14)+'px';{const u=s.n?s:(lay==='sa1'?unit1(s.c):(NAME[lay]||{})[s.c])||{};tip.textContent=(u.n||'')+(s.e?' (estimate)':'');if(!u.n)tip.style.display='none'}});
     map.on('mouseleave',k+l,()=>{map.getCanvas().style.cursor='';tip.style.display='none'});
   }
@@ -1115,7 +1163,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
 
 // Trial (20 Dec): the Areas switch floats along the bottom of the map, so the panel holds the languages. To undo, delete this block and the #areabar rules in style.css.
 (()=>{const nav=$('layers');if(!nav)return;const lbl=nav.previousElementSibling,bar=document.createElement('div');bar.id='areabar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Areas');document.body.appendChild(bar);if(lbl&&lbl.classList.contains('lbl'))lbl.id='laylbl';nav._home=document.createComment('areas home');nav.parentNode.insertBefore(nav._home,nav);bar.appendChild(nav);
-  const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode');if(bar.hidden)return;if(document.body.classList.contains('bdock')){bar.style.left=bar.style.bottom=bar.style.maxWidth='';return}const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
+  const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode')||document.body.classList.contains('bdock');if(bar.hidden)return;const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
     const lft=true;bar.classList.toggle('bleft',false);
     if(p.width>=vw-4){bar.style.left='50%';bar.style.bottom=(vh-Math.min(p.top,vh)+8)+'px';bar.style.maxWidth=(vw-12)+'px'}else{const right=p.left>0&&p.left<vw?p.left:vw;bar.style.bottom='16px';bar.style.maxWidth=Math.min(820,right-24)+'px';if(lft){bar.classList.add('bleft');bar.style.left='12px'}else bar.style.left=(right/2)+'px'}};
   bar._pos=pos;
@@ -1141,14 +1189,12 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   menu.setAttribute('role','dialog');menu.hidden=true;dim.hidden=true;bar.classList.add('bv4');bar.append(head,keyw,box,menu);document.body.appendChild(dim);
   let away=null,dock=localStorage.getItem('langmap.dock')==='1';
   const dk=mk('button','bdockb','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');dk.type='button';dk.title='Put these in the side panel';dk.setAttribute('aria-label','Put these in the side panel');bar.prepend(dk);
-  const IR='<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',IL='<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  // Docked, the same card sits in the side panel under the title; the corner arrow floats it out again.
-  const dockAt=()=>$('laylbl')||nav._home;
-  function setDock(d){dock=d;localStorage.setItem('langmap.dock',d?'1':'0');document.body.classList.toggle('bdock',d);closeM();
-    const at=dockAt();if(d&&at&&at.parentNode)at.parentNode.insertBefore(bar,at);else if(!d&&bar.parentNode!==document.body)document.body.appendChild(bar);
-    const t=d?'Float these on the map':'Put these in the side panel';dk.innerHTML=d?IL:IR;dk.title=t;dk.setAttribute('aria-label',t);sync();bar._pos&&bar._pos()}
-  dk.onclick=()=>{const d=!dock;setDock(d);if(d&&!P.classList.contains('open'))open(true)};
-  function place(){const on=!P.classList.contains('catchmode');document.body.classList.toggle('baron',on);if(on===away)return;away=on;
+  const fl=mk('button','bfloat','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Float on the map');fl.type='button';
+  const md=$('mode');if(md)md.after(fl);
+  function setDock(d){dock=d;localStorage.setItem('langmap.dock',d?'1':'0');document.body.classList.toggle('bdock',d);closeM();sync();bar._pos&&bar._pos()}
+  dk.onclick=()=>{setDock(true);if(!P.classList.contains('open'))open(true)};fl.onclick=()=>setDock(false);
+  document.body.classList.toggle('bdock',dock);
+  function place(){const on=!P.classList.contains('catchmode')&&!dock;document.body.classList.toggle('baron',on);if(on===away)return;away=on;
     if(on){hold.forEach(n=>(n.id==='key'||n.id==='klbl'?keyw:box).appendChild(n))}else{closeM();hold.forEach(n=>{const c=ph.get(n);c.parentNode.insertBefore(n,c)})}}
   const $$=s=>[...document.querySelectorAll(s)],tx=b=>b.textContent.trim();
   const engOn=()=>$$('#who input[data-e]').filter(c=>c.checked).map(c=>c.dataset.e).join();
@@ -1192,7 +1238,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
     fitM()}
   function fitM(){if(menu.hidden)return;const sheet=P.getBoundingClientRect().width>=innerWidth-4;menu.classList.toggle('sheet',sheet);dim.hidden=!sheet;const home=sheet?document.body:bar;if(menu.parentNode!==home)home.appendChild(menu);
     const l=menu.querySelector('.mlist');if(!l)return;l.style.maxHeight='';
-    if(sheet)l.style.maxHeight=Math.round(innerHeight*0.62)+'px';else{const room=dock?innerHeight-l.getBoundingClientRect().top-24:bar.getBoundingClientRect().top-8-56-(l.getBoundingClientRect().top-menu.getBoundingClientRect().top)-12;l.style.maxHeight=Math.max(140,room)+'px'}}
+    if(sheet)l.style.maxHeight=Math.round(innerHeight*0.62)+'px';else{const room=bar.getBoundingClientRect().top-8-56-(l.getBoundingClientRect().top-menu.getBoundingClientRect().top)-12;l.style.maxHeight=Math.max(140,room)+'px'}}
   function openM(k){if(openK===k){closeM();return}openK=k;stack=[M[k]()];menu.hidden=false;drawM();sig='';render()}
   function closeM(){if(!openK)return;apBack();openK='';stack=[];menu.hidden=true;dim.hidden=true;menu.innerHTML='';sig='';render()}
   head.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)openM(b.dataset.o)});
@@ -1203,14 +1249,14 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
     const sp=am?{all:'at any English level',nw:'with little English',hi:'with good English'}[(document.querySelector('#ashade button.on')||{dataset:{}}).dataset.s]||'at any English level':(EP[engOn()]||'at the English levels picked');
     const shw=tx(document.querySelector('#kmet button.on')||{textContent:'Number of people'}),yr=$('ysel').value,ln=am?'':L.n,pl=asel.length===1?asel[0].n:asel.length?asel.length+' areas':'Australia',s=[openK,area,sp,shw,yr,am,ln,pl].join('|');if(s===sig)return;sig=s;
     const p=(k,t)=>`<button type="button" class="phr${openK===k?' on':''}" data-o="${k}" aria-expanded="${openK===k}" aria-haspopup="dialog">${esc(t)}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-    head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${am?'another language':p('lang',ln)} ${p('who',sp)}, by ${p('areas',NOUN[area]||area.toLowerCase())}, ${am?`in ${p('place',pl)}, from the`:'in the'} ${p('year',yr)} Census</p>`;
+    head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${am?'another language':p('lang',ln)} ${p('who',sp)}, by ${p('areas',NOUN[area]||area.toLowerCase())}, ${am?`in ${p('place',pl)} in`:'in'} ${p('year',yr)}</p>`;
     bar._pos&&bar._pos()}
   const sync=()=>{place();bar.classList.toggle('areamode',P.classList.contains('areamode'));sig='';render();fitM()};
   new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['class']});
   new MutationObserver(()=>render()).observe(bar,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],characterData:true});
   if($('afind'))$('afind').addEventListener('click',()=>setTimeout(closeM,0));
   new MutationObserver(()=>{if(openK==='place')closeM();sig='';render()}).observe($('title'),{childList:true,characterData:true,subtree:true});
-  sync();if(dock)setDock(true)})();
+  sync()})();
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
 const PLB=document.getElementById('plbox');
 function placePl(){const g=i=>document.getElementById(i),b=PLB;if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
