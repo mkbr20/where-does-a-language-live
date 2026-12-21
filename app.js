@@ -124,6 +124,17 @@ function wireTabs(){const bs=$('read').querySelectorAll('.rtabs button');bs.forE
 // Profile pieces: number tiles, a shaded English bar, and the interpreter table.
 function tiles(ts){return `<div class="tiles">${ts.map(t=>`<div><b>${t[0]}</b><span>${esc(t[1])}</span></div>`).join('')}</div>`}
 function engBars(bs){return `<div class="eb">${bs.filter(b=>b[2]>0).map(([lab,nw,n])=>`<div class="eb-r"><div class="eb-t"><span>${esc(lab)}</span><b>${pct(nw,n,0)}</b></div><div class="eb-bar" role="img" aria-label="${esc(lab)}: ${pct(nw,n,0)} speak English not well or not at all"><i style="width:${(n?100*nw/n:0).toFixed(1)}%"></i></div></div>`).join('')}<div class="ob-key"><span><i class="k-nw"></i>English not well or not at all</span><span><i class="k-all"></i>English well or very well</span></div></div>`}
+// Interpreters and translators listed in NAATI's online directory, where a count has been read.
+const NDIR={'Persian (excl. Dari)':'Persian',Tagalog:'Filipino',Filipino:'Filipino',Bengali:'Bangla'};
+const NOK=new Set(['Mandarin','Cantonese','Arabic','Vietnamese','Punjabi','Greek','Italian','Hindi','Spanish','Nepali','Tagalog','Filipino','Korean','Urdu','Tamil','Persian (excl. Dari)','Gujarati','Bengali','Malayalam','Sinhalese','Macedonian','Croatian','Serbian','German','French','Russian','Portuguese','Polish','Turkish','Japanese','Thai','Khmer','Indonesian','Samoan','Afrikaans','Dutch','Maltese']);
+function naatiURL(n){return 'https://directory.naati.com.au/directory-search-results/?language='+encodeURIComponent(NDIR[n]||n)+'&interpreter_type=spoken_language&service_type=interpreter'}
+function supL(){const S=D.sup&&D.sup.langs;return S&&S[L.n]}
+function itrHTML(st){if(!NOK.has(L.n))return interp(st);const S=supL(),t=natNW(),nm=esc(L.n);
+  let h=`<h3>Interpreters and translators</h3>`;
+  if(S)h+=tiles([[fmt(S.all),nm+' interpreters'],[S.tr_all!=null?fmt(S.tr_all):'–',nm+' translators'],[S.all&&t.w?fmt(Math.round(t.w/S.all)):'–','speakers with little English for each interpreter']]);
+  else h+=`<p class="sub">The count for ${nm} has not been read from NAATI's directory yet.</p>`;
+  h+=`<p class="sub">As listed in NAATI's online directory, where listing is optional. <a href="${naatiURL(L.n)}" target="_blank" rel="noopener">Find ${nm} interpreters in the directory</a></p>`;
+  return h+interp(st).replace(/<h3>[^<]*interpreters<\/h3>/,'<h3>By state</h3>')}
 function natNW(){const i=6+2*D.g.sa2.langs.indexOf(L.g);let n=0,w=0,p=0;for(const r of Object.values(D.g.sa2.rows)){n+=r[i]||0;w+=r[i+1]||0;p+=r[0]||0}return {n,w,p}}
 function interp(st){const sk={Mandarin:'Mandarin',Arabic:'Arabic',Vietnamese:'Vietnamese'}[L.n];if(!sk||!D.sup||!D.sup.langs[sk])return '';const S=D.sup.langs[sk].st,rows=[];
   const add=(nm,c,need)=>rows.push(`<tr${st===nm?' class="on"':''}><th>${esc(nm)}</th><td>${c==null?'–':fmt(c)}</td><td>${fmt(need)}</td><td>${c?fmt(need/c):'–'}</td></tr>`);
@@ -218,25 +229,33 @@ async function whereMap(){if(!ready)return;const s=sel,pane=$('read').querySelec
   if(fresh)fly(s.b)}
 // Services for the language, near the area being looked at.
 const SVCK=[['gp','GPs who speak '],['hosp','Hospitals'],['cc','Ethnic communities councils'],['sch','Community language schools teaching '],['eng','English classes for migrants (AMEP)'],['svc','Settlement services']];
-function svcHTML(){return `<div id="svcp">${L.s?`<a class="sbs" href="${esc(L.s)}" target="_blank" rel="noopener"><b>SBS ${esc(L.n)}</b><span>News, radio and podcasts in ${esc(L.n)}</span></a>`:`<p class="sub">SBS has no ${esc(L.n)} program.</p>`}<div id="plslot"></div><div id="svcl"><p class="sub">Loading services…</p></div></div>`}
+function svcHTML(){return `<div id="svcp"><p class="sub svlede">Each service shows how near it is. Switch one on to see where they are on the map, and tap a point for its name and address.</p><div id="svcl"><p class="sub">Loading services…</p></div><div id="plslot"></div></div>`}
+const SVG=[['Language help',[['itr'],['eng','English classes for migrants (AMEP)','#6b4e8f'],['sch','Community language schools teaching ','#005C5D']]],['Health',[['gp','GPs who speak ','#a2364f'],['hosp','Hospitals','#1f5fa8']]],['Community',[['svc','Settlement services','#b4561f'],['cc','Ethnic communities councils','#c99a06'],['sbs']]]];
+const PLS=[...document.querySelectorAll('#places .lay')].map(sp=>{const b=sp.querySelector('button[data-p]');return {sp,b,k:b.dataset.p,lab:b.textContent}});
+function plHome(){const nav=$('places'),box=$('svcl');if(!nav)return;for(const x of PLS){if(x.sp.parentNode===nav)continue;if(box&&box.contains(x.sp))continue;x.b.textContent=x.lab;nav.appendChild(x.sp)}}
 function svcFill(){const box=$('svcl');if(!box)return;const s=sel;pload().then(d=>{if(!$('svcl')||sel!==s)return;
   const ctr=s&&s.b?[(s.b[1]+s.b[3])/2,(s.b[0]+s.b[2])/2]:null,km=p=>{const R=6371,t=Math.PI/180,dl=(p[0]-ctr[0])*t,dn=(p[1]-ctr[1])*t,a=Math.sin(dl/2)**2+Math.cos(p[0]*t)*Math.cos(ctr[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))};
-  const kmL=v=>v<10?v.toFixed(1)+' km':Math.round(v)+' km',row=(a,b)=>`<li><span>${a}</span><b>${b}</b></li>`;
-  let h='';for(const [k,lab] of SVCK){let ls=d[k]||[];if(k==='sch')ls=ls.filter(r=>r.l&&r.l.includes(L.n));if(k==='gp')ls=ls.filter(gpHas);if((k==='hosp'||k==='cc')&&!ctr)continue;
+  const kmL=v=>v<10?v.toFixed(1)+' km':Math.round(v)+' km',nm=esc(L.n),from=ctr?esc(s.n):'';
+  const card=(k,col,ttl,fig,act)=>`<div class="svcard" data-k="${k}"><div class="svt"><i class="svdot" style="background:${col}"></i><b>${ttl}</b></div><p class="svf">${fig}</p><div class="svact">${act||''}</div></div>`;
+  let h='';for(const [g,items] of SVG){let c='';for(const [k,lab,col] of items){
+    if(k==='itr'){const S=supL();c+=card('itr','#3d4f4a','Interpreters and translators',S?`${fmt(S.all)} interpreters${S.tr_all!=null?' and '+fmt(S.tr_all)+' translators':''} list ${nm} in NAATI's directory. Where they work is not on the map yet.`:`Where ${nm} interpreters and translators work is not on the map yet.`,`<span class="svsoon">Not on the map yet</span>${NOK.has(L.n)?`<a class="svlink" href="${naatiURL(L.n)}" target="_blank" rel="noopener">NAATI directory</a>`:''}`);continue}
+    if(k==='sbs'){c+=L.s?card('sbs','#00393a','SBS '+nm,`News, radio and podcasts in ${nm}.`,`<a class="svlink" href="${esc(L.s)}" target="_blank" rel="noopener">Listen on SBS</a>`):'';continue}
+    let ls=d[k]||[];if(k==='sch')ls=ls.filter(r=>r.l&&r.l.includes(L.n));if(k==='gp')ls=ls.filter(gpHas);
     const seen=new Set();ls=ls.filter(r=>{const q=r.n+'|'+r.a;if(seen.has(q))return false;seen.add(q);return true});
-    const ttl=esc(k==='sch'||k==='gp'?lab+L.n:lab);
-    if(!ls.length){if(k==='sch'||k==='gp')h+=`<h3>${ttl}</h3><p class="sub">None found in Victoria.</p>`;continue}
-    let rows='';
-    if(ctr){const ds=ls.map(r=>km(r.p)).sort((x,y)=>x-y),w=n=>ds.filter(v=>v<=n).length;rows=row('Nearest',kmL(ds[0]))+row('Within 25 km',fmt(w(25)))+row('Within 50 km',fmt(w(50)));if(k==='hosp'){const pu=ls.filter(r=>!r.pr&&km(r.p)<=50).length;rows+=row('Public, within 50 km',fmt(pu))}}
-    else rows=row(k==='gp'?'Clinics in a first sample from Melbourne\'s north and Kilmore':k==='sch'?'Campuses in Victoria':'Places in Victoria',fmt(ls.length));
-    h+=`<h3>${ttl}</h3>${ctr?`<p class="sub">Counted from ${esc(s.n)}.</p>`:''}<ul class="list svl svc-n">${rows}</ul>`}
-  h+=`<p class="sub svhint">Turn on a layer above and click a point on the map to see its name and address.</p>`;
-  box.innerHTML=h}).catch(()=>{if($('svcl'))$('svcl').innerHTML='<p class="sub">The services could not load.</p>'})}
+    const ttl=esc(k==='sch'||k==='gp'?lab+L.n:lab);let fig;
+    if(!ls.length)fig=k==='sch'||k==='gp'?'None found in Victoria.':'None found nearby.';
+    else if(ctr){const ds=ls.map(r=>km(r.p)).sort((x,y)=>x-y),w=n=>ds.filter(v=>v<=n).length;fig=`Nearest is ${kmL(ds[0])} from ${from}. ${fmt(w(25))} within 25 km, ${fmt(w(50))} within 50 km.`;if(k==='hosp')fig+=` ${fmt(ls.filter(r=>!r.pr&&km(r.p)<=50).length)} of those within 50 km are public.`}
+    else fig=k==='gp'?`${fmt(ls.length)} clinics in a first sample from Melbourne's north and Kilmore. Tap an area on the map to see how near they are.`:`${fmt(ls.length)} in Victoria. Tap an area on the map to see how near they are.`;
+    c+=card(k,col,ttl,fig,'')}
+    if(c)h+=`<h4 class="svgh">${g}</h4>${c}`}
+  box.innerHTML=h;
+  for(const x of PLS){const slot=box.querySelector(`.svcard[data-k="${x.k}"] .svact`);if(!slot)continue;x.b.innerHTML='<span class="sw" aria-hidden="true"></span><span class="l-off">Show on the map</span><span class="l-on">On the map</span>';slot.appendChild(x.sp)}
+  }).catch(()=>{if($('svcl'))$('svcl').innerHTML='<p class="sub">The services could not load.</p>'})}
 function overview(){
   const t=natNW(),top=Object.entries(stTot).sort((a,b)=>(b[1][L.g]||0)-(a[1][L.g]||0))[0];
   $('read').innerHTML=`<h2>${esc(L.n)}</h2><p class="sub">${fmt(t.n)} people speak it at home${top?`, most of them in ${esc((Object.entries(STATES).find(x=>x[1]===top[0])||[top[0]])[0])}`:''}. Tap a place on the map for its readings.</p>
   ${rtabs({sum:`${tiles([[fmt(t.n),'speak '+L.n+' at home'],[pct(t.n,t.p),'of Australia\'s people'],[pct(t.w,t.n,0),'speak English not well or not at all']])}
-  <h3>English</h3>${engBars([[L.n+' speakers in Australia',t.w,t.n]])}${interp(null)}${ageNat()}${occHTML(null)}`,where:whereHTML(null),svc:svcHTML()})}`;wireTabs();wireWhere(null);wireOcc(null)}
+  <h3>English</h3>${engBars([[L.n+' speakers in Australia',t.w,t.n]])}${itrHTML(null)}${ageNat()}${occHTML(null)}`,where:whereHTML(null),svc:svcHTML()})}`;wireTabs();wireWhere(null);wireOcc(null)}
 function show(s){
   const r=D.g[lay].rows[s.c]||[],[n,p,nw]=val(s.c,L.g);
   const langsHere=D.g[lay].langs.filter((g,i)=>!/Oth$|^Oth$/.test(g)&&(r[6+2*i]||0)>=10).length;
@@ -246,7 +265,7 @@ function show(s){
   ${rtabs({sum:`<div class="big"><div><b>${fmt(n)}</b><span>speak ${esc(L.n)} at home</span></div><div><b>${pct(n,p)}</b><span>of residents</span></div></div>
   ${tiles([[fmt(p),'residents'],[esc(String(r[2]||'–')),'median age'],[pct(lote,p,0),'speak another language at home'],[String(langsHere),'language groups with 10 or more speakers']])}
   <h3>English</h3><p class="sub">The darker part of each bar is the share who speak English not well or not at all.</p>${engBars([[L.n+' speakers here',nw,n],['Everyone here who speaks another language',lnw,lote],[L.n+' speakers in Australia',t.w,t.n]])}
-  ${interp(st)}${olangChart(r)}${ageArea(s)}${occHTML(s)}`,where:wh,svc:svcHTML()})}`;wireTabs();wireWhere(s);wireOcc(s);
+  ${itrHTML(st)}${olangChart(r)}${ageArea(s)}${occHTML(s)}`,where:wh,svc:svcHTML()})}`;wireTabs();wireWhere(s);wireOcc(s);
   $('back').onclick=()=>{sel=null;overview();paint();fly([112.5,-44,154,-10])};
   $('read').querySelectorAll('li[data-l]').forEach(li=>li.onclick=()=>pick(LANGS.find(l=>l.n===li.dataset.l)));
   open(true);paint()}
@@ -655,10 +674,19 @@ async function alUnits(){const out=[],seen=new Set(),push=c=>{if(!seen.has(c)&&N
     for(const f of D.s.sa2.features){if(!sts.has(f.properties.s)||AJUNK.test(f.properties.n))continue;const b=f.properties.b,pt=s2pt(f);if(gs.some(g=>inGeom(pt,g)))push(f.properties.c)}}
   return out}
 async function alOpen(g){AL.g=g;AL.us=[];AL.k=lay+':'+asel.map(u=>u.c).join();C.leng=C.la=C.lj=C.ltop='all';$('read').innerHTML='<p class="sub">Working out the suburbs in this area…</p>';AL.us=await alUnits();if(AL.g!==g||mode!=='area')return;aread();setTimeout(clngDraw,0);afly&&afly();$('panel').scrollTop=$('read').offsetTop-8}
-function clangUnits(ls){const i=ls.indexOf(LG()),out=[];if(i<0)return out;const AS=new Set(asel.map(u=>u.c));if(mode==='area'){const val=r=>{const sp=r[6+2*i]||0,nw=r[7+2*i]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};for(const u of AL.us){const r=D.g.sa2.rows[u.c];if(r)out.push({k:'sa2',c:u.c,n:u.n,v:val(r)})}return out}const val=r=>{const sp=r[6+2*i]||0,nw=r[7+2*i]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};
+function clangUnits(ls){const i=ls.indexOf(LG()),out=[];if(i<0)return out;const AS=new Set(asel.map(u=>u.c));if(mode==='area'){const val=r=>{const sp=r[6+2*i]||0,nw=r[7+2*i]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};if(clSa()&&D.g.sa1&&CL1.ok===AL.g){const j=D.g.sa1.langs.indexOf(LG());const G=new Map();for(const fc of [DET.sa1.fc,MID.sa1.fc])for(const f of fc.features)if(!G.has(f.properties.c))G.set(f.properties.c,f.geometry);const val1=r=>{const sp=r[6+2*j]||0,nw=r[7+2*j]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};for(const u of AL.us)for(const [c,r] of Object.entries(D.g.sa1.rows))if(c.startsWith(u.c)){const g=G.get(c);if(g&&j>=0)out.push({k:'sa1',c,g,n:'Small area '+c.slice(9),v:val1(r)})}if(out.length)return out}for(const u of AL.us){const r=D.g.sa2.rows[u.c];if(r)out.push({k:'sa2',c:u.c,n:u.n,v:val(r)})}return out}const val=r=>{const sp=r[6+2*i]||0,nw=r[7+2*i]||0;return C.leng==='w'?Math.max(0,sp-nw):C.leng==='nw'?nw:sp};
   for(const u of asel){const r=D.g.sa2.rows[u.c];if(r)out.push({k:'sa2',c:u.c,n:u.n,v:val(r)})}
   if(D.g.sa1)for(const a of C.add)if(a.k==='sa1'&&!AS.has(a.c.slice(0,9))){const r=D.g.sa1.rows[a.c];if(r)out.push({k:'sa1',c:a.c,g:a.g,n:a.n,v:val(r)})}
   return out}
+// By area: Where they live shows the area's suburbs, or the small areas of about 400 people inside them.
+// An area of one or two suburbs opens on small areas, as its suburbs alone say little.
+const CL1={ok:null,ld:null};
+function clSa(){return mode==='area'&&(C.lsa||(AL.us&&AL.us.length<=2?'sa1':'sa2'))==='sa1'}
+async function clSa1Load(){const g=AL.g;if(CL1.ok===g||CL1.ld===g)return;CL1.ld=g;
+  try{sa1P=sa1P||getJSON(DP+'g13_sa1.json');D.g.sa1=await sa1P}catch(e){sa1P=null;CL1.ld=null;return}
+  const bs=AL.us.map(u=>u.b).filter(Boolean);if(bs.length){const b=[Math.min(...bs.map(x=>x[0])),Math.min(...bs.map(x=>x[1])),Math.max(...bs.map(x=>x[2])),Math.max(...bs.map(x=>x[3]))];await sa1Shapes(b)}
+  CL1.ld=null;if(AL.g!==g||mode!=='area')return;CL1.ok=g;clngDraw();const P=$('panel'),y=P?P.scrollTop:0;lread();if(P)P.scrollTop=y}
+function clsaHTML(){const on=clSa()?'sa1':'sa2';return `<nav class="cleng sm clsa" aria-label="Show suburbs or small areas">${[['sa2','Suburbs'],['sa1','Small areas']].map(([k,l])=>`<button type="button" data-sa="${k}" class="${on===k?'on':''}" aria-pressed="${on===k}">${l}</button>`).join('')}</nav>`}
 function clngBreaks(vs){const nz=vs.filter(v=>v>0).sort((a,b)=>a-b);if(!nz.length)return [];const q=p=>nz[Math.min(nz.length-1,Math.floor(p*nz.length))];const nice=v=>v<10?Math.max(1,Math.round(v)):v<100?Math.round(v/5)*5:Math.round(v/10)*10;const b=[...new Set([q(.2),q(.4),q(.6),q(.8)].map(nice))].filter(v=>v>0);return b}
 function clngDraw(){if(!map.getSource('clng')){map.addSource('clng',{type:'geojson',data:{type:'FeatureCollection',features:[]}});const bf=map.getLayer('ccirc-f')?'ccirc-f':undefined;map.addLayer({id:'clng-o',type:'line',source:'clng',paint:{'line-color':'#005C5D','line-width':5,'line-opacity':1}},bf);map.addLayer({id:'clng-f',type:'fill',source:'clng',paint:{'fill-color':['get','col'],'fill-opacity':1}},bf);map.addLayer({id:'clng-l',type:'line',source:'clng',paint:{'line-color':'#ffffff','line-width':0.5,'line-opacity':0.8}},bf)}
   const s=map.getSource('clng');if(!(mode==='area'&&AL.g&&asel.length)&&(!C.lang||!C.pts||mode!=='catch'||C.build)){s.setData({type:'FeatureCollection',features:[]});cinDraw();return}const ls=D.g.sa2.langs,us=clangUnits(ls);LBRK=clngBreaks(us.map(u=>u.v));const col=v=>{if(!v)return '#dcefea';let k=0;while(k<LBRK.length&&v>=LBRK[k])k++;return LCOL[Math.min(LCOL.length-1,k+1)]};const ix={};D.s.sa2.features.forEach(f=>ix[f.properties.c]=f);
@@ -674,7 +702,7 @@ function clangHTML(t,ls){const i=ls.indexOf(LG()),l=LANGS.find(x=>x.g===LG())||{
   <h2 style="margin-top:6px">${nm} in this ${CW()}</h2>
   <div class="big"><div><b>${fmt(sp)}</b><span>speak ${nm} at home</span></div><div><b>${fmt(nw)}</b><span>speak English not well or not at all, ${pct(nw,sp)}</span></div></div>
   ${csegHTML('t',C.ltop||'all')}
-  <h3>Where they live</h3>${csegHTML('w',eng)}<p class="sub">${eng==='all'?'All':eng==='w'?'Those with good English, by':'Those with little English, by'} ${eng==='all'?nm+' speakers in each suburb of the '+CW()+'.':'area.'} Darker means more.</p><div id="clleg">${clegHTML()}</div>
+  <h3>Where they live</h3>${csegHTML('w',eng)}${mode==='area'?clsaHTML():''}<p class="sub">${eng==='all'?'All '+nm+' speakers':eng==='w'?'Those with good English':'Those with little English'} in each ${mode==='area'&&clSa()?(CL1.ok===AL.g?'small area':'small area (loading)'):'suburb'} of the ${CW()}. Darker means more.</p><div id="clleg">${clegHTML()}</div>
   <h3>Ages</h3>${csegHTML('a',ea)}${ea==='all'?ages:cageEng(D.g.sa2.langs.indexOf(LG()),l,ea,a)}
   ${cjobsHTML(D.g.sa2.langs.indexOf(LG()),nm,ej)}
   ${mode==='area'&&AL.est?'<p class="sub" style="margin-top:10px">Ages and jobs come from the suburbs whose middle falls inside this area, so they are close estimates.</p>':''}<p class="sub" style="margin-top:14px"><button type="button" class="linkb" id="clfull">Open the full ${nm} page ›</button></p>`}
@@ -701,7 +729,9 @@ let cjLd=0;function cjobsHTML(i,nm,eng){const o=D.occ&&D.occ.lga;
   return `<h3>Jobs</h3>${csegHTML()}<p class="sub">Employed ${esc(who)}, about ${fmt(Math.round(tv/10)*10)} people. Each council’s figures count in proportion to how many of its ${esc(nm)} speakers live in the ${CW()}.</p>
   <ul class="occ">${ord.map(j=>`<li><span>${esc(o.occ[j])}</span><b>${pct(v[j],tv,0)}</b><div class="oc-bar" role="img" aria-label="${esc(o.occ[j])}: ${pct(v[j],tv,0)}${tw?', against '+pct(w[j],tw,0)+' of everyone here who speaks another language':''}"><i style="width:${(100*v[j]/tv/mx).toFixed(1)}%"></i>${tw?`<u style="left:${(100*w[j]/tw/mx).toFixed(1)}%"></u>`:''}</div></li>`).join('')}</ul>
   <div class="ob-key"><span><i class="k-occ"></i>${esc(who)}</span>${tw?`<span><i class="k-tick"></i>Everyone here who speaks another language${eng==='all'?'':eng==='w'?' and good English':' and little English'}</span>`:''}</div>`}
-function clangBind(){const b=$('clback');if(b)b.onclick=()=>{if(mode==='area'){AL.g=null;aread();clngDraw();return}C.lang=null;cread()};const f=$('clfull');if(f)f.onclick=()=>{const l=LANGS.find(y=>y.g===LG());C.lang=null;AL.g=null;clngDraw();setMode('lang');pick(l)};document.querySelectorAll('.cleng button').forEach(x=>x.onclick=()=>{const v=x.dataset.e,sec=x.parentNode.dataset.sec;if(sec==='t'){C.ltop=C.leng=C.la=C.lj=v}else if(sec==='w')C.leng=v;else if(sec==='a')C.la=v;else C.lj=v;const P=$('panel'),y=P?P.scrollTop:0;lread();if(mode==='area')clngDraw();if(P)P.scrollTop=y})}
+function clangBind(){const b=$('clback');if(b)b.onclick=()=>{if(mode==='area'){AL.g=null;aread();clngDraw();return}C.lang=null;cread()};const f=$('clfull');if(f)f.onclick=()=>{const l=LANGS.find(y=>y.g===LG());C.lang=null;AL.g=null;clngDraw();setMode('lang');pick(l)};document.querySelectorAll('.cleng button').forEach(x=>x.onclick=()=>{const v=x.dataset.e,sec=x.parentNode.dataset.sec;if(sec==='t'){C.ltop=C.leng=C.la=C.lj=v}else if(sec==='w')C.leng=v;else if(sec==='a')C.la=v;else C.lj=v;const P=$('panel'),y=P?P.scrollTop:0;lread();if(mode==='area')clngDraw();if(P)P.scrollTop=y});
+  document.querySelectorAll('.clsa button').forEach(x=>x.onclick=()=>{C.lsa=x.dataset.sa;const P=$('panel'),y=P?P.scrollTop:0;lread();clngDraw();if(P)P.scrollTop=y});
+  if(clSa())clSa1Load()}
 let DOTS=[],DPOP2=null,DRT=0;
 function cdots(){const want=mode==='catch'&&C.build&&C.circOn&&!C.needPlace&&C.pts&&!(C.ca&&C.cm==='area')?C.pts:[];while(DOTS.length>want.length)DOTS.pop().remove();
   want.forEach((p,i)=>{let m=DOTS[i];if(!m){const el=document.createElement('div');el.className='cdot';el.innerHTML='<i></i>';el.title='Drag to move this circle, or tap for options';m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(p).addTo(map);m._moved=false;
@@ -1259,7 +1289,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   sync()})();
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
 const PLB=document.getElementById('plbox');
-function placePl(){const g=i=>document.getElementById(i),b=PLB;if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
+function placePl(){plHome();const g=i=>document.getElementById(i),b=PLB;if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
 new MutationObserver(placePl).observe(document.getElementById('read'),{childList:true,subtree:true});placePl();
 
 document.querySelectorAll('#kmet button').forEach(b=>b.onclick=()=>{metric=b.dataset.m;document.querySelectorAll('#kmet button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(mode!=='lang')astats();else stats();key();paint();if(mode==='catch')cread()});
