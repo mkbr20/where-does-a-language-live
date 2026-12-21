@@ -547,3 +547,9 @@ body.baron #panel #apick{display:none}
 .bmenu #asug{position:static;margin-top:6px;box-shadow:none;max-height:220px}
 .bmenu #aqw{flex-wrap:wrap}
 .bmenu #asug{flex:1 1 100%}
+#areabar .bdockb{position:absolute;top:6px;right:6px;width:28px;height:28px;min-height:0;padding:0;border-radius:14px;background:#eef2f0;color:var(--teal);display:flex;align-items:center;justify-content:center;z-index:1}
+#areabar .bdockb:hover{background:var(--mint)}
+#areabar .bhead{padding-right:26px}
+.bfloat{display:none}
+body.bdock #panel:not(.catchmode) .bfloat{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;margin:0 0 12px;border-radius:16px;background:#fff;color:var(--teal);border:1px solid var(--mint);font:600 13px "Open Sans",sans-serif}
+.bfloat:hover{background:var(--mint)}
