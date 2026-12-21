@@ -1244,7 +1244,9 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   function setHide(h){hide=h;localStorage.setItem('langmap.bhide',h?'1':'0');document.body.classList.toggle('bhide',h);closeM();shSync();bar._pos&&bar._pos()}
   hd.onclick=()=>setHide(true);sh.onclick=()=>setHide(false);document.body.classList.toggle('bhide',hide);shSync();
   function place(){const on=!P.classList.contains('catchmode')&&!dock;document.body.classList.toggle('baron',on);if(on===away)return;away=on;
-    if(on){hold.forEach(n=>(n.id==='key'||n.id==='klbl'?keyw:box).appendChild(n))}else{closeM();hold.forEach(n=>{const c=ph.get(n);c.parentNode.insertBefore(n,c)})}}
+    if(on){hold.forEach(n=>(n.id==='key'||n.id==='klbl'?keyw:box).appendChild(n))}else{closeM();hold.forEach(n=>{const c=ph.get(n);c.parentNode.insertBefore(n,c)})}
+    // With the card out, the panel opens on the search box; the area's name sits under it.
+    {const t=$('title'),ld=$('lede'),pk=$('pick'),home=apk&&apk.previousSibling===apHome;if(t&&ld&&pk&&apHome.parentNode){if(on){t.before(apHome);if(home)apHome.after(apk);t.before(pk)}else{ld.after(pk);ld.after(apHome);if(home)apHome.after(apk)}}}}
   const $$=s=>[...document.querySelectorAll(s)],tx=b=>b.textContent.trim();
   const engOn=()=>$$('#who input[data-e]').filter(c=>c.checked).map(c=>c.dataset.e).join();
   function setEng(want){const W=new Set(want);const bs=$$('#who input[data-e]');bs.forEach(c=>{if(W.has(c.dataset.e)&&!c.checked)c.click()});bs.forEach(c=>{if(!W.has(c.dataset.e)&&c.checked)c.click()})}

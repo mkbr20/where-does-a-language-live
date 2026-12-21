@@ -594,3 +594,6 @@ h4.svgh{margin:16px 0 8px;font:700 12px "Open Sans",sans-serif;letter-spacing:.0
 .bshow[hidden]{display:none}.bshow:hover{background:var(--mint)}
 
 .rtabs button{white-space:nowrap;flex:1 1 auto;padding:6px 8px}
+
+body.baron #panel:not(.areamode) #title{display:none}
+body.baron #panel #pick,body.baron #panel #apick{margin-top:6px;margin-bottom:10px}
