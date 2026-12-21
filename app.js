@@ -1150,21 +1150,28 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
         {label:'Good English',hint:'Well, or very well',on:['w,vw','w','vw'].includes(e),kids:()=>({t:'Good English',rows:[r('Both','w,vw'.split(','),'Well, or very well'),r('Well',['w']),r('Very well',['vw'])]})}]}},
     show:()=>({t:'Shade the map by',rows:$$('#kmet button').map(b=>({label:tx(b),on:b.classList.contains('on'),act:()=>b.click()}))}),
     year:()=>{const ys=$('ysel');return{t:'Census year',rows:[...ys.options].map(o=>({label:o.textContent,on:o.value===ys.value,act:()=>{ys.value=o.value;ys.dispatchEvent(new Event('change'))}}))}},
-    lang:()=>({t:'Language',search:true,rows:[...recent.map(n=>LANGS.find(l=>l.n===n)).filter(Boolean).map(l=>({label:l.n,on:l===L,act:()=>pick(l,false)})),
-      {label:'By part of the world',hint:'All '+LANGS.length+' languages',kids:()=>({t:'By part of the world',rows:BROAD.map(([k,t])=>{const ls=LANGS.filter(l=>broad(l)===k).sort((a,c)=>a.n.localeCompare(c.n));return ls.length?{label:t,hint:ls.length+' languages',on:broad(L)===k,kids:()=>({t,rows:ls.map(l=>({label:l.n,on:l===L,act:()=>pick(l)}))})}:null}).filter(Boolean)})},
-      {label:'Surprise me',cls:'sur',act:()=>{const c=LANGS.filter(l=>l!==L&&l.h);pick(c[Math.floor(Math.random()*c.length)]);speak(L)}},
-      {label:'Hear '+L.n+' spoken',cls:'sur',act:()=>speak(L)}]})};
+    lang:()=>({t:'Language',search:true,rows:[
+      {label:'By part of the world',hint:'All '+LANGS.length+' languages',kids:()=>({t:'By part of the world',rows:BROAD.map(([k,t])=>{const ls=LANGS.filter(l=>broad(l)===k).sort((a,c)=>a.n.localeCompare(c.n));return ls.length?{label:t,hint:ls.length+' languages',kids:()=>({t,rows:ls.map(l=>({label:l.n,on:l===L,act:()=>pick(l)}))})}:null}).filter(Boolean)})},
+      ...recent.map(n=>LANGS.find(l=>l.n===n)).filter(l=>l&&l!==L).slice(0,4).map(l=>({label:l.n,act:()=>pick(l,false)})),
+      {label:'Hear '+L.n+' spoken',cls:'sur',act:()=>speak(L)},
+      {label:'Surprise me',cls:'sur',act:()=>{const c=LANGS.filter(l=>l!==L&&l.h);pick(c[Math.floor(Math.random()*c.length)]);speak(L)}}]})};
   let stack=[],openK='';
   const tick='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  function drawM(){const m=stack[stack.length-1];if(!m)return;const back=stack.length>1;
-    menu.innerHTML=`<div class="mh">${back?`<button type="button" class="mback" aria-label="Back">&#8249;</button>`:''}<b>${esc(m.t)}</b><button type="button" class="mx" aria-label="Close">&times;</button></div>${m.search?'<input class="mq" placeholder="Type a language" aria-label="Type a language" autocomplete="off" spellcheck="false">':''}<div class="mlist" role="list"></div>`;
+  // Rows that hold smaller ones open in place, indented, and close again on a second tap; one open at a time on each level.
+  function drawM(){const m=stack[0];if(!m)return;
+    menu.innerHTML=`<div class="mh"><b>${esc(m.t)}</b><button type="button" class="mx" aria-label="Close">&times;</button></div>${m.search?'<input class="mq" placeholder="Type a language" aria-label="Type a language" autocomplete="off" spellcheck="false">':''}<div class="mlist" role="list"></div>`;
     const list=menu.querySelector('.mlist');
-    const rowsHTML=rs=>rs.map((r,i)=>`<button type="button" class="mrow${r.on?' on':''}${r.cls?' '+r.cls:''}" data-i="${i}"><span class="ml"><span>${esc(r.label)}</span>${r.hint?`<small>${esc(r.hint)}</small>`:''}</span>${r.kids?'<span class="mgo">&#8250;</span>':r.on?tick:''}</button>`).join('');
-    let cur=m.rows;list.innerHTML=rowsHTML(cur);
-    list.onclick=e=>{const b=e.target.closest('.mrow');if(!b)return;const r=cur[+b.dataset.i];if(r.kids){stack.push(r.kids());drawM();return}closeM();r.act()};
-    const q=menu.querySelector('.mq');if(q){q.oninput=()=>{const s=q.value.trim();cur=s?matches(s).map(l=>({label:l.n,hint:BROAD.find(b=>b[0]===broad(l))[1],on:l===L,act:()=>pick(l)})):m.rows;list.innerHTML=cur.length?rowsHTML(cur):'<p class="mnone">No language matches. Try By part of the world.</p>'};
+    const row=(r,d)=>{const b=document.createElement('button');b.type='button';b.className='mrow'+(r.on?' on':'')+(r.cls?' '+r.cls:'')+(r.kids?' mpar':'');
+      b.innerHTML=`<span class="ml"><span>${esc(r.label)}</span>${r.hint?`<small>${esc(r.hint)}</small>`:''}</span>${r.kids?'<span class="mgo" aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>':r.on?tick:''}`;
+      if(!r.kids){b.onclick=()=>{closeM();r.act()};return b}
+      const wrap=document.createElement('div'),sub=document.createElement('div');sub.className='msub';sub.hidden=true;b.setAttribute('aria-expanded','false');wrap.append(b,sub);
+      const tog=o=>{if(o&&!sub.childElementCount)r.kids().rows.forEach(k=>sub.appendChild(row(k,d+1)));sub.hidden=!o;b.setAttribute('aria-expanded',o);b.classList.toggle('open',o)};
+      b.onclick=()=>{const o=sub.hidden;if(o)[...wrap.parentNode.children].forEach(w=>{if(w!==wrap&&w._tog)w._tog(false)});tog(o);if(o)requestAnimationFrame(()=>b.scrollIntoView({block:'nearest'}))};wrap._tog=tog;if(r.on)tog(true);return wrap};
+    const fill=rs=>{list.innerHTML='';rs.forEach(r=>list.appendChild(row(r,0)))};
+    let cur=m.rows;fill(cur);
+    const q=menu.querySelector('.mq');if(q){q.oninput=()=>{const s=q.value.trim();cur=s?matches(s).map(l=>({label:l.n,hint:BROAD.find(b=>b[0]===broad(l))[1],on:l===L,act:()=>pick(l)})):m.rows;if(cur.length)fill(cur);else list.innerHTML='<p class="mnone">No language matches. Try By part of the world.</p>'};
       q.onkeydown=e=>{if(e.key==='Enter'&&q.value.trim()&&cur[0]&&!cur[0].kids){closeM();cur[0].act()}};if(matchMedia('(hover:hover)').matches)q.focus()}
-    menu.querySelector('.mx').onclick=closeM;const bk=menu.querySelector('.mback');if(bk)bk.onclick=()=>{stack.pop();drawM()};
+    menu.querySelector('.mx').onclick=closeM;
     fitM()}
   function fitM(){if(menu.hidden)return;const sheet=P.getBoundingClientRect().width>=innerWidth-4;menu.classList.toggle('sheet',sheet);dim.hidden=!sheet;const home=sheet?document.body:bar;if(menu.parentNode!==home)home.appendChild(menu);
     const l=menu.querySelector('.mlist');if(!l)return;l.style.maxHeight='';
