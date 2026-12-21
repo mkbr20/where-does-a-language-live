@@ -493,3 +493,7 @@ a.sbs:hover{outline:2px solid var(--teal)}
 #areafig summary b{color:var(--teal)}
 #areafig .afbody{padding:4px 6px 6px}
 #areafig .afbody .big{margin:4px 0}
+/* Back link to the Language services page, top left of the map. */
+#home{position:fixed;top:10px;left:10px;z-index:5;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:18px;background:#fff;color:var(--teal);font:600 14px "Open Sans",sans-serif;text-decoration:none;box-shadow:0 2px 10px #0002;border:1px solid #dfe8e5}
+#home:hover{background:var(--mint)}
+.maplibregl-ctrl-top-left{top:46px}
