@@ -1296,11 +1296,23 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   document.addEventListener('click',e=>{if(openK&&!bar.contains(e.target)&&!menu.contains(e.target)&&!e.target.closest('#ainfo'))closeM()},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});addEventListener('resize',()=>setTimeout(fitM,50));
   let sig='';
+  // The card reads as a row of chips, each an icon and a word or two; each chip opens its menu.
+  const IC={
+    lang:'<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 2.5h10v6.5H6.2L3.2 11.5V9H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    areas:'<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 4.2 6.2 2l5.8 2.3-1 6.6-5.6 1.3L2 9.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="2.2 1.4"/></svg>',
+    place:'<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M7 1.6A3.6 3.6 0 0 0 3.4 5.2C3.4 8 7 12.4 7 12.4s3.6-4.4 3.6-7.2A3.6 3.6 0 0 0 7 1.6z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="5.2" r="1.3" fill="currentColor"/></svg>',
+    year:'<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><rect x="2" y="3" width="10" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 6h10M5 1.6v2.4M9 1.6v2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'};
+  const bars=n=>`<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">${[3,5,7,9].map((h,i)=>`<rect x="${1+i*3.3}" y="${12-h}" width="2.3" height="${h}" rx=".6" fill="currentColor" opacity="${i<n?1:.25}"/>`).join('')}</svg>`;
+  const ESH={'na,nw,w,vw':['Any English',4],'na,nw':['Little English',1],'w,vw':['Good English',3],na:['No English',0],nw:['English not well',1],w:['English well',3],vw:['English very well',4]};
+  const PLN={States:'States',Regions:'Regions',Cities:'Cities and towns',Suburbs:'Suburbs',Federal:'Federal seats','State lower':'State lower seats','State upper':'Upper house regions',Councils:'Councils',Wards:'Wards','Small areas':'Small areas'};
+  const met=mk('div','bmet');met.setAttribute('role','group');met.setAttribute('aria-label','Shade by count or share');keyw.prepend(met);
   function render(){const am=P.classList.contains('areamode'),area=tx(document.querySelector('#layers button[data-l].on')||{textContent:'Areas'});
-    const sp=am?{all:'at any English level',nw:'with little English',hi:'with good English'}[(document.querySelector('#ashade button.on')||{dataset:{}}).dataset.s]||'at any English level':(EP[engOn()]||'at the English levels picked');
-    const shw=tx(document.querySelector('#kmet button.on')||{textContent:'Number of people'}),yr=$('ysel').value,ln=am?'':L.n,pl=asel.length===1?asel[0].n:asel.length?asel.length+' areas':'Australia',s=[openK,area,sp,shw,yr,am,ln,pl].join('|');if(s===sig)return;sig=s;
-    const p=(k,t)=>`<button type="button" class="phr${openK===k?' on':''}" data-o="${k}" aria-expanded="${openK===k}" aria-haspopup="dialog">${esc(t)}<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-    head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${am?'another language':p('lang',ln)} ${p('who',sp)}, by ${p('areas',NOUN[area]||area.toLowerCase())}, ${am?`in ${p('place',pl)} in`:'in'} ${p('year',yr)}</p>`;
+    const es=am?({all:['Any English',4],nw:['Little English',1],hi:['Good English',3]}[(document.querySelector('#ashade button.on')||{dataset:{}}).dataset.s]||['Any English',4]):(ESH[engOn()]||['Some English levels',2]);
+    const mb=$$('#kmet button'),shw=tx(document.querySelector('#kmet button.on')||{textContent:'Number of people'}),yr=$('ysel').value,ln=am?'All other languages':L.n,pl=asel.length===1?asel[0].n:asel.length?asel.length+' areas':'Australia',s=[openK,area,es[0],shw,yr,am,ln,pl].join('|');if(s===sig)return;sig=s;
+    const c=(k,icon,t)=>`<button type="button" class="phr bchip${openK===k?' on':''}" data-o="${k}" aria-expanded="${openK===k}" aria-haspopup="dialog">${icon}<span>${esc(t)}</span><svg class="bcar" viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+    head.innerHTML=`<div class="bchips">${am?`<span class="bchip bfix">${IC.lang}<span>${esc(ln)}</span></span>`:c('lang',IC.lang,ln)}${c('who',bars(es[1]),es[0])}${c('areas',IC.areas,PLN[area]||area)}${am?c('place',IC.place,pl):''}${c('year',IC.year,yr)}</div>`;
+    met.innerHTML=mb.map((b,i)=>`<button type="button" data-i="${i}" class="${b.classList.contains('on')?'on':''}" aria-pressed="${b.classList.contains('on')}" title="${esc(tx(b))}">${i===0?'123':'%'}</button>`).join('');
+    met.querySelectorAll('button').forEach(x=>x.onclick=()=>{const b=mb[+x.dataset.i];if(b)b.click()});
     bar._pos&&bar._pos()}
   const sync=()=>{place();shSync();bar.classList.toggle('areamode',P.classList.contains('areamode'));sig='';render();fitM()};
   new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['class']});
