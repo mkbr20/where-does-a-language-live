@@ -1111,7 +1111,9 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
 // Trial (20 Dec): the Areas switch floats along the bottom of the map, so the panel holds the languages. To undo, delete this block and the #areabar rules in style.css.
 (()=>{const nav=$('layers');if(!nav)return;const lbl=nav.previousElementSibling,bar=document.createElement('div');bar.id='areabar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Areas');document.body.appendChild(bar);if(lbl&&lbl.classList.contains('lbl'))lbl.remove();bar.appendChild(nav);
   const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode');if(bar.hidden)return;const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
-    if(p.width>=vw-4){bar.style.left='50%';bar.style.bottom=(vh-Math.min(p.top,vh)+8)+'px';bar.style.maxWidth=(vw-12)+'px'}else{const right=p.left>0&&p.left<vw?p.left:vw;bar.style.left=(right/2)+'px';bar.style.bottom='16px';bar.style.maxWidth=Math.min(820,right-24)+'px'}};
+    const lft=bar.classList.contains('bv4');bar.classList.toggle('bleft',false);
+    if(p.width>=vw-4){bar.style.left='50%';bar.style.bottom=(vh-Math.min(p.top,vh)+8)+'px';bar.style.maxWidth=(vw-12)+'px'}else{const right=p.left>0&&p.left<vw?p.left:vw;bar.style.bottom='16px';bar.style.maxWidth=Math.min(820,right-24)+'px';if(lft){bar.classList.add('bleft');bar.style.left='12px'}else bar.style.left=(right/2)+'px'}};
+  bar._pos=pos;
   // The picked area's own figures sit in the bar as one line that opens to the full numbers.
   const fig=document.createElement('details');fig.id='areafig';fig.hidden=true;bar.insertBefore(fig,nav);
   const orig=aread;aread=function(){const r=orig.apply(this,arguments);try{figSync()}catch(e){}return r};
@@ -1122,6 +1124,54 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
     if(sub)body.appendChild(sub);body.appendChild(big);rows.forEach(x=>body.appendChild(x));fig.appendChild(body);fig.open=was;h.remove();fig.hidden=false;pos()}
   fig.addEventListener('toggle',pos);
   new MutationObserver(pos).observe($('panel'),{attributes:true,attributeFilter:['class','style']});addEventListener('resize',pos);$('panel').addEventListener('transitionend',pos);pos()})();
+
+// Bottom bar layouts (21 Dec): four ways to fold Areas, Speakers and the shading switch into the bar, picked with the small switch at the top of the map or ?bar=a|b|c|d.
+(()=>{const bar=$('areabar');if(!bar)return;const P=$('panel'),nav=$('layers'),fig=$('areafig');
+  const lbl=document.querySelector('.lblai.langonly'),moved=[lbl,$('who'),$('ashade'),$('kmet'),$('klbl'),$('key')].filter(Boolean);
+  const ph=new Map();moved.forEach(n=>{const c=document.createComment('bar home');n.parentNode.insertBefore(c,n);ph.set(n,c)});
+  const mk=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+  const head=mk('div','bhead'),pane=mk('div','bpane'),keyw=mk('div','bkey');
+  const sA=mk('section','bsec','<div class="bt">Areas</div>'),sW=mk('section','bsec','<div class="bt areaonly">Speakers of other languages, by how well they speak English</div>'),sS=mk('section','bsec','<div class="bt">Shade the map by</div>');
+  sA.dataset.s='areas';sW.dataset.s='who';sS.dataset.s='show';pane.append(sA,sW,sS);sA.appendChild(nav);
+  bar.append(pane,head,keyw);
+  const sw=mk('div','',`<span>Bar</span>${['A','B','C','D'].map((x,i)=>`<button type="button" data-v="${i+1}" aria-label="Bar layout ${x}">${x}</button>`).join('')}`);sw.id='barver';sw.setAttribute('role','group');sw.setAttribute('aria-label','Bottom bar layout');document.body.appendChild(sw);
+  let away=false;
+  function place(){const on=!P.classList.contains('catchmode');if(on===away)return;away=on;
+    if(on){if(lbl)sW.appendChild(lbl);sW.append($('who'),$('ashade'));sS.appendChild($('kmet'));keyw.append($('klbl'),$('key'))}
+    else moved.forEach(n=>{const c=ph.get(n);c.parentNode.insertBefore(n,c)})}
+  const q=new URLSearchParams(location.search).get('bar'),qv={a:1,b:2,c:3,d:4}[(q||'').toLowerCase()]||+q;
+  let v=[1,2,3,4].includes(qv)?qv:+(localStorage.getItem('langmap.bar')||1);if(![1,2,3,4].includes(v))v=1;
+  const txt=s=>{const b=document.querySelector(s);return b?b.textContent.trim():''};
+  const NOUN={States:'state',Regions:'region',Cities:'city or town',Suburbs:'suburb',Federal:'federal electorate','State lower':'state lower house seat','State upper':'upper house region',Councils:'council',Wards:'ward','Small areas':'small area'};
+  function vals(){const am=P.classList.contains('areamode'),area=txt('#layers button[data-l].on')||'Areas';let sp;
+    if(am)sp=txt('#ashade button.on')||'All';else{const k=[...document.querySelectorAll('#who input[data-e]')].filter(c=>c.checked).map(c=>c.dataset.e).join();sp={'na,nw,w,vw':'All','na,nw':'Little English','w,vw':'Good English'}[k]||(k?'Some levels':'None')}
+    const m=(document.querySelector('#kmet button.on')||{}).dataset;return{am,area,sp,show:m&&m.m==='p'?'Share':'Number'}}
+  const dd='<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let sig='';
+  function render(){const o=bar.dataset.open||'',x=vals(),ln=x.am?'another language':(typeof L!=='undefined'&&L?L.n:''),s=[v,o,x.area,x.sp,x.show,x.am,ln].join('|');if(s===sig)return;sig=s;
+    const btn=(k,cap,val,cls)=>`<button type="button" class="${cls}${o===k?' on':''}" data-o="${k}" aria-expanded="${o===k}">${cap?`<small>${cap}</small>`:''}<span>${esc(val)}${dd}</span></button>`;
+    const spk=x.sp==='All'?'All speakers':x.sp,shw=x.show==='Share'?'Share of residents':'Number of people';
+    if(v===1)head.innerHTML=btn('areas','Areas',x.area,'chip')+btn('who','Speakers',spk,'chip')+btn('show','Shade by',x.show,'chip');
+    else if(v===2)head.innerHTML=`<button type="button" class="bopt${o==='all'?' on':''}" data-o="all" aria-expanded="${o==='all'}"><span>${esc(x.area)} · ${esc(spk)} · ${esc(x.show)}</span><b>${o==='all'?'Done':'Change'}</b></button>`;
+    else if(v===3)head.innerHTML=btn('areas','Areas',x.area,'tab')+btn('who','Speakers',spk,'tab')+btn('show','Shade by',x.show,'tab');
+    else{const ph2={All:'at any English level','Little English':'with little English','Good English':'with good English','Some levels':'at the English levels ticked',None:'(no levels ticked)'}[x.sp];
+      const p=(k,t)=>`<button type="button" class="phr${o===k?' on':''}" data-o="${k}" aria-expanded="${o===k}">${esc(t)}${dd}</button>`;
+      head.innerHTML=`<p class="sent">${p('show',shw)} who speak ${esc(ln)} ${p('who',ph2)}, by ${p('areas',NOUN[x.area]||x.area.toLowerCase())}</p>`}
+    if(v===2&&keyw.parentNode!==head)head.prepend(keyw);else if(v!==2&&keyw.parentNode!==bar)bar.appendChild(keyw);
+    bar._pos&&bar._pos()}
+  function setV(n){v=n;localStorage.setItem('langmap.bar',n);bar.classList.remove('bv1','bv2','bv3','bv4');bar.classList.add('bv'+n);delete bar.dataset.open;
+    sw.querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});sig='';render()}
+  function open(k){if(bar.dataset.open===k)delete bar.dataset.open;else bar.dataset.open=k;sig='';render()}
+  function close(){if(bar.dataset.open){delete bar.dataset.open;sig='';render()}}
+  head.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)open(b.dataset.o)});
+  pane.addEventListener('click',e=>{if((v===1||v===4)&&e.target.closest('button[data-l],#wseg button,#ashade button,#kmet button'))setTimeout(close,0)});
+  document.addEventListener('click',e=>{if(bar.dataset.open&&!bar.contains(e.target)&&!e.target.closest('#ainfo,#barver'))close()},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  sw.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setV(+b.dataset.v)});
+  const sync=()=>{place();bar.classList.toggle('areamode',P.classList.contains('areamode'));sw.hidden=bar.hidden;sig='';render()};
+  new MutationObserver(sync).observe(P,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>render()).observe(bar,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],characterData:true});
+  sync();setV(v)})();
 
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
 const PLB=document.getElementById('plbox');
