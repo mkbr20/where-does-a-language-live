@@ -1,12 +1,1 @@
-{"source":"NAATI Online Directory counts read 14 Dec 2026, from the artifact 'Language supply and demand map'. Opt-in listing; about half of listed interpreters give no state. all=all listed interpreters; ci=Certified Interpreter or above; cshi/csli=specialist health/legal; st=listed interpreters who give a state; tr=translators.",
-"langs":{
-"Mandarin":{"all":792,"ci":493,"cshi":14,"csli":12,"st":{"NSW":139,"VIC":96,"QLD":63,"WA":50,"SA":19,"TAS":11,"ACT":9,"NT":0},"tr_all":529},
-"Arabic":{"all":382,"ci":217,"cshi":4,"csli":1,"st":{"NSW":88,"VIC":42,"QLD":15,"WA":5,"SA":7,"TAS":1,"ACT":2,"NT":0},"tr_all":122},
-"Vietnamese":{"all":158,"ci":62,"cshi":0,"csli":0,"st":{"NSW":13,"VIC":26,"QLD":8,"WA":3,"SA":7,"TAS":1,"ACT":2,"NT":1},"tr_all":54},
-"Dari":{"all":114,"ci":22,"st":{"NSW":14,"VIC":15,"QLD":4,"WA":2,"SA":5,"TAS":0,"ACT":0,"NT":0},"tr_all":33},
-"Hazaragi":{"all":66,"ci":0,"st":{"NSW":4,"VIC":11,"QLD":3,"WA":0,"SA":5,"TAS":0,"ACT":0,"NT":0},"tr_all":7},
-"Auslan":{"all":334,"ci":118,"st":{"NSW":37,"VIC":30,"QLD":40,"WA":18,"SA":6,"TAS":0,"ACT":3,"NT":2}},
-"Kriol":{"all":4,"st":{"NT":4}},
-"Yumplatok":{"all":8,"st":{"QLD":8}},
-"Djambarrpuyngu":{"all":5,"st":{"NT":3}},
-"Pitjantjatjara":{"all":9,"st":{"SA":3,"NT":3}}}}
+{"source":"NAATI Online Directory counts read 14 Dec 2026, from the artifact 'Language supply and demand map'. Opt-in listing; about half of listed interpreters give no state. all=all listed interpreters; ci=Certified Interpreter or above; cshi/csli=specialist health/legal; st=listed interpreters who give a state; tr=translators. Punjabi read 21 Dec 2026 (translators Punjabi into English).","langs":{"Mandarin":{"all":792,"ci":493,"cshi":14,"csli":12,"st":{"NSW":139,"VIC":96,"QLD":63,"WA":50,"SA":19,"TAS":11,"ACT":9,"NT":0},"tr_all":529},"Arabic":{"all":382,"ci":217,"cshi":4,"csli":1,"st":{"NSW":88,"VIC":42,"QLD":15,"WA":5,"SA":7,"TAS":1,"ACT":2,"NT":0},"tr_all":122},"Vietnamese":{"all":158,"ci":62,"cshi":0,"csli":0,"st":{"NSW":13,"VIC":26,"QLD":8,"WA":3,"SA":7,"TAS":1,"ACT":2,"NT":1},"tr_all":54},"Dari":{"all":114,"ci":22,"st":{"NSW":14,"VIC":15,"QLD":4,"WA":2,"SA":5,"TAS":0,"ACT":0,"NT":0},"tr_all":33},"Hazaragi":{"all":66,"ci":0,"st":{"NSW":4,"VIC":11,"QLD":3,"WA":0,"SA":5,"TAS":0,"ACT":0,"NT":0},"tr_all":7},"Auslan":{"all":334,"ci":118,"st":{"NSW":37,"VIC":30,"QLD":40,"WA":18,"SA":6,"TAS":0,"ACT":3,"NT":2}},"Kriol":{"all":4,"st":{"NT":4}},"Yumplatok":{"all":8,"st":{"QLD":8}},"Djambarrpuyngu":{"all":5,"st":{"NT":3}},"Pitjantjatjara":{"all":9,"st":{"SA":3,"NT":3}},"Punjabi":{"all":48,"tr_all":13}}}
