@@ -597,17 +597,3 @@ h4.svgh{margin:16px 0 8px;font:700 12px "Open Sans",sans-serif;letter-spacing:.0
 
 body.baron #panel:not(.areamode) #title{display:none}
 body.baron #panel #pick,body.baron #panel #apick{margin-top:6px;margin-bottom:10px}
-
-/* Floating card as icon chips (21 Dec) */
-#areabar .bchips{display:flex;flex-wrap:wrap;gap:6px;margin:0}
-#areabar .bchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;margin:0;border-radius:16px;border:1px solid #d9e4e1;background:#f4f8f7;color:var(--teal);font:600 13.5px "Open Sans",sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
-#areabar .bchip svg{flex:none}
-#areabar .bchip .bcar{opacity:.7;transition:transform .15s}
-#areabar .bchip.on .bcar{transform:rotate(180deg)}
-#areabar .bchip:hover,#areabar .bchip.on{background:var(--mint);border-color:var(--teal)}
-#areabar .bchip.bfix{cursor:default;background:#fff}
-#areabar .bkey{display:flex;align-items:center;gap:10px}
-#areabar .bkey #key{flex:1 1 auto;min-width:0}
-#areabar .bmet{order:2;flex:none;display:flex;background:#eef2f0;border-radius:14px;padding:2px}
-#areabar .bmet button{min-height:24px;padding:0 9px;border-radius:12px;background:transparent;color:var(--teal);font:700 12px "Open Sans",sans-serif;border:0;cursor:pointer}
-#areabar .bmet button.on{background:var(--teal);color:#fff}
