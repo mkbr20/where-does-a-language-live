@@ -539,7 +539,7 @@ body.baron #year,body.baron #pick,body.baron #chips,body.baron #panel:not(.aream
 .bmenu .mrow.sur+.mrow.sur{margin-top:0}
 .bmenu .mnone{margin:8px 10px;font-size:13.5px;color:var(--soft)}
 @media (max-width:760px){#areabar{padding:10px 12px}#areabar .sent{font-size:14px}}
-body.baron #panel #apick{display:none}
+body.baron #panel #apick:not(.bmenu #apick){display:none}
 .bmenu #apick{display:flex;gap:6px;flex-wrap:nowrap;margin:0 0 8px}
 .bmenu #apick #aqw{flex:1 1 auto}
 .bmenu #aq{height:42px;font-size:15px}
@@ -550,8 +550,7 @@ body.baron #panel #apick{display:none}
 #areabar .bdockb{position:absolute;top:6px;right:6px;width:28px;height:28px;min-height:0;padding:0;border-radius:14px;background:#eef2f0;color:var(--teal);display:flex;align-items:center;justify-content:center;z-index:1}
 #areabar .bdockb:hover{background:var(--mint)}
 #areabar .bhead{padding-right:26px}
-.bfloat{display:none}
-body.bdock #panel:not(.catchmode) .bfloat{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;margin:0 0 12px;border-radius:16px;background:#fff;color:var(--teal);border:1px solid var(--mint);font:600 13px "Open Sans",sans-serif}
-.bfloat:hover{background:var(--mint)}
 
 body.baron #laylbl{display:none}
+body.bdock #areabar{position:relative;left:auto!important;bottom:auto!important;transform:none;width:auto;max-width:none!important;box-sizing:border-box;margin:4px 0 16px;box-shadow:none;border:1px solid #dfe8e5;z-index:3}
+body.bdock .bmenu:not(.sheet){bottom:auto;top:calc(100% + 6px);width:100%;box-sizing:border-box}

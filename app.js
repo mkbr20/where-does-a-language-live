@@ -1115,7 +1115,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
 
 // Trial (20 Dec): the Areas switch floats along the bottom of the map, so the panel holds the languages. To undo, delete this block and the #areabar rules in style.css.
 (()=>{const nav=$('layers');if(!nav)return;const lbl=nav.previousElementSibling,bar=document.createElement('div');bar.id='areabar';bar.setAttribute('role','region');bar.setAttribute('aria-label','Areas');document.body.appendChild(bar);if(lbl&&lbl.classList.contains('lbl'))lbl.id='laylbl';nav._home=document.createComment('areas home');nav.parentNode.insertBefore(nav._home,nav);bar.appendChild(nav);
-  const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode')||document.body.classList.contains('bdock');if(bar.hidden)return;const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
+  const pos=()=>{const P=$('panel');bar.hidden=P.classList.contains('catchmode');if(bar.hidden)return;if(document.body.classList.contains('bdock')){bar.style.left=bar.style.bottom=bar.style.maxWidth='';return}const p=P.getBoundingClientRect(),vw=innerWidth,vh=innerHeight;
     const lft=true;bar.classList.toggle('bleft',false);
     if(p.width>=vw-4){bar.style.left='50%';bar.style.bottom=(vh-Math.min(p.top,vh)+8)+'px';bar.style.maxWidth=(vw-12)+'px'}else{const right=p.left>0&&p.left<vw?p.left:vw;bar.style.bottom='16px';bar.style.maxWidth=Math.min(820,right-24)+'px';if(lft){bar.classList.add('bleft');bar.style.left='12px'}else bar.style.left=(right/2)+'px'}};
   bar._pos=pos;
@@ -1141,12 +1141,14 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   menu.setAttribute('role','dialog');menu.hidden=true;dim.hidden=true;bar.classList.add('bv4');bar.append(head,keyw,box,menu);document.body.appendChild(dim);
   let away=null,dock=localStorage.getItem('langmap.dock')==='1';
   const dk=mk('button','bdockb','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>');dk.type='button';dk.title='Put these in the side panel';dk.setAttribute('aria-label','Put these in the side panel');bar.prepend(dk);
-  const fl=mk('button','bfloat','<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Float on the map');fl.type='button';
-  const md=$('mode');if(md)md.after(fl);
-  function setDock(d){dock=d;localStorage.setItem('langmap.dock',d?'1':'0');document.body.classList.toggle('bdock',d);closeM();sync();bar._pos&&bar._pos()}
-  dk.onclick=()=>{setDock(true);if(!P.classList.contains('open'))open(true)};fl.onclick=()=>setDock(false);
-  document.body.classList.toggle('bdock',dock);
-  function place(){const on=!P.classList.contains('catchmode')&&!dock;document.body.classList.toggle('baron',on);if(on===away)return;away=on;
+  const IR='<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',IL='<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // Docked, the same card sits in the side panel under the title; the corner arrow floats it out again.
+  const dockAt=()=>$('laylbl')||nav._home;
+  function setDock(d){dock=d;localStorage.setItem('langmap.dock',d?'1':'0');document.body.classList.toggle('bdock',d);closeM();
+    const at=dockAt();if(d&&at&&at.parentNode)at.parentNode.insertBefore(bar,at);else if(!d&&bar.parentNode!==document.body)document.body.appendChild(bar);
+    const t=d?'Float these on the map':'Put these in the side panel';dk.innerHTML=d?IL:IR;dk.title=t;dk.setAttribute('aria-label',t);sync();bar._pos&&bar._pos()}
+  dk.onclick=()=>{const d=!dock;setDock(d);if(d&&!P.classList.contains('open'))open(true)};
+  function place(){const on=!P.classList.contains('catchmode');document.body.classList.toggle('baron',on);if(on===away)return;away=on;
     if(on){hold.forEach(n=>(n.id==='key'||n.id==='klbl'?keyw:box).appendChild(n))}else{closeM();hold.forEach(n=>{const c=ph.get(n);c.parentNode.insertBefore(n,c)})}}
   const $$=s=>[...document.querySelectorAll(s)],tx=b=>b.textContent.trim();
   const engOn=()=>$$('#who input[data-e]').filter(c=>c.checked).map(c=>c.dataset.e).join();
@@ -1190,7 +1192,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
     fitM()}
   function fitM(){if(menu.hidden)return;const sheet=P.getBoundingClientRect().width>=innerWidth-4;menu.classList.toggle('sheet',sheet);dim.hidden=!sheet;const home=sheet?document.body:bar;if(menu.parentNode!==home)home.appendChild(menu);
     const l=menu.querySelector('.mlist');if(!l)return;l.style.maxHeight='';
-    if(sheet)l.style.maxHeight=Math.round(innerHeight*0.62)+'px';else{const room=bar.getBoundingClientRect().top-8-56-(l.getBoundingClientRect().top-menu.getBoundingClientRect().top)-12;l.style.maxHeight=Math.max(140,room)+'px'}}
+    if(sheet)l.style.maxHeight=Math.round(innerHeight*0.62)+'px';else{const room=dock?innerHeight-l.getBoundingClientRect().top-24:bar.getBoundingClientRect().top-8-56-(l.getBoundingClientRect().top-menu.getBoundingClientRect().top)-12;l.style.maxHeight=Math.max(140,room)+'px'}}
   function openM(k){if(openK===k){closeM();return}openK=k;stack=[M[k]()];menu.hidden=false;drawM();sig='';render()}
   function closeM(){if(!openK)return;apBack();openK='';stack=[];menu.hidden=true;dim.hidden=true;menu.innerHTML='';sig='';render()}
   head.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)openM(b.dataset.o)});
@@ -1208,7 +1210,7 @@ Promise.all([dataP,mapP,wardP,vlcP,suaP,sa4P,sedXP]).then(([d,m0,wd,vd,ud,r4,sx]
   new MutationObserver(()=>render()).observe(bar,{subtree:true,childList:true,attributes:true,attributeFilter:['class'],characterData:true});
   if($('afind'))$('afind').addEventListener('click',()=>setTimeout(closeM,0));
   new MutationObserver(()=>{if(openK==='place')closeM();sig='';render()}).observe($('title'),{childList:true,characterData:true,subtree:true});
-  sync()})();
+  sync();if(dock)setDock(true)})();
 // The places switches live in the Services tab when it is showing, and in the panel otherwise.
 const PLB=document.getElementById('plbox');
 function placePl(){const g=i=>document.getElementById(i),b=PLB;if(!b)return;const slot=g('plslot'),home=g('plhome');const to=slot||home;if(to&&b.parentNode!==to)to.appendChild(b);b.classList.toggle('insvc',!!slot)}
